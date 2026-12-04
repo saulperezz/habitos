@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import { route, readJson, parse, searchParams } from '@/lib/server/api';
 import { habitCreate, rangeQuery } from '@/lib/validation';
 import { createHabit, listHabits } from '@/features/habits/queries';
@@ -8,4 +9,8 @@ export const GET = route(async ({ db, request }) => {
   return listHabits(db, q.from || q.to ? parse(rangeQuery, q) : undefined);
 });
 
-export const POST = route(async ({ db, request }) => createHabit(db, await readJson(request, habitCreate)));
+/** 201 si se crea; 200 si ya existía un hábito con ese `id` (reenvío de la cola). */
+export const POST = route(async ({ db, request }) => {
+  const { habit, created } = await createHabit(db, await readJson(request, habitCreate));
+  return NextResponse.json({ data: habit }, { status: created ? 201 : 200 });
+});

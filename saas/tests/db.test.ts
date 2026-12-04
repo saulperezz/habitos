@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DB } from '@/lib/supabase/server';
 import { createTask, deleteTask } from '@/features/tasks/queries';
+import { createHabit, deleteHabit, listArchivedHabits } from '@/features/habits/queries';
 
 const ALICE = '00000000-0000-4000-8000-00000000000a';
 const BOB = '00000000-0000-4000-8000-00000000000b';
@@ -994,6 +995,60 @@ describe('altas y borrados idempotentes (spec 005)', () => {
     await expect(
       as(CARLA, () => db.query(`insert into public.habit_logs (habit_id, day) values ($1, '2026-11-07')`, [TAREA])),
     ).rejects.toMatchObject({ code: '23503' });
+  });
+});
+
+describe('hábitos idempotentes y archivados (spec 005)', () => {
+  const pg = clientePg();
+  const ELENA = '00000000-0000-4000-8000-0000000005e1';
+  const FABIO = '00000000-0000-4000-8000-0000000005f1';
+  const idNum = (n: number) => `00000000-0000-4000-8000-${String(600000 + n).padStart(12, '0')}`;
+
+  beforeAll(async () => {
+    await db.query('insert into auth.users (id) values ($1), ($2)', [ELENA, FABIO]);
+  });
+
+  it('createHabit con id explícito: dos veces deja una sola fila', async () => {
+    await as(ELENA, async () => {
+      expect(await createHabit(pg, { id: idNum(1), name: 'Leer' })).toMatchObject({
+        created: true,
+        habit: { id: idNum(1), position: 0 },
+      });
+      expect(await createHabit(pg, { id: idNum(1), name: 'Otro' })).toMatchObject({ created: false, habit: { name: 'Leer' } });
+      expect(await filas('select id from public.habits')).toHaveLength(1);
+    });
+  });
+
+  it('con 100 hábitos, reenviar el nº 100 devuelve la fila; habits_limit sigue limitando altas nuevas', async () => {
+    await as(ELENA, async () => {
+      for (let n = 2; n <= 100; n++) await createHabit(pg, { id: idNum(n), name: `h${n}` });
+      expect(await createHabit(pg, { id: idNum(100), name: 'h100' })).toMatchObject({ created: false });
+      await expect(createHabit(pg, { id: idNum(101), name: 'de más' })).rejects.toMatchObject({ code: 'limit_exceeded' });
+    });
+  });
+
+  it('otro usuario con ese id recibe conflicto y no ve la fila', async () => {
+    await as(FABIO, async () => {
+      await expect(db.query('insert into public.habits (id, name) values ($1, $2)', [idNum(1), 'x'])).rejects.toMatchObject({
+        code: '23505',
+      });
+      await expect(createHabit(pg, { id: idNum(1), name: 'x' })).rejects.toMatchObject({ code: 'conflict' });
+      expect(await filas('select id from public.habits')).toHaveLength(0);
+    });
+  });
+
+  it('listArchivedHabits solo devuelve los archivados del usuario', async () => {
+    await as(ELENA, () => db.query('update public.habits set archived_at = now() where id = $1', [idNum(2)]));
+    expect((await as(ELENA, () => listArchivedHabits(pg))).map((h) => h.id)).toEqual([idNum(2)]);
+    expect(await as(FABIO, () => listArchivedHabits(pg))).toEqual([]);
+  });
+
+  it('borrar dos veces el mismo hábito no da error', async () => {
+    await as(ELENA, async () => {
+      await deleteHabit(pg, idNum(1));
+      await expect(deleteHabit(pg, idNum(1))).resolves.toBeUndefined();
+      await db.query('delete from public.habits');
+    });
   });
 });
 

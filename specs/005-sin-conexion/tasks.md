@@ -351,37 +351,37 @@ puesto y archivar otro; reconectar: el otro dispositivo lo refleja todo (quickst
 
 ### Pruebas de la historia 4
 
-- [ ] T053 [P] [US4] Añadir a `saas/tests/db.test.ts`: alta de hábito con `id` explícito; el mismo
+- [X] T053 [P] [US4] Añadir a `saas/tests/db.test.ts`: alta de hábito con `id` explícito; el mismo
   `id` dos veces deja una sola fila; con 100 hábitos, reenviar el alta del nº 100 devuelve la fila
   existente y no `limit_exceeded`; otro usuario con ese `id` recibe `23505` y no ve la fila;
   `habits_limit` (100) sigue limitando altas nuevas; borrar dos veces no da error;
   `listArchivedHabits` solo devuelve los archivados del usuario
-- [ ] T054 [P] [US4] Añadir a `saas/tests/offline-overlay.test.ts` pruebas de `aplicarPendientesHoy`
+- [X] T054 [P] [US4] Añadir a `saas/tests/offline-overlay.test.ts` pruebas de `aplicarPendientesHoy`
   para `habit.create` (aparece al final, se puede marcar), `habit.update` (nombre, descripción;
   `archived: true` lo pasa a `archived` y `false` lo devuelve con su `position` anterior),
   `habit.delete` y `habit.reorder`
 
 ### Implementación de la historia 4
 
-- [ ] T055 [US4] En `saas/src/features/habits/queries.ts`, hacer `createHabit` idempotente con el
+- [X] T055 [US4] En `saas/src/features/habits/queries.ts`, hacer `createHabit` idempotente con el
   mismo algoritmo que T039 (búsqueda previa para no llegar al disparador `enforce_row_limit`),
   quitar `.single()` de `deleteHabit` y añadir `listArchivedHabits(db)` — hace pasar T053
-- [ ] T056 [US4] En `saas/src/app/api/v1/habits/route.ts`, responder `201` o `200` según `created`;
+- [X] T056 [US4] En `saas/src/app/api/v1/habits/route.ts`, responder `201` o `200` según `created`;
   en `saas/src/app/api/v1/habits/[id]/route.ts`, `DELETE` repetido → `204` (depende de T055)
-- [ ] T057 [US4] En `saas/src/features/habits/actions.ts`, aceptar `id` en el alta y `archived` en la
+- [X] T057 [US4] En `saas/src/features/habits/actions.ts`, aceptar `id` en el alta y `archived` en la
   edición (objeto parcial), y adaptar al retorno `{ habit, created }` (depende de T055)
-- [ ] T058 [US4] Ampliar `aplicarPendientesHoy` en `saas/src/lib/offline/overlay.ts` con
+- [X] T058 [US4] Ampliar `aplicarPendientesHoy` en `saas/src/lib/offline/overlay.ts` con
   `habit.create`, `habit.update`, `habit.delete` y `habit.reorder` — hace pasar T054
-- [ ] T059 [US4] En `saas/src/app/(app)/today/page.tsx`, pasar `archived: { id, name, description }[]`
+- [X] T059 [US4] En `saas/src/app/(app)/today/page.tsx`, pasar `archived: { id, name, description }[]`
   de `listArchivedHabits` dentro de `datos` a `TodayView` (depende de T055)
-- [ ] T060 [US4] En `saas/src/app/(app)/today/habit-manager.tsx`: alta con `id` del cliente
+- [X] T060 [US4] En `saas/src/app/(app)/today/habit-manager.tsx`: alta con `id` del cliente
   (`habit.create`, validando con `habitCreate`), edición parcial con `camposCambiadosHabito()`
   (`habit.update`), botón [Archivar] (`habit.update { archived: true }`), [Eliminar]
   (`habit.delete`), mover arriba o abajo (`habit.reorder { ids }` con el orden completo de los
   activos), y sección plegada `<details>` «Archivados (N)» al final con [Recuperar]
   (`habit.update { archived: false }`) y [Eliminar]; todo por `escribir()` y con zonas táctiles de
   44 px (depende de T014, T058, T059)
-- [ ] T061 [US4] Validar a mano quickstart §2 (con `/api/v1/habits`) y §4 I-J
+- [ ] T061 [US4] (pendiente: validación manual) Validar a mano quickstart §2 (con `/api/v1/habits`) y §4 I-J
 
 **Punto de control**: todo lo habitual con hábitos funciona sin conexión.
 

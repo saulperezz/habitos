@@ -13,7 +13,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
   const copia = useCopia('hoy', datos, generadoEn);
   const dia = useDia(copia.datos.timezone, copia.datos.today);
   const { cambios } = useOffline();
-  const { today, habits, reviewDue, reviewCompleted } = hoyConPendientes(copia.datos, cambios, dia);
+  const { today, habits, archived, reviewDue, reviewCompleted } = hoyConPendientes(copia.datos, cambios, dia);
   const doneCount = habits.filter((h) => h.done).length;
 
   return (
@@ -44,7 +44,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
       {habits.length > 0 && <HabitChecklist habits={habits} day={today} />}
 
-      <HabitManager habits={habits.map(({ id, name, description }) => ({ id, name, description }))} />
+      <HabitManager habits={habits} archived={archived} />
 
       {habits.length > 0 && !reviewDue && (
         <NeedsConnection>

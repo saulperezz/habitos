@@ -147,3 +147,47 @@ describe('aplicarPendientesTareas', () => {
     expect(ids(aplicarPendientesTareas(datosTareas(), [alta, borrar('n1')]))).toEqual(ids(datosTareas()));
   });
 });
+
+describe('aplicarPendientesHoy: organizar hábitos', () => {
+  const nombres = (d: DatosHoy) => d.habits.map((h) => h.name);
+  const crear = (id: string, name: string) => op({ tipo: 'habit.create', entityId: id, datos: { name } });
+  const editar = (id: string, datos: object) => op({ tipo: 'habit.update', entityId: id, datos });
+
+  it('un alta aparece al final, una sola vez, y se puede marcar', () => {
+    const cola = [crear('n', 'Nuevo'), marcar('n', '2026-11-01', true)];
+    const d = aplicarPendientesHoy(aplicarPendientesHoy(datosHoy(), cola), cola);
+    expect(nombres(d)).toEqual(['Leer', 'Correr', 'Nuevo']);
+    expect(d.habits[2]).toMatchObject({ done: true, position: 2, streakBefore: 0 });
+  });
+
+  it('edita nombre y descripción', () => {
+    const d = aplicarPendientesHoy(datosHoy(), [editar('a', { name: 'Leer 20' })]);
+    expect(d.habits[0]).toMatchObject({ name: 'Leer 20', description: null });
+    expect(aplicarPendientesHoy(d, [editar('a', { description: 'x' })]).habits[0]).toMatchObject({
+      name: 'Leer 20',
+      description: 'x',
+    });
+  });
+
+  it('archivar lo pasa a archived y recuperar lo devuelve con su position', () => {
+    const d = aplicarPendientesHoy(datosHoy(), [editar('a', { archived: true })]);
+    expect(nombres(d)).toEqual(['Correr']);
+    expect(d.archived).toMatchObject([{ id: 'a', name: 'Leer' }]);
+    const vuelto = aplicarPendientesHoy(d, [editar('a', { archived: false })]);
+    expect(nombres(vuelto)).toEqual(['Leer', 'Correr']);
+    expect(vuelto.habits[0]).toMatchObject({ done: true, streakBefore: 3 });
+    expect(vuelto.archived).toEqual([]);
+  });
+
+  it('borra activos y archivados', () => {
+    const borrar = op({ tipo: 'habit.delete', entityId: 'a', datos: {} });
+    expect(nombres(aplicarPendientesHoy(datosHoy(), [borrar]))).toEqual(['Correr']);
+    expect(aplicarPendientesHoy(datosHoy(), [editar('a', { archived: true }), borrar]).archived).toEqual([]);
+  });
+
+  it('reordena', () => {
+    const d = aplicarPendientesHoy(datosHoy(), [op({ tipo: 'habit.reorder', entityId: null, datos: { ids: ['b', 'a'] } })]);
+    expect(nombres(d)).toEqual(['Correr', 'Leer']);
+  });
+});
+
