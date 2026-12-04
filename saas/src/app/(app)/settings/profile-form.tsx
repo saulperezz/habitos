@@ -1,4 +1,5 @@
 'use client';
+import { NeedsConnection } from '@/components/needs-connection';
 import { useState, useTransition } from 'react';
 import { updateProfileAction } from '@/features/profile/actions';
 
@@ -39,7 +40,9 @@ export function ProfileForm(props: { timezone: string; reviewTime: string; revie
         </select>
       </div>
       <div className="flex items-center gap-3">
-        <button className="btn-primary" disabled={pending}>Guardar</button>
+        <NeedsConnection>
+          <button className="btn-primary" disabled={pending}>Guardar</button>
+        </NeedsConnection>
         {msg && <span className={`text-sm ${msg.ok ? 'text-accent' : 'text-danger'}`} role="status">{msg.text}</span>}
       </div>
     </form>

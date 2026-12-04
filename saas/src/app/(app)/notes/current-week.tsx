@@ -1,16 +1,15 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useCopia } from '@/components/offline-provider';
+import { useDia } from '@/components/use-dia';
 import { visibleDaysCurrentWeek } from '@/features/notes/weeks';
 import type { Note } from '@/lib/db/types';
-import { formatDay, formatDayShort, todayIn, type Day } from '@/lib/dates';
+import { formatDay, formatDayShort, startOfWeek, type Day } from '@/lib/dates';
 import { NoteField } from './note-field';
 import { ConflictMessage, SaveStatus } from './save-status';
 import { useNoteSaver } from './use-note-saver';
 import { WeekHeader } from './week-header';
-
-const CHECK_DAY_MS = 60_000;
 
 function isWriting(): boolean {
   return document.activeElement instanceof HTMLElement && document.activeElement.hasAttribute('data-diario-campo');
@@ -20,9 +19,10 @@ function isWriting(): boolean {
 export function CurrentWeek({
   userId,
   timezone,
-  today,
-  monday,
-  notes,
+  today: todayProp,
+  monday: mondayProp,
+  notes: notesProp,
+  generadoEn,
   focusDay,
 }: {
   userId: string;
@@ -30,11 +30,23 @@ export function CurrentWeek({
   today: Day;
   monday: Day;
   notes: Note[];
+  generadoEn: string;
   focusDay?: Day;
 }) {
-  const router = useRouter();
+  const datos = useMemo(
+    () => ({
+      today: todayProp,
+      monday: mondayProp,
+      timezone,
+      notes: notesProp.map(({ day, body, updated_at }) => ({ day, body, updated_at })),
+    }),
+    [todayProp, mondayProp, timezone, notesProp],
+  );
+  const { notes, today: hoyConocido } = useCopia('diario', datos, generadoEn).datos;
   const saver = useNoteSaver(userId, notes);
-  const { flush } = saver;
+  // Cambio de día con la app abierta o desde una copia: no mientras se escribe (FR-008, D11).
+  const today = useDia(timezone, hoyConocido, () => !isWriting(), saver.flush);
+  const monday = startOfWeek(today);
 
   // Días con texto (del servidor o escritos aquí). Un día que se edita sigue visible hasta salir
   // de la vista aunque se vacíe (FR-003).
@@ -58,35 +70,6 @@ export function CurrentWeek({
     return () => cancelAnimationFrame(frame);
     // Solo al montar o si cambia el día objetivo (p. ej. tras medianoche).
   }, [target]);
-
-  // Cambio de día con la app abierta: se actualiza sola si no se está escribiendo (FR-008).
-  useEffect(() => {
-    let waitingForBlur = false;
-    const check = () => {
-      if (todayIn(timezone) === today) return;
-      if (isWriting()) {
-        waitingForBlur = true;
-        return;
-      }
-      waitingForBlur = false;
-      flush();
-      router.refresh();
-    };
-    const onFocusOut = () => {
-      if (waitingForBlur) setTimeout(check, 0);
-    };
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') check();
-    };
-    const interval = setInterval(check, CHECK_DAY_MS);
-    document.addEventListener('visibilitychange', onVisibility);
-    document.addEventListener('focusout', onFocusOut);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-      document.removeEventListener('focusout', onFocusOut);
-    };
-  }, [flush, router, timezone, today]);
 
   return (
     <div className="space-y-4">

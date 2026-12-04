@@ -1,4 +1,5 @@
 'use client';
+import { NeedsConnection } from '@/components/needs-connection';
 import { useState } from 'react';
 import { markBackupExportedAction } from '@/features/profile/actions';
 import { saveNoteAction } from '@/features/notes/actions';
@@ -112,9 +113,11 @@ export function ExportBackup({ userId, maxBytes, lastExportedAt, showReminder, t
             : 'Te recomendamos hacer una copia de tus datos.'}
         </p>
       )}
-      <button type="button" className="btn-primary w-full" disabled={busy} onClick={exportBackup}>
-        {busy ? 'Exportando…' : 'Exportar copia de seguridad'}
-      </button>
+      <NeedsConnection>
+        <button type="button" className="btn-primary w-full" disabled={busy} onClick={exportBackup}>
+          {busy ? 'Exportando…' : 'Exportar copia de seguridad'}
+        </button>
+      </NeedsConnection>
       {msg &&
         (msg.ok ? (
           <div role="status" className="space-y-1 text-sm">

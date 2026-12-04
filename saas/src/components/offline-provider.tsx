@@ -2,7 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { configurarUsuario } from '@/lib/offline/client';
-import { estadoConexion, subscribe, type Conexion } from '@/lib/offline/connectivity';
+import { comprobarConexion, estadoConexion, subscribe, type Conexion } from '@/lib/offline/connectivity';
+import { safeStorage } from '@/lib/push-client';
 import { guardarCopia, leerCopia, listarCambios, type Vista } from '@/lib/offline/idb';
 import { elegirCopia, type Copia } from '@/lib/offline/overlay';
 import type { Operacion } from '@/lib/offline/queue';
@@ -21,6 +22,9 @@ type Contexto = {
   cerrarAviso: (id: number) => void;
 };
 
+/** Marca de «ya se ha calentado en esta sesión»; la borra la pantalla de entrada. */
+export const CALENTADO_FLAG = 'habitos:calentado';
+
 const OfflineContext = createContext<Contexto | null>(null);
 const conexionEnServidor = (): Conexion => 'con-conexion';
 
@@ -36,7 +40,21 @@ export function OfflineProvider({ userId, children }: { userId: string; children
   useEffect(() => {
     // Siempre, no solo al activar los avisos; no afecta a las suscripciones push (004).
     navigator.serviceWorker?.register('/sw.js').catch(() => {});
+    // La página puede venir de la caché con `navigator.onLine` en true (wifi sin internet).
+    if (navigator.onLine) void comprobarConexion();
   }, []);
+
+  // Una vez por sesión con conexión: el SW guarda las pantallas que funcionan sin ella.
+  useEffect(() => {
+    if (conexion !== 'con-conexion' || safeStorage.get('sessionStorage', CALENTADO_FLAG) === userId) return;
+    navigator.serviceWorker?.ready
+      .then((registro) => {
+        if (!registro.active) return;
+        registro.active.postMessage({ t: 'calentar' });
+        safeStorage.set('sessionStorage', CALENTADO_FLAG, userId);
+      })
+      .catch(() => {});
+  }, [conexion, userId]);
 
   useEffect(() => {
     configurarUsuario(userId);

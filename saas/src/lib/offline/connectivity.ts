@@ -31,14 +31,16 @@ function pararSonda(): void {
 }
 
 /** `GET /api/health` para saber si hay acceso real. */
-async function sondear(): Promise<void> {
+export async function comprobarConexion(): Promise<boolean> {
   pararSonda();
   try {
     const res = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(String(res.status));
     notificarExito();
+    return true;
   } catch {
     notificarFalloDeRed();
+    return false;
   }
 }
 
@@ -48,7 +50,7 @@ function programarSonda(): void {
   intentosSonda += 1;
   sonda = setTimeout(() => {
     sonda = null;
-    void sondear();
+    void comprobarConexion();
   }, esperaReintento(intentosSonda));
 }
 
@@ -70,11 +72,11 @@ function escuchar(): void {
   escuchando = true;
   window.addEventListener('offline', anunciar);
   window.addEventListener('online', () => {
-    if (falloDeRed) void sondear();
+    if (falloDeRed) void comprobarConexion();
     else anunciar();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && falloDeRed) void sondear();
+    if (document.visibilityState === 'visible' && falloDeRed) void comprobarConexion();
   });
   anunciado = estadoConexion();
 }

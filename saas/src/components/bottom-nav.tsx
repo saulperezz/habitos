@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { NeedsConnection } from './needs-connection';
 
 const TABS = [
   { href: '/today', label: 'Hoy', icon: 'M5 12l4 4L19 6' },
@@ -16,18 +17,25 @@ export function BottomNav() {
       <ul className="mx-auto grid max-w-xl grid-cols-4">
         {TABS.map((t) => {
           const active = path === t.href || path.startsWith(`${t.href}/`);
+          const enlace = (
+            <Link
+              href={t.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-h-[var(--barra-h)] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? 'text-accent' : 'text-muted'}`}
+            >
+              <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d={t.icon} />
+              </svg>
+              {t.label}
+            </Link>
+          );
           return (
             <li key={t.href}>
-              <Link
-                href={t.href}
-                aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[var(--barra-h)] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? 'text-accent' : 'text-muted'}`}
-              >
-                <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d={t.icon} />
-                </svg>
-                {t.label}
-              </Link>
+              {t.href === '/calendar' ? (
+                <NeedsConnection textoClassName="-mt-1 pb-0.5 text-center text-[9px] leading-tight text-muted">{enlace}</NeedsConnection>
+              ) : (
+                enlace
+              )}
             </li>
           );
         })}

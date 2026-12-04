@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { answerReviewAction, completeReviewAction } from '@/features/review/actions';
+import { NeedsConnection } from '@/components/needs-connection';
 
 type H = { id: string; name: string; description: string | null };
 type Answer = 'yes' | 'no' | 'skip';
@@ -97,11 +98,13 @@ export function ReviewFlow({
         {current!.description && <p className="text-muted">{current!.description}</p>}
       </div>
       {error && <p className="error mb-3" role="alert">{error}</p>}
-      <div className="grid gap-3">
-        <button type="button" className="btn-primary min-h-14 text-base" onClick={() => answer('yes')}>Sí, cumplido</button>
-        <button type="button" className="btn-ghost min-h-14 text-base" onClick={() => answer('no')}>No</button>
-        <button type="button" className="btn min-h-11 text-muted" onClick={() => answer('skip')}>Saltar</button>
-      </div>
+      <NeedsConnection texto="El repaso necesita conexión">
+        <div className="grid gap-3">
+          <button type="button" className="btn-primary min-h-14 text-base" onClick={() => answer('yes')}>Sí, cumplido</button>
+          <button type="button" className="btn-ghost min-h-14 text-base" onClick={() => answer('no')}>No</button>
+          <button type="button" className="btn min-h-11 text-muted" onClick={() => answer('skip')}>Saltar</button>
+        </div>
+      </NeedsConnection>
     </div>
   );
 }

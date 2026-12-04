@@ -489,3 +489,24 @@ Libera espacio e inténtalo de nuevo.» Nunca se finge que se ha guardado. Con c
 IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 
 **Motivo**: caso límite «sin espacio» de la spec y constitución IV.
+
+---
+
+## Decisiones de implementación, pendientes de revisar
+
+### Fase 3 (US1)
+
+- **D8, premisa RSC: pendiente de confirmar** (T036). Se sigue con la hipótesis: una petición RSC
+  fallida hace navegación completa. `BottomNav` no usa `location.assign`.
+- **Motivo del respaldo**: el SW no redirige a `/sin-conexion.html?motivo=…`; sirve el HTML en la URL
+  pedida y escribe el motivo en `data-motivo`, para que [Reintentar] recargue la pantalla pedida.
+- **Pantallas con query** (`/notes?w=…`, `?d=…`, `?vista=…`): no se guardan, para que una semana
+  pasada no sustituya a la copia de `/notes`. Sin red, esas URL sirven la copia de la pantalla base.
+- **`calentar`** solo borra recursos antiguos si ha visto las tres pantallas y tiene todos sus
+  recursos. `olvidar-paginas` impide además que se guarde lo que estuviera descargándose.
+- **Sonda al montar**: el proveedor comprueba `/api/health` al abrir (wifi sin internet).
+- **Cambio de día** (`components/use-dia.ts`): solo se llama a `router.refresh()` si responde
+  `/api/health`, para no recargar sin parar sin red.
+- **Repaso en un día nuevo sin conexión**: no se propone la tarjeta ni se da por hecho.
+- **Pruebas del SW**: se añadió `tests/sw.test.ts` (SW en un contexto simulado), no prevista en D12.
+

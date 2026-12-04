@@ -156,18 +156,18 @@ abrirla desde el icono: se ven los mismos datos y «Sin conexión» (quickstart 
 
 ### Pruebas de la historia 1
 
-- [ ] T018 [P] [US1] Añadir a `saas/tests/offline-overlay.test.ts` pruebas de
+- [X] T018 [P] [US1] Añadir a `saas/tests/offline-overlay.test.ts` pruebas de
   `avanzarDia(datosHoy, diaCalculado)` (si el día calculado es posterior, hábitos conocidos sin
   marcar y racha = `streakBefore + (hechoAyer ? 1 : 0)`; si es el mismo día, sin cambios)
 
 ### Implementación de la historia 1
 
-- [ ] T019 [P] [US1] Ampliar `saas/public/sw.js` (JavaScript plano, sin tocar `push` ni
+- [X] T019 [P] [US1] Ampliar `saas/public/sw.js` (JavaScript plano, sin tocar `push` ni
   `notificationclick`): cachés `habitos-estaticos-v1`, `habitos-paginas-v1`, `habitos-respaldo-v1`;
   `install` precarga `/sin-conexion.html`, los iconos de `public/icons` y `/manifest.webmanifest`;
   `activate` borra las cachés `habitos-*` que no estén en la lista y mantiene `skipWaiting` y
   `clients.claim`
-- [ ] T020 [US1] Añadir a `saas/public/sw.js` el manejador `fetch` según la tabla de
+- [X] T020 [US1] Añadir a `saas/public/sw.js` el manejador `fetch` según la tabla de
   `contracts/cliente-sin-conexion.md` §1: no interceptar lo que no sea `GET`, de otro origen,
   `/api/*`, `/auth/*` ni `/login`; `/_next/static/*` caché primero; navegación a `/today`, `/tasks`,
   `/notes` red primero con 4 s, guardando solo respuestas `ok`, sin redirección y con la misma ruta
@@ -176,59 +176,59 @@ abrirla desde el icono: se ven los mismos datos y «Sin conexión» (quickstart 
   hay, `/sin-conexion.html?motivo=primera-vez`; `/` red y si falla
   la copia de `/today`; otras navegaciones red y si falla `/sin-conexion.html?motivo=seccion`;
   peticiones con cabecera `RSC: 1` sin conexión → `Response.error()` (depende de T019)
-- [ ] T021 [US1] Añadir a `saas/public/sw.js` los mensajes `{ t: 'calentar' }` (pide `/today`,
+- [X] T021 [US1] Añadir a `saas/public/sw.js` los mensajes `{ t: 'calentar' }` (pide `/today`,
   `/tasks`, `/notes`, los guarda, extrae con una expresión regular las URL `/_next/static/…` de su
   HTML, guarda las que faltan y borra de `habitos-estaticos-v1` las que ya no aparecen) y
   `{ t: 'olvidar-paginas' }` (borra `habitos-paginas-v1`) (depende de T020)
-- [ ] T022 [P] [US1] Crear `saas/public/sin-conexion.html`: página estática en español con estilos en
+- [X] T022 [P] [US1] Crear `saas/public/sin-conexion.html`: página estática en español con estilos en
   línea, `prefers-color-scheme`, zonas seguras, sin desplazamiento horizontal entre 360 y 430 px;
   lee `motivo` de la query: `primera-vez` → título «Sin conexión» y «Esta pantalla aún no se ha
   abierto con conexión en este dispositivo. Conéctate una vez para poder verla sin conexión.»;
   `seccion` (por defecto) → «Esta sección necesita conexión» y «El repaso, el calendario y los
   ajustes solo funcionan con conexión. Hoy, Tareas y Diario sí funcionan sin conexión.»; botones
   [Reintentar] (recarga) e [Ir a Hoy] (`/today`) de al menos 44×44 px
-- [ ] T023 [P] [US1] Añadir `avanzarDia` a `saas/src/lib/offline/overlay.ts` (PURO) — hace pasar
+- [X] T023 [P] [US1] Añadir `avanzarDia` a `saas/src/lib/offline/overlay.ts` (PURO) — hace pasar
   T018
-- [ ] T024 [US1] En `saas/src/components/offline-provider.tsx`, enviar `{ t: 'calentar' }` al SW una
+- [X] T024 [US1] En `saas/src/components/offline-provider.tsx`, enviar `{ t: 'calentar' }` al SW una
   vez por sesión con conexión (marca en `sessionStorage`) cuando el SW esté activo
-- [ ] T025 [P] [US1] Crear `saas/src/components/offline-banner.tsx` (cliente): franja compacta fija
+- [X] T025 [P] [US1] Crear `saas/src/components/offline-banner.tsx` (cliente): franja compacta fija
   bajo la cabecera con `role="status"` y `aria-live="polite"`, que no tapa la barra inferior; textos
   exactos: «Sin conexión», «Sin conexión · 1 cambio pendiente», «Sin conexión · N cambios
   pendientes», «Sincronizando…» (discreto) y nada con conexión y sin pendientes (el estado en pausa
   por sesión se añade en US6)
-- [ ] T026 [P] [US1] Crear `saas/src/components/needs-connection.tsx` (cliente): envoltorio que, sin
+- [X] T026 [P] [US1] Crear `saas/src/components/needs-connection.tsx` (cliente): envoltorio que, sin
   conexión, muestra su hijo con `aria-disabled="true"`, sin navegar ni ejecutar, y el texto
   «Necesita conexión» al lado o debajo (texto configurable para «El repaso necesita conexión»)
-- [ ] T027 [US1] Montar `OfflineBanner` en `saas/src/app/(app)/layout.tsx` y envolver el botón de
+- [X] T027 [US1] Montar `OfflineBanner` en `saas/src/app/(app)/layout.tsx` y envolver el botón de
   Ajustes de la cabecera con `NeedsConnection` (depende de T016, T025, T026)
-- [ ] T028 [US1] Crear `saas/src/app/(app)/today/today-view.tsx` (cliente): recibe `datos` (`{ today,
+- [X] T028 [US1] Crear `saas/src/app/(app)/today/today-view.tsx` (cliente): recibe `datos` (`{ today,
   timezone, habits: { id, name, description, position, done, streakBefore }[], archived: [],
   reviewDue, reviewCompleted }`) y `generadoEn`; usa `useCopia('hoy', …)`; pinta la cabecera de
   progreso, `HabitChecklist` y `HabitManager` que antes pintaba la página; recalcula
   `todayIn(timezone, new Date())` de `saas/src/lib/dates.ts` al volver a la app y cada minuto y
   aplica `avanzarDia` si cambió el día (research D11); el enlace «Hacer el repaso ahora» y la tarjeta
   «Es hora del repaso» van dentro de `NeedsConnection`
-- [ ] T029 [US1] Cambiar `saas/src/app/(app)/today/page.tsx` para que siga siendo Server Component,
+- [X] T029 [US1] Cambiar `saas/src/app/(app)/today/page.tsx` para que siga siendo Server Component,
   calcule `generadoEn = new Date().toISOString()` y pase los datos a `TodayView` en lugar de pintar
   la cabecera y la lista (depende de T028)
-- [ ] T030 [P] [US1] Crear `saas/src/app/(app)/tasks/tasks-view.tsx` (cliente): recibe `datos`
+- [X] T030 [P] [US1] Crear `saas/src/app/(app)/tasks/tasks-view.tsx` (cliente): recibe `datos`
   (`{ today, nowTime, pending: Task[], done: Task[] }`) y `generadoEn`, usa `useCopia('tareas', …)` y
   pinta `TaskForm` y las listas de pendientes y hechas que antes pintaba la página
-- [ ] T031 [US1] Cambiar `saas/src/app/(app)/tasks/page.tsx` para pasar los datos y `generadoEn` a
+- [X] T031 [US1] Cambiar `saas/src/app/(app)/tasks/page.tsx` para pasar los datos y `generadoEn` a
   `TasksView` (depende de T030)
-- [ ] T032 [US1] En `saas/src/app/(app)/notes/current-week.tsx` y `saas/src/app/(app)/notes/page.tsx`,
+- [X] T032 [US1] En `saas/src/app/(app)/notes/current-week.tsx` y `saas/src/app/(app)/notes/page.tsx`,
   guardar y leer la copia `diario` (`{ today, monday, timezone, notes: { day, body, updated_at }[] }`)
   con `useCopia`, y si el día calculado con `todayIn(timezone, new Date())` cae en otra semana,
   mostrar la semana nueva con los días vacíos y permitir escribir en hoy (research D11)
-- [ ] T033 [P] [US1] En `saas/src/components/bottom-nav.tsx`, envolver la pestaña Calendario con
+- [X] T033 [P] [US1] En `saas/src/components/bottom-nav.tsx`, envolver la pestaña Calendario con
   `NeedsConnection`
-- [ ] T034 [P] [US1] En `saas/src/app/(app)/review/review-flow.tsx`, desactivar los botones de
+- [X] T034 [P] [US1] En `saas/src/app/(app)/review/review-flow.tsx`, desactivar los botones de
   respuesta sin conexión con `NeedsConnection` y el texto «El repaso necesita conexión»
-- [ ] T035 [P] [US1] En `saas/src/app/(app)/settings/export-backup.tsx`, `import-backup.tsx`,
+- [X] T035 [P] [US1] En `saas/src/app/(app)/settings/export-backup.tsx`, `import-backup.tsx`,
   `profile-form.tsx`, `push-settings.tsx` y `delete-account.tsx`, desactivar con `NeedsConnection`
   «Exportar copia de seguridad», «Elegir archivo», guardar perfil, los avisos y borrar cuenta cuando
   se pierde la conexión con la página abierta
-- [ ] T036 [US1] Validar a mano quickstart §3.1-3.4 (incluida la premisa de research D8: una petición
+- [ ] T036 [US1] (pendiente: validación manual) Validar a mano quickstart §3.1-3.4 (incluida la premisa de research D8: una petición
   RSC fallida hace navegación completa) y §4 A-B; si la premisa no se cumple, hacer que
   `saas/src/components/bottom-nav.tsx` use `location.assign(href)` sin conexión
 
