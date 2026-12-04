@@ -521,3 +521,10 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 - **Calendario**: no pinta los cambios pendientes (necesita conexión). Con la cola reintentando, lo
   hecho allí se ve al terminar de enviarse.
 - **Botones de tarea**: completar, editar y borrar pasan a tener 44×44 px.
+
+### Fase 5 (US3)
+
+- **Riesgo encontrado, pendiente de decidir: los borradores del diario solo se envían con el Diario
+  abierto** (como en la 002). El plan dice que el diario «solo se integra en el contador», y así se
+  ha hecho. Pero FR-015, SC-003 y quickstart §4 G esperan que se envíen al abrir la app, que arranca
+  en Hoy. El texto no se pierde: sigue en el dispositivo y cuenta como pendiente.

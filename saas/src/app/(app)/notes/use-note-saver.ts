@@ -8,6 +8,7 @@ import {
   rebasePending,
   setPending,
 } from '@/features/notes/pending-store';
+import { notificarFalloDeRed } from '@/lib/offline/connectivity';
 import { CABECERA_USUARIO } from '@/lib/offline/queue';
 import type { Note, SaveOutcome } from '@/lib/db/types';
 import type { Day } from '@/lib/dates';
@@ -162,7 +163,8 @@ export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[])
           if (r.ok) handleResult(day, body, r.data);
           else throw new Error(r.error);
         })
-        .catch(() => {
+        .catch((error: unknown) => {
+          if (error instanceof TypeError) notificarFalloDeRed(); // sin red (research D9)
           inflight.current.delete(day);
           failed.current.add(day);
           refreshState();
@@ -232,7 +234,8 @@ export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[])
             const { data } = (await res.json()) as { data: Outcome };
             handleResult(day, p.body, data);
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            if (error instanceof TypeError) notificarFalloDeRed();
             inflight.current.delete(day);
             failed.current.add(day);
             refreshState();

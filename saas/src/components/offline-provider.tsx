@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { contarPendientes, EVENTO_PENDIENTES } from '@/features/notes/pending-store';
 import { configurarUsuario } from '@/lib/offline/client';
 import { comprobarConexion, estadoConexion, subscribe, type Conexion } from '@/lib/offline/connectivity';
 import { safeStorage } from '@/lib/push-client';
@@ -28,12 +29,23 @@ type Contexto = {
 export const CALENTADO_FLAG = 'habitos:calentado';
 
 const OfflineContext = createContext<Contexto | null>(null);
+const sinNotas = () => 0;
+function suscribirNotas(oyente: () => void): () => void {
+  window.addEventListener(EVENTO_PENDIENTES, oyente);
+  window.addEventListener('storage', oyente); // otras pestañas
+  return () => {
+    window.removeEventListener(EVENTO_PENDIENTES, oyente);
+    window.removeEventListener('storage', oyente);
+  };
+}
 const conexionEnServidor = (): Conexion => 'con-conexion';
 
 export function OfflineProvider({ userId, children }: { userId: string; children: React.ReactNode }) {
   const router = useRouter();
   const conexion = useSyncExternalStore(subscribe, estadoConexion, conexionEnServidor);
   const [cola, setCola] = useState<Operacion[]>([]);
+  // Los días del diario con texto sin guardar cuentan en el mismo aviso.
+  const notas = useSyncExternalStore(suscribirNotas, () => contarPendientes(userId), sinNotas);
   const [sincronizando, setSincronizando] = useState(false);
   const [enPausaPorSesion, setEnPausa] = useState(false);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
@@ -104,8 +116,8 @@ export function OfflineProvider({ userId, children }: { userId: string; children
   }, [confirmadas, cola]);
 
   const valor = useMemo(
-    () => ({ userId, conexion, pendientes: cola.length, cola, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso }),
-    [userId, conexion, cola, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso],
+    () => ({ userId, conexion, pendientes: cola.length + notas, cola, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso }),
+    [userId, conexion, cola, notas, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso],
   );
 
   return <OfflineContext.Provider value={valor}>{children}</OfflineContext.Provider>;

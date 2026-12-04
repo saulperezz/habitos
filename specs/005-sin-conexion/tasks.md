@@ -320,22 +320,22 @@ conexión: el texto se guarda y se ve en otro dispositivo (quickstart §4 G-H).
 
 ### Pruebas de la historia 3
 
-- [ ] T048 [P] [US3] Añadir a `saas/tests/pending-store.test.ts` pruebas de que el almacén emite un
+- [X] T048 [P] [US3] Añadir a `saas/tests/pending-store.test.ts` pruebas de que el almacén emite un
   evento al cambiar y de `contarPendientes(userId)` (un pendiente por día con texto sin guardar), sin
   cambiar el formato de `habitos:notas-pendientes:<userId>`
 
 ### Implementación de la historia 3
 
-- [ ] T049 [US3] En `saas/src/features/notes/pending-store.ts`, emitir un evento
+- [X] T049 [US3] En `saas/src/features/notes/pending-store.ts`, emitir un evento
   (`habitos:notas-pendientes-cambio`) en cada escritura o borrado y exportar
   `contarPendientes(userId)`, sin cambiar el formato guardado — hace pasar T048
-- [ ] T050 [US3] En `saas/src/components/offline-provider.tsx`, sumar `contarPendientes(userId)` a
+- [X] T050 [US3] En `saas/src/components/offline-provider.tsx`, sumar `contarPendientes(userId)` a
   `pendientes` y actualizarlo con el evento de T049 y con `storage` (otras pestañas) (depende de T049)
-- [ ] T051 [US3] Comprobar en `saas/src/app/(app)/notes/current-week.tsx` y
+- [X] T051 [US3] Comprobar en `saas/src/app/(app)/notes/current-week.tsx` y
   `saas/src/app/(app)/notes/use-note-saver.ts` que, arrancando sin conexión desde la copia, se
   conservan el guardado síncrono por pulsación, el `keepalive` y la fusión de la 002, y que los fallos
   de red llaman a `notificarFalloDeRed()`
-- [ ] T052 [US3] Validar a mano quickstart §4 G-H
+- [ ] T052 [US3] (pendiente: validación manual) Validar a mano quickstart §4 G-H
 
 **Punto de control**: las tres historias P1 funcionan; contador común de pendientes completo.
 
