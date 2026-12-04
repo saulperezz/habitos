@@ -8,6 +8,14 @@ mismas reglas, porque llaman a las mismas funciones de `queries.ts`.
 
 ---
 
+## Cabecera `X-Habitos-Usuario` (todas las rutas)
+
+Opcional. La envían la cola y el `keepalive` del diario con el `userId` dueño del cambio. Si está y
+no coincide con el usuario de la sesión, la respuesta es `401 unauthorized` y no se ejecuta nada
+(research D10).
+
+---
+
 ## POST /api/v1/habits y POST /api/v1/tasks: alta idempotente
 
 **Cuerpo**: el de siempre, más un `id` opcional.

@@ -25,12 +25,14 @@ todas sin dependencias nuevas:
    - Usa un bloqueo Web Locks entre pestañas y reintenta con espera creciente.
    - El diario conserva su almacén de la 002 en `localStorage` y solo se integra en el contador.
 
-En el servidor solo cambian tres cosas:
+En el servidor solo cambian cuatro cosas:
 
 - **Altas idempotentes**: las altas aceptan un `id` generado en el cliente. Si ese `id` ya existe en
   la cuenta, devuelven la fila existente con un `200`.
 - **Borrados idempotentes**: un borrado repetido responde `204`.
 - **Hábitos archivados**: una consulta nueva para listarlos.
+- **Cola ligada a la cuenta**: `/api/v1` responde `401` si la cabecera `X-Habitos-Usuario` no
+  coincide con el usuario de la sesión (research D10).
 
 El cliente envía PATCH parciales, así que «gana el último cambio» se aplica campo a campo (Supuesto
 de la spec ajustado). También se añade la interfaz que la spec exige y aún no existía: editar
@@ -196,6 +198,14 @@ anteriores. Las piezas son estas:
   se separan de los que tocan el navegador (`idb`, `sync`, `connectivity`, `client`) para poder
   probarlos en Node.
 - La lógica de dominio sigue en `features/*/queries.ts`.
+
+## Riesgos
+
+- **Cuenta equivocada en el mismo navegador** (research D10): la cookie de sesión la comparten
+  todas las pestañas. Mitigado para la cola con `X-Habitos-Usuario` (tareas T080 a T082).
+- **Server Actions desde una pestaña de otra cuenta**: con conexión y la cola vacía, una pestaña
+  vieja de la cuenta A escribiría en la sesión actual (B). Ya pasaba antes de la 005 y no se cambia
+  aquí. Pendiente de decidir.
 
 ## Seguimiento de complejidad
 

@@ -377,7 +377,23 @@ estático de `public/`, en español, con estilos en línea que siguen `prefers-c
 - La cola y las copias van ligadas al `userId`. `AppLayout` (servidor) pasa `user.id` al proveedor.
   Sin conexión, el `userId` viene del HTML en caché de esa misma cuenta.
 - El envío solo lee las operaciones con el `userId` de la sesión que tiene la página. Si el servidor
-  responde `401` (sesión caducada u otra cuenta), se para y no descarta nada (FR-026).
+  responde `401`, se para y no descarta nada (FR-026).
+- **Corrección (2026-12-04): el servidor no responde `401` solo porque la sesión sea de otra
+  cuenta.** La sesión va en la cookie, compartida por todas las pestañas. Si la pestaña de la cuenta
+  A sigue abierta y en el mismo navegador entra la cuenta B, los envíos de la cola de A llegarían
+  autenticados como B: las altas se crearían en B y las ediciones recibirían `404` y se
+  descartarían. Eso incumple FR-026 y pierde datos.
+  - Cada envío de la cola (y el `keepalive` del diario) lleva la cabecera
+    `X-Habitos-Usuario: <userId>` con la cuenta dueña del cambio.
+  - `route()` (`lib/server/api.ts`) responde `401 unauthorized` si la cabecera está y no coincide
+    con el usuario de la sesión, antes de ejecutar el manejador. El cliente ya trata el `401`
+    poniendo la cola en pausa sin descartar nada.
+  - La cabecera es opcional: quien no la envía (otros clientes de la API, token Bearer) no cambia.
+    No es un control de acceso, que sigue siendo RLS; solo impide escribir en la cuenta que no es.
+  - Alternativa descartada: comparar en el cliente con la sesión antes de enviar. La cuenta puede
+    cambiar entre la comprobación y la petición.
+  - Fuera de alcance: las Server Actions de una pestaña vieja usan la sesión actual de la cookie,
+    como ya ocurría antes de la 005 (ver «Riesgos» en plan.md).
 - **Cerrar sesión** (`SignOutButton`). La 004 ya da de baja los avisos del dispositivo; ahora,
   además:
   - Sin conexión, el botón aparece desactivado con «Necesita conexión», porque cerrar sesión

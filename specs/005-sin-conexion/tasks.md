@@ -246,6 +246,20 @@ orden y una sola vez.
 otra; cerrar la app; reconectar y abrirla: todo aparece una sola vez en otro dispositivo
 (quickstart §4 C-F).
 
+### Cola ligada a la cuenta de la sesión (antes que el resto de la fase; research D10)
+
+La cookie la comparten todas las pestañas: sin esto, la cola de una cuenta podría enviarse con la
+sesión de otra.
+
+- [ ] T080 [US2] Crear `saas/tests/api-cuenta.test.ts` (con Supabase y el rate limit simulados): con
+  `X-Habitos-Usuario` distinta del usuario de la sesión, `route()` responde `401 unauthorized` y no
+  ejecuta el manejador; con la misma cuenta o sin la cabecera, lo ejecuta; y cada envío de
+  `sincronizar(userId)` lleva la cabecera con el `userId` de la operación (debe fallar primero)
+- [ ] T081 [US2] En `saas/src/lib/server/api.ts`, responder `401` si `X-Habitos-Usuario` está y no
+  coincide con el usuario autenticado (depende de T080)
+- [ ] T082 [US2] En `saas/src/lib/offline/sync.ts`, enviar `X-Habitos-Usuario: op.userId` en cada
+  petición, y lo mismo en el `keepalive` del diario (`saas/src/app/(app)/notes/`) — hace pasar T080
+
 ### Pruebas de la historia 2
 
 - [ ] T037 [P] [US2] Añadir a `saas/tests/db.test.ts`: alta de tarea con `id` explícito; el mismo
