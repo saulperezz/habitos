@@ -397,27 +397,27 @@ breve y el resto se aplica; el contador llega a 0 (quickstart §4 K-M).
 
 ### Pruebas de la historia 5
 
-- [ ] T062 [P] [US5] Añadir a `saas/tests/offline-queue.test.ts` pruebas de
+- [X] T062 [P] [US5] Añadir a `saas/tests/offline-queue.test.ts` pruebas de
   `descartarEnCascada(cola, opRechazada)` (si era `*.create`, devuelve también las operaciones
   posteriores sobre ese `entityId`, y quita el id de los `habit.reorder` pendientes) y de
   `textoAviso(op, resultado, nMas)` con los textos exactos del contrato §4
 
 ### Implementación de la historia 5
 
-- [ ] T063 [US5] Añadir `descartarEnCascada` y `textoAviso` a `saas/src/lib/offline/queue.ts`:
+- [X] T063 [US5] Añadir `descartarEnCascada` y `textoAviso` a `saas/src/lib/offline/queue.ts`:
   «La tarea “{título}” se borró en otro dispositivo; tu cambio no se ha aplicado.», «El hábito
   “{nombre}” se borró en otro dispositivo; tu cambio no se ha aplicado.», «No se ha guardado
   “{etiqueta}”: {mensaje del servidor}.» con «(y N cambios más sobre él)» si hubo cascada — hace
   pasar T062
-- [ ] T064 [US5] En `saas/src/lib/offline/sync.ts`, al descartar aplicar `descartarEnCascada`,
+- [X] T064 [US5] En `saas/src/lib/offline/sync.ts`, al descartar aplicar `descartarEnCascada`,
   borrar todas esas operaciones, emitir un único aviso con `textoAviso` y seguir con la siguiente
   operación; difundir los avisos por `BroadcastChannel('habitos-cola')` para que se vean en todas las
   pestañas (depende de T063)
-- [ ] T065 [US5] En `saas/src/components/offline-provider.tsx`, guardar los avisos `{ id, texto }`,
+- [X] T065 [US5] En `saas/src/components/offline-provider.tsx`, guardar los avisos `{ id, texto }`,
   cerrarlos solos a los 6 s y llamar a `router.refresh()` tras un descarte (FR-024)
-- [ ] T066 [US5] En `saas/src/components/offline-banner.tsx`, pintar los avisos apilados encima de la
+- [X] T066 [US5] En `saas/src/components/offline-banner.tsx`, pintar los avisos apilados encima de la
   barra inferior con `role="alert"`, cerrables al tocarlos y con botón de cerrar de 44×44 px
-- [ ] T067 [US5] Validar a mano quickstart §4 K-M
+- [ ] T067 [US5] (pendiente: validación manual) Validar a mano quickstart §4 K-M
 
 **Punto de control**: ningún cambio rechazado bloquea la cola; el usuario sabe qué se descartó.
 

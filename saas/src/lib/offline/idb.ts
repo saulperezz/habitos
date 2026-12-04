@@ -2,7 +2,7 @@
  * IndexedDB `habitos-sin-conexion` (data-model §2): la cola `cambios` y las `copias` de las vistas.
  * Los errores (cuota llena, almacenamiento bloqueado, modo privado) se propagan siempre (D14).
  */
-import { compactar, type NuevaOperacion, type Operacion } from './queue';
+import { compactar, descartarEnCascada, type NuevaOperacion, type Operacion } from './queue';
 import { elegirCopia, type Copia } from './overlay';
 
 const BASE = 'habitos-sin-conexion';
@@ -116,6 +116,19 @@ export function sumarIntento(seq: number): Promise<Operacion | null> {
 export function borrarCambios(seqs: number[]): Promise<void> {
   return transaccion<void>('cambios', 'readwrite', (store) => {
     for (const seq of seqs) store.delete(seq);
+  });
+}
+
+/** Borra la operación rechazada y lo que depende de ella, en una sola transacción. */
+export function descartarCambio(op: Operacion): Promise<number> {
+  return transaccion<number>('cambios', 'readwrite', (store, devolver) => {
+    devolver(0);
+    deUsuario(store, op.userId, (cola) => {
+      const { borrar, actualizar, nMas } = descartarEnCascada(cola, op);
+      for (const seq of borrar) store.delete(seq);
+      for (const cambiada of actualizar) store.put(cambiada);
+      devolver(nMas);
+    });
   });
 }
 

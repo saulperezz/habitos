@@ -86,7 +86,7 @@ export async function escribir<R>({
     await anadirCambio(userId, { ...validado.cambio, userId, creadaEn: Date.now(), enviando: false, intentos: 0 });
   } catch {
     revertir?.();
-    emitir({ tipo: 'aviso', texto: AVISO_SIN_ESPACIO });
+    emitir({ tipo: 'aviso', userId, texto: AVISO_SIN_ESPACIO });
     return { estado: 'error', mensaje: AVISO_SIN_ESPACIO };
   }
   await difundirEstado(userId).catch(() => {});

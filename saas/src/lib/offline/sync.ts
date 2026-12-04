@@ -3,8 +3,8 @@
  * descartar nada ante fallos temporales. Es el único sitio, junto al `keepalive` del diario, que
  * llama a `/api/v1`.
  */
-import { aPeticion, CABECERA_USUARIO, clasificar, esperaReintento, type Operacion, type Respuesta } from './queue';
-import { borrarCambios, contarCambios, listarCambios, marcarEnviando, sumarIntento } from './idb';
+import { aPeticion, CABECERA_USUARIO, clasificar, esperaReintento, textoAviso, type Operacion, type Respuesta } from './queue';
+import { borrarCambios, contarCambios, descartarCambio, listarCambios, marcarEnviando, sumarIntento } from './idb';
 import { estadoConexion, notificarExito, notificarFalloDeRed, subscribe } from './connectivity';
 
 export type EventoCola =
@@ -13,7 +13,7 @@ export type EventoCola =
   | { tipo: 'descartado'; op: Operacion; motivo: 'borrado' | 'rechazo'; mensaje?: string }
   | { tipo: 'enPausaPorSesion' }
   | { tipo: 'vaciada' }
-  | { tipo: 'aviso'; texto: string };
+  | { tipo: 'aviso'; userId: string; texto: string };
 
 const CANAL = 'habitos-cola';
 const oyentes = new Set<(evento: EventoCola) => void>();
@@ -33,12 +33,16 @@ export function emitir(evento: EventoCola): void {
   for (const oyente of oyentes) oyente(evento);
 }
 
-/** Eventos de esta pestaña y el estado de la cola que difunden las demás. */
+type Difundido =
+  | { tipo?: undefined; pendientes: number; sincronizando: boolean }
+  | Extract<EventoCola, { tipo: 'aviso' }>;
+
+/** Eventos de esta pestaña y lo que difunden las demás: estado de la cola y avisos. */
 export function suscribirEventos(oyente: (evento: EventoCola) => void): () => void {
   oyentes.add(oyente);
   const c = abrirCanal();
-  const deOtraPestana = (e: MessageEvent<{ pendientes: number; sincronizando: boolean }>) =>
-    oyente({ ...e.data, tipo: 'estado' });
+  const deOtraPestana = (e: MessageEvent<Difundido>) =>
+    oyente(e.data.tipo === 'aviso' ? e.data : { ...e.data, tipo: 'estado' });
   c?.addEventListener('message', deOtraPestana);
   return () => {
     oyentes.delete(oyente);
@@ -116,11 +120,17 @@ async function vaciar(userId: string): Promise<void> {
       }
       // Antes de borrarla, para que la pantalla no la pierda de vista entre medias.
       if (resultado.accion === 'confirmar') emitir({ tipo: 'confirmado', op });
-      await borrarCambios([op.seq]);
       procesadas += 1;
       if (resultado.accion === 'descartar') {
+        const nMas = await descartarCambio(op);
         const mensaje = resultado.motivo === 'rechazo' ? resultado.mensaje : undefined;
         emitir({ tipo: 'descartado', op, motivo: resultado.motivo, mensaje });
+        // En todas las pestañas de la cuenta; la cola sigue con la siguiente.
+        const aviso = { tipo: 'aviso', userId, texto: textoAviso(op, resultado, nMas) } as const;
+        emitir(aviso);
+        abrirCanal()?.postMessage(aviso);
+      } else {
+        await borrarCambios([op.seq]);
       }
     }
   } finally {

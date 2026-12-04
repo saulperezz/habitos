@@ -528,3 +528,13 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
   abierto** (como en la 002). El plan dice que el diario «solo se integra en el contador», y así se
   ha hecho. Pero FR-015, SC-003 y quickstart §4 G esperan que se envíen al abrir la app, que arranca
   en Hoy. El texto no se pierde: sigue en el dispositivo y cuenta como pendiente.
+
+### Fase 7 (US5)
+
+- El descarte (lectura de la cola y borrado en cascada) se hace en una sola transacción
+  (`descartarCambio` en `idb.ts`).
+- El punto final del mensaje del servidor no se duplica; en singular, «(y 1 cambio más sobre él)».
+- Los avisos difundidos llevan el `userId`: el canal lo comparten las pestañas de cualquier cuenta.
+- `OfflineProvider` lleva `key={user.id}`: con otra cuenta se monta de cero.
+- **Visto de paso, ya en `master`**: `--barra-h` y `--cabecera-h` se usan pero no están definidas.
+  No se ha cambiado; los avisos usan un valor de respaldo.

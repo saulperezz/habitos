@@ -51,12 +51,7 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
         // Regla 1: crear y después borrar = nada.
         const borrar = mismoElemento.filter((o) => !o.enviando).map((o) => o.seq);
         const actualizar: Operacion[] = [];
-        for (const op of libres) {
-          if (op.tipo !== 'habit.reorder' || !op.datos.ids.includes(nueva.entityId!)) continue;
-          const ids = op.datos.ids.filter((id) => id !== nueva.entityId);
-          if (ids.length === 0) borrar.push(op.seq);
-          else actualizar.push(conDatos(op, { ids }));
-        }
+        quitarDeReordenes(libres, nueva.entityId!, borrar, actualizar);
         return { borrar, actualizar, anadir: [] };
       }
       // Regla 2: borrar descarta las ediciones y marcados sin enviar.
@@ -96,6 +91,16 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
 
     default:
       return tal;
+  }
+}
+
+/** Quita un elemento que no llegará a existir de los reordenamientos sin enviar. */
+function quitarDeReordenes(cola: Operacion[], id: string, borrar: number[], actualizar: Operacion[]): void {
+  for (const op of cola) {
+    if (op.tipo !== 'habit.reorder' || !op.datos.ids.includes(id)) continue;
+    const ids = op.datos.ids.filter((otro) => otro !== id);
+    if (ids.length === 0) borrar.push(op.seq);
+    else actualizar.push(conDatos(op, { ids }));
   }
 }
 
@@ -167,4 +172,40 @@ export function esperaReintento(intentos: number, retryAfter?: number): number {
   if (retryAfter) return retryAfter * 1000;
   const base = Math.min(2000 * 2 ** Math.max(0, intentos - 1), 60_000);
   return Math.round(base * (0.8 + Math.random() * 0.4));
+}
+
+/**
+ * Lo que hay que quitar al descartar `rechazada`. Si era un alta, también todo lo posterior sobre
+ * ese elemento (FR-022); `nMas` es cuántos cambios más se pierden con ella.
+ */
+export function descartarEnCascada(
+  cola: Operacion[],
+  rechazada: Operacion,
+): { borrar: number[]; actualizar: Operacion[]; nMas: number } {
+  const borrar = [rechazada.seq];
+  const actualizar: Operacion[] = [];
+  let nMas = 0;
+  if (rechazada.tipo.endsWith('.create') && rechazada.entityId) {
+    const posteriores = cola.filter((o) => o.seq > rechazada.seq);
+    for (const op of posteriores) {
+      if (op.entityId !== rechazada.entityId) continue;
+      borrar.push(op.seq);
+      nMas += 1;
+    }
+    quitarDeReordenes(posteriores, rechazada.entityId, borrar, actualizar);
+  }
+  return { borrar, actualizar, nMas };
+}
+
+export type Descarte = { motivo: 'borrado' } | { motivo: 'rechazo'; mensaje: string };
+
+/** Textos del contrato cliente-sin-conexion §4. */
+export function textoAviso(op: NuevaOperacion, resultado: Descarte, nMas: number): string {
+  if (resultado.motivo === 'borrado') {
+    const elemento = op.tipo.startsWith('task.') ? 'La tarea' : 'El hábito';
+    return `${elemento} “${op.etiqueta}” se borró en otro dispositivo; tu cambio no se ha aplicado.`;
+  }
+  const texto = `No se ha guardado “${op.etiqueta}”: ${resultado.mensaje.replace(/\.$/, '')}.`;
+  if (nMas === 0) return texto;
+  return `${texto} (y ${nMas === 1 ? '1 cambio más' : `${nMas} cambios más`} sobre él)`;
 }

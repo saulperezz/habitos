@@ -9,7 +9,7 @@ import { requireSession } from '@/lib/server/session';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireSession();
   return (
-    <OfflineProvider userId={user.id}>
+    <OfflineProvider key={user.id} userId={user.id}>
       <div className="pt-safe">
         <header className="mx-auto flex h-[var(--cabecera-h)] max-w-xl items-center justify-between px-4 pt-4">
           <Link href="/today" className="text-sm font-bold tracking-widest text-accent uppercase">

@@ -4,6 +4,8 @@ import {
   aPeticion,
   clasificar,
   compactar,
+  descartarEnCascada,
+  textoAviso,
   esperaReintento,
   type CambioNuevo,
   type NuevaOperacion,
@@ -232,5 +234,51 @@ describe('validarCambio()', () => {
     const ok = validarCambio({ tipo: 'task.update', entityId: B, datos: { title: ' Pan ' }, etiqueta: 'Pan' });
     expect(ok.ok && ok.cambio.datos).toStrictEqual({ title: 'Pan' });
     expect(validarCambio({ tipo: 'task.create', entityId: B, datos: { title: '' }, etiqueta: '' }).ok).toBe(false);
+  });
+});
+
+describe('descartarEnCascada(cola, opRechazada)', () => {
+  it('un alta rechazada arrastra las operaciones posteriores sobre ese elemento', () => {
+    const cola = [
+      enCola(1, habitCreate(), true),
+      enCola(2, log(true)),
+      enCola(3, taskCreate()),
+      enCola(4, reorder([B, A])),
+      enCola(5, habitUpdate({ name: 'x' })),
+    ];
+    const r = descartarEnCascada(cola, cola[0]!);
+    expect(r.borrar).toEqual([1, 2, 5]);
+    expect(r.actualizar.map((o) => [o.seq, o.datos])).toEqual([[4, { ids: [B] }]]);
+    expect(r.nMas).toBe(2);
+  });
+
+  it('un reordenamiento que queda vacío se borra', () => {
+    const cola = [enCola(1, habitCreate(), true), enCola(2, reorder([A]))];
+    expect(descartarEnCascada(cola, cola[0]!)).toEqual({ borrar: [1, 2], actualizar: [], nMas: 0 });
+  });
+
+  it('si no es un alta, solo se descarta esa operación', () => {
+    const cola = [enCola(1, habitUpdate({ name: 'x' }), true), enCola(2, log(true))];
+    expect(descartarEnCascada(cola, cola[0]!)).toEqual({ borrar: [1], actualizar: [], nMas: 0 });
+  });
+});
+
+describe('textoAviso(op, resultado, nMas)', () => {
+  it('elemento borrado en otro dispositivo', () => {
+    expect(textoAviso(nueva(taskUpdate({ done: true })), { motivo: 'borrado' }, 0)).toBe(
+      'La tarea “Pan” se borró en otro dispositivo; tu cambio no se ha aplicado.',
+    );
+    expect(textoAviso(nueva(log(true)), { motivo: 'borrado' }, 0)).toBe(
+      'El hábito “Leer” se borró en otro dispositivo; tu cambio no se ha aplicado.',
+    );
+  });
+
+  it('rechazo del servidor, sin duplicar el punto final', () => {
+    const rechazo = { motivo: 'rechazo', mensaje: 'Has alcanzado el máximo permitido.' } as const;
+    expect(textoAviso(nueva(habitCreate()), rechazo, 0)).toBe('No se ha guardado “Leer”: Has alcanzado el máximo permitido.');
+    expect(textoAviso(nueva(habitCreate()), rechazo, 1)).toBe(
+      'No se ha guardado “Leer”: Has alcanzado el máximo permitido. (y 1 cambio más sobre él)',
+    );
+    expect(textoAviso(nueva(habitCreate()), rechazo, 3)).toContain('(y 3 cambios más sobre él)');
   });
 });

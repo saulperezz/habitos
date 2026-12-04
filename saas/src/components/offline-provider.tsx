@@ -28,6 +28,7 @@ type Contexto = {
 /** Marca de «ya se ha calentado en esta sesión»; la borra la pantalla de entrada. */
 export const CALENTADO_FLAG = 'habitos:calentado';
 
+const AVISO_MS = 6000;
 const OfflineContext = createContext<Contexto | null>(null);
 const sinNotas = () => 0;
 function suscribirNotas(oyente: () => void): () => void {
@@ -52,6 +53,7 @@ export function OfflineProvider({ userId, children }: { userId: string; children
   const [confirmadas, setConfirmadas] = useState<Operacion[]>([]);
   const ultimoAviso = useRef(0);
   const [, startRefresh] = useTransition();
+  const cerrarAviso = useCallback((id: number) => setAvisos((previos) => previos.filter((a) => a.id !== id)), []);
 
   useEffect(() => {
     // Siempre, no solo al activar los avisos; no afecta a las suscripciones push (004).
@@ -86,10 +88,13 @@ export function OfflineProvider({ userId, children }: { userId: string; children
       } else if (evento.tipo === 'enPausaPorSesion') {
         setEnPausa(true);
       } else if (evento.tipo === 'confirmado') {
-        setConfirmadas((previas) => [...previas, evento.op]);
+        // El canal y los envíos en curso pueden ser de otra cuenta (FR-026).
+        if (evento.op.userId === userId) setConfirmadas((previas) => [...previas, evento.op]);
       } else if (evento.tipo === 'aviso') {
+        if (evento.userId !== userId) return;
         const id = ++ultimoAviso.current;
         setAvisos((previos) => [...previos, { id, texto: evento.texto }]);
+        setTimeout(() => cerrarAviso(id), AVISO_MS);
       } else {
         // 'vaciada' o 'descartado': la pantalla vuelve a los datos del servidor (FR-019, FR-024).
         // En la misma transición: lo confirmado se quita cuando ya se ven los datos nuevos.
@@ -106,9 +111,7 @@ export function OfflineProvider({ userId, children }: { userId: string; children
       quitarEventos();
       quitarDisparadores();
     };
-  }, [userId, router]);
-
-  const cerrarAviso = useCallback((id: number) => setAvisos((previos) => previos.filter((a) => a.id !== id)), []);
+  }, [userId, router, cerrarAviso]);
 
   const cambios = useMemo(() => {
     const enCola = new Set(cola.map((o) => o.seq));
