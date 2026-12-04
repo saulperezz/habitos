@@ -457,27 +457,27 @@ con otra cuenta: no ve nada; volver con la primera: los cambios se envían (quic
 
 ## Fase 9: Acabado y aspectos transversales
 
-- [ ] T073 [P] Comprobar con una búsqueda que `/api/v1` solo se llama desde
+- [X] T073 [P] Comprobar con una búsqueda que `/api/v1` solo se llama desde
   `saas/src/lib/offline/sync.ts` y el `keepalive` del diario en `saas/src/app/(app)/notes/` (plan,
   revisión tras la fase 1)
-- [ ] T074 [P] Comprobar el aviso de almacenamiento lleno (research D14) forzando un fallo de
+- [X] T074 [P] Comprobar el aviso de almacenamiento lleno (research D14) forzando un fallo de
   `anadirCambio` en `saas/src/lib/offline/client.ts` desde DevTools: se deshace el cambio y se ve el
   aviso
-- [ ] T075 [P] Revisar a 360 y 430 px, en claro y oscuro, el aviso, los avisos de descarte, el
+- [ ] T075 [P] (pendiente: validación manual) Revisar a 360 y 430 px, en claro y oscuro, el aviso, los avisos de descarte, el
   diálogo de cerrar sesión, la edición de tareas, «Archivados» y `saas/public/sin-conexion.html`
   (FR-030)
-- [ ] T076 Comprobar a mano que exportar e importar no cambian de formato (FR-031): con la misma
+- [ ] T076 (pendiente: validación manual) Comprobar a mano que exportar e importar no cambian de formato (FR-031): con la misma
   cuenta, exportar la copia de seguridad desde Ajustes en `master` y en la rama `005-sin-conexion`
   (`saas/src/app/(app)/settings/export-backup.tsx`), comparar los dos archivos (solo pueden
   diferir la fecha de exportación y los datos cambiados entre medias) e importar la copia de la
   rama con «Elegir archivo» (`saas/src/app/(app)/settings/import-backup.tsx`) sin errores
-- [ ] T077 Ejecutar la CI completa en `saas/` (`npm run lint && npm run typecheck && npm test && npm run build`)
-- [ ] T078 Validar en la vista previa de Vercel quickstart §4 Q-S (cambio de día, 20 repeticiones en
+- [X] T077 Ejecutar la CI completa en `saas/` (`npm run lint && npm run typecheck && npm test && npm run build`)
+- [ ] T078 (pendiente: validación manual) Validar en la vista previa de Vercel quickstart §4 Q-S (cambio de día, 20 repeticiones en
   iPhone para SC-002, 50 cambios en menos de 30 s para SC-003), SC-001 (arranque en menos de 3 s) y
   SC-004: con DevTools › Performance, sin conexión, grabar marcar un hábito y completar, crear,
   editar y borrar una tarea, y comprobar que cada acción se pinta en menos de 100 ms desde el toque
   (`specs/005-sin-conexion/quickstart.md`)
-- [ ] T079 Marcar el estado de `specs/005-sin-conexion/spec.md` como implementado y anotar en
+- [ ] T079 (pendiente: validación manual) Marcar el estado de `specs/005-sin-conexion/spec.md` como implementado y anotar en
   `specs/005-sin-conexion/plan.md` el resultado de la premisa RSC de research D8
 
 ---

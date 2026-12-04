@@ -546,3 +546,11 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
   eventos de otra cuenta se ignoran y el proveedor se remonta al cambiar de cuenta.
 - [Entrar] hace una navegación completa. Si en el navegador hay otra sesión, el proxy lleva a la
   app de esa cuenta; la cola de la anterior sigue guardada.
+
+### Fase 9 (acabado)
+
+- **T073**: además de `sync.ts` (a través de `queue.ts`) y el `keepalive` del diario,
+  `settings/export-backup.tsx` llama a `GET /api/v1/export`. Ya estaba en `master`, solo lee y no
+  se ha cambiado.
+- **T074**: comprobado con `tests/offline-client.test.ts` en lugar de DevTools. El aspecto del aviso
+  en pantalla queda para la revisión manual (T075).
