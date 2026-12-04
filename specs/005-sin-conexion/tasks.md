@@ -38,10 +38,10 @@ validan a mano según quickstart.md.
 
 **Propósito**: confirmar el punto de partida del código (research D0).
 
-- [ ] T001 Comprobar que la rama `005-sin-conexion` contiene `origin/master` con la 004
+- [X] T001 Comprobar que la rama `005-sin-conexion` contiene `origin/master` con la 004
   (`git merge-base --is-ancestor origin/master HEAD`) y que `saas/public/sw.js` conserva los
   manejadores `push` y `notificationclick`; si no, traer `origin/master` antes de seguir
-- [ ] T002 Ejecutar la línea base en `saas/` (`npm run lint && npm run typecheck && npm test && npm run build`)
+- [X] T002 Ejecutar la línea base en `saas/` (`npm run lint && npm run typecheck && npm test && npm run build`)
   y anotar cualquier fallo previo que no sea de esta funcionalidad
 
 ---
@@ -55,9 +55,9 @@ dispositivo, detección de conexión, envío y proveedor. Todas las historias de
 
 ### Pruebas de la base (escribir primero; deben fallar)
 
-- [ ] T003 [P] Añadir a `saas/tests/validation.test.ts` casos para que `habitCreate` y `taskCreate`
+- [X] T003 [P] Añadir a `saas/tests/validation.test.ts` casos para que `habitCreate` y `taskCreate`
   acepten un `id` uuid opcional y rechacen un `id` que no sea uuid («Identificador inválido»)
-- [ ] T004 [P] Crear `saas/tests/offline-queue.test.ts` con pruebas de:
+- [X] T004 [P] Crear `saas/tests/offline-queue.test.ts` con pruebas de:
   - `compactar()`: regla 1 (crear y borrar = nada, también quita el id de los `habit.reorder`
     pendientes), regla 2 (borrar descarta ediciones y marcados sin enviar y añade el borrado),
     regla 3 (ediciones seguidas = una, la nueva gana campo a campo y conserva el `seq`), regla 4
@@ -72,19 +72,19 @@ dispositivo, detección de conexión, envío y proveedor. Todas las historias de
   - `clasificar()`: `200/201/204` → confirmado; `404` en `update`/`log`/`delete` → descartar por
     borrado; `400/409/413/422` y `404` en `*.create` → descartar con `error.message`; `401` → pausa;
     `408`, `429`, `5xx`, error de red y tiempo agotado → reintentar; `Retry-After` respetado
-- [ ] T005 [P] Crear `saas/tests/offline-diff.test.ts`: solo se devuelven los campos cambiados; si
+- [X] T005 [P] Crear `saas/tests/offline-diff.test.ts`: solo se devuelven los campos cambiados; si
   cambia `dueDate` o `dueTime` se envían los dos; sin cambios → objeto vacío (la interfaz no encola
   nada); `description`/`note` vacíos se normalizan a `null` como en los formularios actuales
-- [ ] T006 [P] Crear `saas/tests/offline-overlay.test.ts` con pruebas de `elegirCopia(props, copia)`:
+- [X] T006 [P] Crear `saas/tests/offline-overlay.test.ts` con pruebas de `elegirCopia(props, copia)`:
   gana el `generadoEn` más reciente; sin copia → props; con la misma hora → props; una copia de otra
   cuenta nunca llega porque la clave incluye `userId`
 
 ### Implementación de la base
 
-- [ ] T007 [P] Añadir `id: uuidParam.optional()` a `habitCreate` y `taskCreate` en
+- [X] T007 [P] Añadir `id: uuidParam.optional()` a `habitCreate` y `taskCreate` en
   `saas/src/lib/validation.ts` (`habitUpdate` y `taskUpdate` no cambian: ya son parciales y rechazan
   un cuerpo vacío) — hace pasar T003
-- [ ] T008 [P] Implementar `saas/src/lib/offline/queue.ts` (PURO, sin `window` ni IndexedDB):
+- [X] T008 [P] Implementar `saas/src/lib/offline/queue.ts` (PURO, sin `window` ni IndexedDB):
   tipo `Operacion` con los campos de data-model §2.1 (`seq: number`, `userId: uuid`, `tipo`,
   `entityId: uuid | null` — `null` solo en `habit.reorder`, `datos`, `etiqueta: string`,
   `creadaEn: number`, `enviando: boolean`, `intentos: number`); enumeración `tipo` exactamente
@@ -94,13 +94,13 @@ dispositivo, detección de conexión, envío y proveedor. Todas las historias de
   `aPeticion(op)` y `clasificar(op, respuesta | error)` (un `404` en `*.create` se trata como un
   `400`: descartar y avisar, research D6); además `esperaReintento(intentos, retryAfter?)` (2 s, 4 s,
   8 s… hasta 60 s, ±20 % de azar) — hace pasar T004
-- [ ] T009 [P] Implementar `saas/src/lib/offline/diff.ts` (PURO): `camposCambiadosHabito(antes,
+- [X] T009 [P] Implementar `saas/src/lib/offline/diff.ts` (PURO): `camposCambiadosHabito(antes,
   formulario)` y `camposCambiadosTarea(antes, formulario)`, con fecha y hora juntas (research D4) —
   hace pasar T005
-- [ ] T010 [P] Crear `saas/src/lib/offline/overlay.ts` (PURO) con `elegirCopia(props, copia)`: recibe
+- [X] T010 [P] Crear `saas/src/lib/offline/overlay.ts` (PURO) con `elegirCopia(props, copia)`: recibe
   `{ datos, generadoEn }` de los *props* y la copia guardada (o `null`) y devuelve la de `generadoEn`
   más reciente (research D7) — hace pasar T006
-- [ ] T011 [P] Implementar `saas/src/lib/offline/idb.ts`: envoltorio en promesas de IndexedDB
+- [X] T011 [P] Implementar `saas/src/lib/offline/idb.ts`: envoltorio en promesas de IndexedDB
   `habitos-sin-conexion` versión 1 con el almacén `cambios` (clave `seq` autoincremental, índice
   `userId`) y el almacén `copias` (clave `[userId, vista]`, `vista` ∈ `'hoy' | 'tareas' | 'diario'`,
   `generadoEn` ISO-8601, `datos`); funciones `anadirCambio(userId, op)` que aplica `compactar()`
@@ -109,12 +109,12 @@ dispositivo, detección de conexión, envío y proveedor. Todas las historias de
   `guardarCopia`, `leerCopia`, `borrarCopias(userId)`; llamar a `navigator.storage.persist()` sin
   pedir nada; los errores de `put` (`QuotaExceededError`, bloqueado, modo privado) se propagan, nunca
   se ignoran (research D14)
-- [ ] T012 [P] Implementar `saas/src/lib/offline/connectivity.ts` (research D9): estado
+- [X] T012 [P] Implementar `saas/src/lib/offline/connectivity.ts` (research D9): estado
   `'con-conexion' | 'sin-conexion'` = `navigator.onLine` con eventos `online`/`offline` Y último
   intento de red sin fallo; `notificarFalloDeRed()`, `notificarExito()`; sonda `GET /api/health`
   (`cache: 'no-store'`, 5 s) repetida con `esperaReintento()` mientras se esté en «sin conexión»;
   suscripción con `subscribe(listener)`
-- [ ] T013 Implementar `saas/src/lib/offline/sync.ts` (depende de T008, T011, T012): `sincronizar(userId)`
+- [X] T013 Implementar `saas/src/lib/offline/sync.ts` (depende de T008, T011, T012): `sincronizar(userId)`
   con `navigator.locks.request('habitos-cola:' + userId, { ifAvailable: true })` y respaldo de
   bloqueo en memoria si no hay Web Locks; envío en serie por `seq` (marcar `enviando: true` →
   `fetch` con `credentials: 'same-origin'` y `AbortSignal.timeout(15000)` → `clasificar()`);
@@ -123,7 +123,7 @@ dispositivo, detección de conexión, envío y proveedor. Todas las historias de
   `notificarFalloDeRed` si es error de red, y programar reintento; al vaciar la cola emitir
   `vaciada`; disparadores: llamada explícita, `online`, `visibilitychange` a visible, y el
   temporizador; difundir `{ pendientes, sincronizando }` por `BroadcastChannel('habitos-cola')`
-- [ ] T014 Implementar `saas/src/lib/offline/client.ts` (depende de T011, T012, T013): puerta única
+- [X] T014 Implementar `saas/src/lib/offline/client.ts` (depende de T011, T012, T013): puerta única
   `escribir({ op, accion, optimista, revertir })` según research D1: con conexión y cola vacía llama a
   la Server Action; si no hay conexión, la cola tiene cambios o la Server Action lanza `TypeError`
   (fallo de red), escribe la operación con `anadirCambio` y lanza `sincronizar`; un `TypeError` de la
@@ -131,16 +131,16 @@ dispositivo, detección de conexión, envío y proveedor. Todas las historias de
   `anadirCambio` falla, ejecuta `revertir()` y emite el aviso «No se ha podido guardar en este
   dispositivo. Libera espacio e inténtalo de nuevo.» (D14); valida `datos` con los esquemas Zod de
   `saas/src/lib/validation.ts` antes de aceptar el cambio (FR-014)
-- [ ] T015 Crear `saas/src/components/offline-provider.tsx` (cliente, depende de T010 a T014):
+- [X] T015 Crear `saas/src/components/offline-provider.tsx` (cliente, depende de T010 a T014):
   recibe `userId`; registra siempre `/sw.js` con `register('/sw.js')` (sin afectar a las
   suscripciones push de la 004); expone por contexto `{ userId, conexion, pendientes, cola,
   sincronizando, enPausaPorSesion, avisos, cerrarAviso }` y un hook `useCopia(vista, datos,
   generadoEn)` (guarda la copia con conexión, lee la guardada y devuelve la más reciente con
   `elegirCopia` de T010); llama a `sincronizar` al montarse; al vaciarse la cola o tras un descarte
   llama a `router.refresh()` (FR-019, FR-024)
-- [ ] T016 Envolver el contenido de `saas/src/app/(app)/layout.tsx` en `OfflineProvider` pasando
+- [X] T016 Envolver el contenido de `saas/src/app/(app)/layout.tsx` en `OfflineProvider` pasando
   `user.id` desde el servidor
-- [ ] T017 Ejecutar `npm run lint && npm run typecheck && npm test` en `saas/`: T003 a T006 en verde
+- [X] T017 Ejecutar `npm run lint && npm run typecheck && npm test` en `saas/`: T003 a T006 en verde
 
 **Punto de control**: la base está lista; las historias pueden empezar.
 

@@ -1,0 +1,176 @@
+/**
+ * Envío de la cola a `/api/v1` (research D6): en serie por `seq`, una sola pestaña a la vez y sin
+ * descartar nada ante fallos temporales. Es el único sitio, junto al `keepalive` del diario, que
+ * llama a `/api/v1`.
+ */
+import { aPeticion, clasificar, esperaReintento, type Operacion, type Respuesta } from './queue';
+import { borrarCambios, contarCambios, listarCambios, marcarEnviando, sumarIntento } from './idb';
+import { estadoConexion, notificarExito, notificarFalloDeRed, subscribe } from './connectivity';
+
+export type EventoCola =
+  | { tipo: 'estado'; pendientes: number; sincronizando: boolean }
+  | { tipo: 'descartado'; op: Operacion; motivo: 'borrado' | 'rechazo'; mensaje?: string }
+  | { tipo: 'enPausaPorSesion' }
+  | { tipo: 'vaciada' }
+  | { tipo: 'aviso'; texto: string };
+
+const CANAL = 'habitos-cola';
+const oyentes = new Set<(evento: EventoCola) => void>();
+const ocupados = new Set<string>();
+const repetir = new Set<string>();
+const temporizadores = new Map<string, ReturnType<typeof setTimeout>>();
+const noAntesDe = new Map<string, number>(); // `Retry-After` del servidor
+let canal: BroadcastChannel | null = null;
+let sincronizando = false;
+
+function abrirCanal(): BroadcastChannel | null {
+  if (!canal && typeof BroadcastChannel !== 'undefined') canal = new BroadcastChannel(CANAL);
+  return canal;
+}
+
+export function emitir(evento: EventoCola): void {
+  for (const oyente of oyentes) oyente(evento);
+}
+
+/** Eventos de esta pestaña y el estado de la cola que difunden las demás. */
+export function suscribirEventos(oyente: (evento: EventoCola) => void): () => void {
+  oyentes.add(oyente);
+  const c = abrirCanal();
+  const deOtraPestana = (e: MessageEvent<{ pendientes: number; sincronizando: boolean }>) =>
+    oyente({ ...e.data, tipo: 'estado' });
+  c?.addEventListener('message', deOtraPestana);
+  return () => {
+    oyentes.delete(oyente);
+    c?.removeEventListener('message', deOtraPestana);
+  };
+}
+
+/** Avisa a esta y a las otras pestañas de cuántos cambios quedan. */
+export async function difundirEstado(userId: string): Promise<void> {
+  const estado = { pendientes: await contarCambios(userId), sincronizando };
+  emitir({ tipo: 'estado', ...estado });
+  abrirCanal()?.postMessage(estado);
+}
+
+function programar(userId: string, ms: number): void {
+  clearTimeout(temporizadores.get(userId));
+  temporizadores.set(
+    userId,
+    setTimeout(() => void sincronizar(userId), ms),
+  );
+}
+
+async function enviar(op: Operacion): Promise<Respuesta | Error> {
+  const { method, url, body } = aPeticion(op);
+  try {
+    const res = await fetch(url, {
+      method,
+      credentials: 'same-origin',
+      redirect: 'manual', // una redirección (p. ej. un portal wifi) nunca cuenta como confirmación
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(15_000),
+    });
+    let mensaje: string | undefined;
+    if (!res.ok) {
+      const json = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      mensaje = json?.error?.message;
+    }
+    return { status: res.status, mensaje, retryAfter: res.headers.get('retry-after') };
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+}
+
+async function vaciar(userId: string): Promise<void> {
+  let procesadas = 0;
+  try {
+    while (estadoConexion() === 'con-conexion') {
+      // Se relee en cada vuelta: pueden haber entrado o haberse compactado cambios.
+      const [primera] = await listarCambios(userId);
+      if (!primera) {
+        if (procesadas > 0) emitir({ tipo: 'vaciada' });
+        return;
+      }
+      const op = await marcarEnviando(primera.seq);
+      if (!op) continue;
+      sincronizando = true;
+      await difundirEstado(userId);
+
+      const respuesta = await enviar(op);
+      if (respuesta instanceof Error) notificarFalloDeRed();
+      else notificarExito();
+      const resultado = clasificar(op, respuesta);
+
+      if (resultado.accion === 'pausar') {
+        emitir({ tipo: 'enPausaPorSesion' });
+        return;
+      }
+      if (resultado.accion === 'reintentar') {
+        const fallida = await sumarIntento(op.seq);
+        const espera = esperaReintento(fallida?.intentos ?? 1, resultado.retryAfter);
+        if (resultado.retryAfter) noAntesDe.set(userId, Date.now() + espera);
+        programar(userId, espera);
+        return;
+      }
+      await borrarCambios([op.seq]);
+      procesadas += 1;
+      if (resultado.accion === 'descartar') {
+        const mensaje = resultado.motivo === 'rechazo' ? resultado.mensaje : undefined;
+        emitir({ tipo: 'descartado', op, motivo: resultado.motivo, mensaje });
+      }
+    }
+  } finally {
+    sincronizando = false;
+    await difundirEstado(userId);
+  }
+}
+
+async function conBloqueo(userId: string): Promise<void> {
+  // Sin Web Locks basta el bloqueo en memoria de `ocupados`.
+  if (!navigator.locks) return vaciar(userId);
+  await navigator.locks.request(`${CANAL}:${userId}`, { ifAvailable: true }, async (bloqueo) => {
+    if (bloqueo) await vaciar(userId);
+  });
+}
+
+/** Envía los cambios pendientes de la cuenta. Se puede llamar tantas veces como haga falta. */
+export async function sincronizar(userId: string): Promise<void> {
+  const espera = (noAntesDe.get(userId) ?? 0) - Date.now();
+  if (espera > 0) return programar(userId, espera);
+  if (ocupados.has(userId)) {
+    repetir.add(userId); // puede haber entrado un cambio justo cuando terminaba
+    return;
+  }
+  ocupados.add(userId);
+  try {
+    do {
+      repetir.delete(userId);
+      await conBloqueo(userId);
+    } while (repetir.has(userId));
+  } catch (error) {
+    // Fallo del almacenamiento: los cambios siguen guardados y se reintenta en el próximo disparador.
+    console.error('No se ha podido sincronizar', error);
+  } finally {
+    ocupados.delete(userId);
+  }
+}
+
+/** Disparadores automáticos: vuelta de la conexión y app visible. Devuelve cómo quitarlos. */
+export function iniciarDisparadores(userId: string): () => void {
+  const intentar = () => void sincronizar(userId);
+  const alVolver = () => {
+    if (document.visibilityState === 'visible') intentar();
+  };
+  const quitar = subscribe(() => {
+    if (estadoConexion() === 'con-conexion') intentar();
+  });
+  window.addEventListener('online', intentar);
+  document.addEventListener('visibilitychange', alVolver);
+  return () => {
+    quitar();
+    window.removeEventListener('online', intentar);
+    document.removeEventListener('visibilitychange', alVolver);
+    clearTimeout(temporizadores.get(userId));
+  };
+}
