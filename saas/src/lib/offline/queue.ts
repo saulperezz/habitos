@@ -107,6 +107,9 @@ function fusionarEnAlta(alta: Operacion, nueva: NuevaOperacion, delAlta: object,
   };
 }
 
+/** Cuenta dueña del cambio: `/api/v1` responde 401 si no es la de la sesión (research D10). */
+export const CABECERA_USUARIO = 'X-Habitos-Usuario';
+
 export type Peticion = { method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: string; body?: unknown };
 
 /** Petición a `/api/v1` de cada operación (data-model §2.1). */

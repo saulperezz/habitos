@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import { route, readJson, parse, searchParams } from '@/lib/server/api';
 import { taskCreate, taskListQuery } from '@/lib/validation';
 import { createTask, listDoneTasks, listPendingTasks } from '@/features/tasks/queries';
@@ -9,4 +10,8 @@ export const GET = route(async ({ db, request }) => {
   return { items: await listPendingTasks(db, 500), nextCursor: null };
 });
 
-export const POST = route(async ({ db, request }) => createTask(db, await readJson(request, taskCreate)));
+/** 201 si se crea; 200 si ya existía una tarea con ese `id` (reenvío de la cola). */
+export const POST = route(async ({ db, request }) => {
+  const { task, created } = await createTask(db, await readJson(request, taskCreate));
+  return NextResponse.json({ data: task }, { status: created ? 201 : 200 });
+});

@@ -1,6 +1,8 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { createTaskAction } from '@/features/tasks/actions';
+import { randomId } from '@/features/notes/pending-store';
+import { escribir } from '@/lib/offline/client';
 
 /** Alta de tarea. Con `fixedDate` (desde el calendario) la fecha viene dada. */
 export function TaskForm({ fixedDate }: { fixedDate?: string }) {
@@ -17,15 +19,22 @@ export function TaskForm({ fixedDate }: { fixedDate?: string }) {
       className="card space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
+        // El id lo pone el dispositivo: reenviar el alta no la duplica (research D2).
+        const id = randomId();
+        const datos = { title, note, dueDate, dueTime: dueDate ? dueTime : '' };
         start(async () => {
-          const r = await createTaskAction({ title, note, dueDate, dueTime: dueDate ? dueTime : '' });
-          if (r.ok) {
+          const r = await escribir({
+            op: { tipo: 'task.create', entityId: id, datos, etiqueta: title.trim() },
+            accion: () => createTaskAction({ id, ...datos }),
+          });
+          const fallo = r.estado === 'error' ? r.mensaje : r.estado === 'enviado' && r.resultado?.ok === false ? r.resultado.error : null;
+          if (!fallo) {
             setTitle('');
             setNote('');
             setDueTime('');
             if (!fixedDate) setDueDate('');
           }
-          setError(r.ok ? null : r.error);
+          setError(fallo);
         });
       }}
     >

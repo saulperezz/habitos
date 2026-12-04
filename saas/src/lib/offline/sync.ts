@@ -3,12 +3,13 @@
  * descartar nada ante fallos temporales. Es el único sitio, junto al `keepalive` del diario, que
  * llama a `/api/v1`.
  */
-import { aPeticion, clasificar, esperaReintento, type Operacion, type Respuesta } from './queue';
+import { aPeticion, CABECERA_USUARIO, clasificar, esperaReintento, type Operacion, type Respuesta } from './queue';
 import { borrarCambios, contarCambios, listarCambios, marcarEnviando, sumarIntento } from './idb';
 import { estadoConexion, notificarExito, notificarFalloDeRed, subscribe } from './connectivity';
 
 export type EventoCola =
   | { tipo: 'estado'; pendientes: number; sincronizando: boolean }
+  | { tipo: 'confirmado'; op: Operacion }
   | { tipo: 'descartado'; op: Operacion; motivo: 'borrado' | 'rechazo'; mensaje?: string }
   | { tipo: 'enPausaPorSesion' }
   | { tipo: 'vaciada' }
@@ -67,7 +68,7 @@ async function enviar(op: Operacion): Promise<Respuesta | Error> {
       method,
       credentials: 'same-origin',
       redirect: 'manual', // una redirección (p. ej. un portal wifi) nunca cuenta como confirmación
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { [CABECERA_USUARIO]: op.userId, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(15_000),
     });
@@ -113,6 +114,8 @@ async function vaciar(userId: string): Promise<void> {
         programar(userId, espera);
         return;
       }
+      // Antes de borrarla, para que la pantalla no la pierda de vista entre medias.
+      if (resultado.accion === 'confirmar') emitir({ tipo: 'confirmado', op });
       await borrarCambios([op.seq]);
       procesadas += 1;
       if (resultado.accion === 'descartar') {

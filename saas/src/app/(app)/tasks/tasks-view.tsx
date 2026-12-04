@@ -1,13 +1,15 @@
 'use client';
 import { TaskForm } from '@/components/task-form';
 import { TaskItem } from '@/components/task-item';
-import { useCopia } from '@/components/offline-provider';
+import { useCopia, useOffline } from '@/components/offline-provider';
 import { isOverdue } from '@/features/tasks/queries';
-import type { DatosTareas } from '@/lib/offline/overlay';
+import { aplicarPendientesTareas, type DatosTareas } from '@/lib/offline/overlay';
 
-/** Tareas: lo último conocido (servidor o copia del dispositivo). */
+/** Tareas: lo último conocido (servidor o copia), con los cambios sin enviar encima. */
 export function TasksView({ datos, generadoEn }: { datos: DatosTareas; generadoEn: string }) {
-  const { today, nowTime, pending, done } = useCopia('tareas', datos, generadoEn).datos;
+  const copia = useCopia('tareas', datos, generadoEn);
+  const { cambios } = useOffline();
+  const { today, nowTime, pending, done } = aplicarPendientesTareas(copia.datos, cambios);
 
   return (
     <div className="space-y-6">

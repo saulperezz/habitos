@@ -251,56 +251,56 @@ otra; cerrar la app; reconectar y abrirla: todo aparece una sola vez en otro dis
 La cookie la comparten todas las pestañas: sin esto, la cola de una cuenta podría enviarse con la
 sesión de otra.
 
-- [ ] T080 [US2] Crear `saas/tests/api-cuenta.test.ts` (con Supabase y el rate limit simulados): con
+- [X] T080 [US2] Crear `saas/tests/api-cuenta.test.ts` (con Supabase y el rate limit simulados): con
   `X-Habitos-Usuario` distinta del usuario de la sesión, `route()` responde `401 unauthorized` y no
   ejecuta el manejador; con la misma cuenta o sin la cabecera, lo ejecuta; y cada envío de
   `sincronizar(userId)` lleva la cabecera con el `userId` de la operación (debe fallar primero)
-- [ ] T081 [US2] En `saas/src/lib/server/api.ts`, responder `401` si `X-Habitos-Usuario` está y no
+- [X] T081 [US2] En `saas/src/lib/server/api.ts`, responder `401` si `X-Habitos-Usuario` está y no
   coincide con el usuario autenticado (depende de T080)
-- [ ] T082 [US2] En `saas/src/lib/offline/sync.ts`, enviar `X-Habitos-Usuario: op.userId` en cada
+- [X] T082 [US2] En `saas/src/lib/offline/sync.ts`, enviar `X-Habitos-Usuario: op.userId` en cada
   petición, y lo mismo en el `keepalive` del diario (`saas/src/app/(app)/notes/`) — hace pasar T080
 
 ### Pruebas de la historia 2
 
-- [ ] T037 [P] [US2] Añadir a `saas/tests/db.test.ts`: alta de tarea con `id` explícito; el mismo
+- [X] T037 [P] [US2] Añadir a `saas/tests/db.test.ts`: alta de tarea con `id` explícito; el mismo
   `id` dos veces deja una sola fila y la segunda devuelve `created: false`; otro usuario con ese `id`
   recibe `23505` y no ve la fila; `tasks_limit` (10 000) sigue limitando; borrar dos veces la misma
   tarea no da error; marcar un hábito inexistente da `23503`
-- [ ] T038 [P] [US2] Añadir a `saas/tests/offline-overlay.test.ts` pruebas de
+- [X] T038 [P] [US2] Añadir a `saas/tests/offline-overlay.test.ts` pruebas de
   `aplicarPendientesHoy` para `habit.log` (marcar, desmarcar, varias veces = el último) y de
   `aplicarPendientesTareas` (crear, editar parcial, completar y descompletar moviendo entre
   `pending` y `done`, borrar, crear y luego editar/completar/borrar)
 
 ### Implementación de la historia 2
 
-- [ ] T039 [P] [US2] En `saas/src/features/tasks/queries.ts`, hacer `createTask` idempotente según
+- [X] T039 [P] [US2] En `saas/src/features/tasks/queries.ts`, hacer `createTask` idempotente según
   research D2 (si llega `id`: `select` por `id` → si existe devolver `{ task, created: false }`; si no,
   `insert` con ese `id` → `{ task, created: true }`; si el `insert` da `23505`, volver a buscar y si
   sigue sin verse lanzar `conflict` «Ya existe.») y quitar `.single()` de `deleteTask` para que un
   borrado repetido no falle — hace pasar T037
-- [ ] T040 [US2] En `saas/src/app/api/v1/tasks/route.ts`, responder `201` si `created` y `200` si ya
+- [X] T040 [US2] En `saas/src/app/api/v1/tasks/route.ts`, responder `201` si `created` y `200` si ya
   existía, con `{ data }`; en `saas/src/app/api/v1/tasks/[id]/route.ts`, que el `DELETE` repetido
   responda `204` (depende de T039)
-- [ ] T041 [US2] En `saas/src/features/tasks/actions.ts`, aceptar `id` en el alta y adaptar las
+- [X] T041 [US2] En `saas/src/features/tasks/actions.ts`, aceptar `id` en el alta y adaptar las
   acciones al nuevo retorno `{ task, created }` (depende de T039)
-- [ ] T042 [US2] Añadir `aplicarPendientesHoy` (solo `habit.log` en esta historia) y
+- [X] T042 [US2] Añadir `aplicarPendientesHoy` (solo `habit.log` en esta historia) y
   `aplicarPendientesTareas` a `saas/src/lib/offline/overlay.ts` — hace pasar T038
-- [ ] T043 [US2] Aplicar los pendientes de la cola del contexto encima de los datos en
+- [X] T043 [US2] Aplicar los pendientes de la cola del contexto encima de los datos en
   `saas/src/app/(app)/today/today-view.tsx` y `saas/src/app/(app)/tasks/tasks-view.tsx` (depende de
   T042)
-- [ ] T044 [P] [US2] En `saas/src/components/habit-checklist.tsx`, marcar y desmarcar a través de
+- [X] T044 [P] [US2] En `saas/src/components/habit-checklist.tsx`, marcar y desmarcar a través de
   `escribir()` de `saas/src/lib/offline/client.ts` con `op = { tipo: 'habit.log', entityId, datos:
   { day, done }, etiqueta: name }`, guardando el `day` del momento del toque (research D11)
-- [ ] T045 [P] [US2] En `saas/src/components/task-form.tsx`, generar el `id` con
+- [X] T045 [P] [US2] En `saas/src/components/task-form.tsx`, generar el `id` con
   `crypto.randomUUID()` (respaldo `randomId()` de `saas/src/features/notes/pending-store.ts`) y crear
   a través de `escribir()` con `task.create`; validar con `taskCreate` antes (título 1-80, nota hasta
   200, la hora necesita una fecha)
-- [ ] T046 [US2] En `saas/src/components/task-item.tsx`, añadir el botón «Editar» con edición en
+- [X] T046 [US2] En `saas/src/components/task-item.tsx`, añadir el botón «Editar» con edición en
   línea (título, nota, fecha y hora; [Guardar] [Cancelar]; mismos límites que `TaskForm`: 80 y 200
   caracteres, la hora necesita una fecha), enviar solo `camposCambiadosTarea()` como `task.update`, y
   pasar completar, descompletar (`task.update { done }`) y borrar (`task.delete`) por `escribir()`
   (depende de T009, T014)
-- [ ] T047 [US2] Validar a mano quickstart §2 (con `/api/v1/tasks`), §3.5-3.7 y §4 C-F. Además,
+- [ ] T047 [US2] (pendiente: validación manual) Validar a mano quickstart §2 (con `/api/v1/tasks`), §3.5-3.7 y §4 C-F. Además,
   comprobar qué error lanza realmente una Server Action sin red: con DevTools › Network › Offline,
   invocarla directamente (sin pasar por `escribir()`, p. ej. desde la consola o un componente de
   prueba temporal), anotar el error observado en `specs/005-sin-conexion/research.md` (D1) y, si no

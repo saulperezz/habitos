@@ -8,6 +8,7 @@ import {
   rebasePending,
   setPending,
 } from '@/features/notes/pending-store';
+import { CABECERA_USUARIO } from '@/lib/offline/queue';
 import type { Note, SaveOutcome } from '@/lib/db/types';
 import type { Day } from '@/lib/dates';
 
@@ -223,7 +224,7 @@ export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[])
         fetch(`/api/v1/notes/${day}`, {
           method: 'PUT',
           keepalive: true,
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json', [CABECERA_USUARIO]: userId },
           body: JSON.stringify({ body: p.body, baseUpdatedAt: base, deviceId: getDeviceId() }),
         })
           .then(async (res) => {

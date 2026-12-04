@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { avanzarDia, elegirCopia, type DatosHoy } from '@/lib/offline/overlay';
+import {
+  aplicarPendientesHoy,
+  aplicarPendientesTareas,
+  avanzarDia,
+  elegirCopia,
+  hoyConPendientes,
+  type DatosHoy,
+  type DatosTareas,
+} from '@/lib/offline/overlay';
+import type { CambioNuevo, Operacion } from '@/lib/offline/queue';
+import type { Task } from '@/lib/db/types';
 
 // Una copia de otra cuenta no llega aquí: la clave del almacén `copias` es [userId, vista].
 describe('elegirCopia(props, copia)', () => {
@@ -52,5 +62,88 @@ describe('avanzarDia(datosHoy, diaCalculado)', () => {
     const datos = datosHoy();
     expect(avanzarDia(datos, '2026-11-01')).toBe(datos);
     expect(avanzarDia(datos, '2026-10-31')).toBe(datos);
+  });
+});
+
+let seq = 0;
+const op = (cambio: Omit<CambioNuevo, 'etiqueta'>): Operacion =>
+  ({ ...cambio, etiqueta: 'x', seq: ++seq, userId: 'u', creadaEn: Date.parse('2026-11-01T12:00:00Z'), enviando: false, intentos: 0 }) as Operacion;
+
+const marcar = (id: string, day: string, done: boolean) => op({ tipo: 'habit.log', entityId: id, datos: { day, done } });
+
+describe('aplicarPendientesHoy: habit.log', () => {
+  const hechos = (datos: DatosHoy) => datos.habits.map((h) => h.done);
+
+  it('marca y desmarca; varias veces = el último', () => {
+    const cola = [marcar('b', '2026-11-01', true), marcar('a', '2026-11-01', false)];
+    expect(hechos(aplicarPendientesHoy(datosHoy(), cola))).toEqual([false, true]);
+    expect(hechos(aplicarPendientesHoy(datosHoy(), [...cola, marcar('a', '2026-11-01', true)]))).toEqual([true, true]);
+  });
+
+  it('ignora otros días y no modifica los datos de entrada', () => {
+    const datos = datosHoy();
+    expect(hechos(aplicarPendientesHoy(datos, [marcar('b', '2026-10-31', true)]))).toEqual([true, false]);
+    aplicarPendientesHoy(datos, [marcar('b', '2026-11-01', true)]);
+    expect(datos).toEqual(datosHoy());
+  });
+
+  it('hoyConPendientes: aplica cada día antes de pasar al siguiente', () => {
+    const cola = [marcar('b', '2026-11-01', true), marcar('b', '2026-11-02', true)];
+    const nuevo = hoyConPendientes(datosHoy(), cola, '2026-11-03');
+    expect(nuevo.today).toBe('2026-11-03');
+    expect(nuevo.habits[1]).toMatchObject({ done: false, streakBefore: 7 });
+  });
+});
+
+const tarea = (id: string, extra: Partial<Task> = {}): Task => ({
+  id,
+  user_id: 'u',
+  title: id,
+  note: null,
+  due_date: null,
+  due_time: null,
+  done_at: null,
+  created_at: '2026-10-01T00:00:00Z',
+  updated_at: '2026-10-01T00:00:00Z',
+  ...extra,
+});
+
+const datosTareas = (): DatosTareas => ({
+  today: '2026-11-01',
+  nowTime: '10:00',
+  pending: [tarea('p1', { due_date: '2026-11-05', note: 'nota' })],
+  done: [tarea('h1', { done_at: '2026-10-30T00:00:00Z' })],
+});
+
+describe('aplicarPendientesTareas', () => {
+  const ids = (d: DatosTareas) => [d.pending.map((t) => t.id), d.done.map((t) => t.id)];
+  const crear = (id: string, datos: { title: string; dueDate?: string }) => op({ tipo: 'task.create', entityId: id, datos });
+  const editar = (id: string, datos: object) => op({ tipo: 'task.update', entityId: id, datos });
+  const borrar = (id: string) => op({ tipo: 'task.delete', entityId: id, datos: {} });
+
+  it('crea en el orden del servidor (fecha, sin fecha al final) y no duplica', () => {
+    const cola = [crear('n1', { title: 'Sin fecha' }), crear('n2', { title: 'Antes', dueDate: '2026-11-02' })];
+    const d = aplicarPendientesTareas(datosTareas(), cola);
+    expect(ids(d)[0]).toEqual(['n2', 'p1', 'n1']);
+    expect(ids(aplicarPendientesTareas(d, cola))[0]).toEqual(['n2', 'p1', 'n1']);
+  });
+
+  it('edita solo los campos enviados', () => {
+    const d = aplicarPendientesTareas(datosTareas(), [editar('p1', { title: 'Nuevo' })]);
+    expect(d.pending[0]).toMatchObject({ title: 'Nuevo', note: 'nota', due_date: '2026-11-05' });
+  });
+
+  it('completar y descompletar mueven entre pending y done', () => {
+    const d = aplicarPendientesTareas(datosTareas(), [editar('p1', { done: true })]);
+    expect(ids(d)).toEqual([[], ['p1', 'h1']]);
+    expect(ids(aplicarPendientesTareas(d, [editar('h1', { done: false })]))[0]).toEqual(['h1']);
+  });
+
+  it('borra; crear y luego editar, completar o borrar', () => {
+    expect(ids(aplicarPendientesTareas(datosTareas(), [borrar('p1'), borrar('h1')]))).toEqual([[], []]);
+    const alta = crear('n1', { title: 'a' });
+    const d = aplicarPendientesTareas(datosTareas(), [alta, editar('n1', { title: 'b' }), editar('n1', { done: true })]);
+    expect(d.done[0]).toMatchObject({ id: 'n1', title: 'b' });
+    expect(ids(aplicarPendientesTareas(datosTareas(), [alta, borrar('n1')]))).toEqual(ids(datosTareas()));
   });
 });

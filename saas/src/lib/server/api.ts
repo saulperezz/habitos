@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createBearerClient, createClient, type DB } from '@/lib/supabase/server';
 import { AppError } from '@/lib/errors';
 import { firstError } from '@/lib/validation';
+import { CABECERA_USUARIO } from '@/lib/offline/queue';
 import { rateLimit } from './rate-limit';
 
 export type ApiContext = { db: DB; userId: string; request: NextRequest };
@@ -26,6 +27,10 @@ export function route<P = Record<string, never>>(handler: Handler<P>, opts: { li
       const db = token ? createBearerClient(token) : await createClient();
       const { data, error } = token ? await db.auth.getUser(token) : await db.auth.getUser();
       if (error || !data.user) throw new AppError('unauthorized', 'Inicia sesión para continuar.');
+
+      // La cookie la comparten todas las pestañas: la sesión puede ser ya de otra cuenta.
+      const dueno = request.headers.get(CABECERA_USUARIO);
+      if (dueno && dueno !== data.user.id) throw new AppError('unauthorized', 'La sesión es de otra cuenta.');
 
       const rl = await rateLimit(`api:${data.user.id}`, opts.limit ?? 120, 60);
       if (!rl.ok) {

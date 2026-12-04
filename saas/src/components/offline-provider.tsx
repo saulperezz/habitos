@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { configurarUsuario } from '@/lib/offline/client';
 import { comprobarConexion, estadoConexion, subscribe, type Conexion } from '@/lib/offline/connectivity';
@@ -16,6 +16,8 @@ type Contexto = {
   conexion: Conexion;
   pendientes: number;
   cola: Operacion[];
+  /** Lo que hay que pintar encima de los datos: lo confirmado aún sin refrescar y la cola. */
+  cambios: Operacion[];
   sincronizando: boolean;
   enPausaPorSesion: boolean;
   avisos: Aviso[];
@@ -35,7 +37,9 @@ export function OfflineProvider({ userId, children }: { userId: string; children
   const [sincronizando, setSincronizando] = useState(false);
   const [enPausaPorSesion, setEnPausa] = useState(false);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [confirmadas, setConfirmadas] = useState<Operacion[]>([]);
   const ultimoAviso = useRef(0);
+  const [, startRefresh] = useTransition();
 
   useEffect(() => {
     // Siempre, no solo al activar los avisos; no afecta a las suscripciones push (004).
@@ -69,12 +73,18 @@ export function OfflineProvider({ userId, children }: { userId: string; children
         void releer();
       } else if (evento.tipo === 'enPausaPorSesion') {
         setEnPausa(true);
+      } else if (evento.tipo === 'confirmado') {
+        setConfirmadas((previas) => [...previas, evento.op]);
       } else if (evento.tipo === 'aviso') {
         const id = ++ultimoAviso.current;
         setAvisos((previos) => [...previos, { id, texto: evento.texto }]);
       } else {
         // 'vaciada' o 'descartado': la pantalla vuelve a los datos del servidor (FR-019, FR-024).
-        router.refresh();
+        // En la misma transición: lo confirmado se quita cuando ya se ven los datos nuevos.
+        startRefresh(() => {
+          router.refresh();
+          setConfirmadas([]);
+        });
       }
     });
     const quitarDisparadores = iniciarDisparadores(userId);
@@ -88,9 +98,14 @@ export function OfflineProvider({ userId, children }: { userId: string; children
 
   const cerrarAviso = useCallback((id: number) => setAvisos((previos) => previos.filter((a) => a.id !== id)), []);
 
+  const cambios = useMemo(() => {
+    const enCola = new Set(cola.map((o) => o.seq));
+    return [...confirmadas.filter((o) => !enCola.has(o.seq)), ...cola];
+  }, [confirmadas, cola]);
+
   const valor = useMemo(
-    () => ({ userId, conexion, pendientes: cola.length, cola, sincronizando, enPausaPorSesion, avisos, cerrarAviso }),
-    [userId, conexion, cola, sincronizando, enPausaPorSesion, avisos, cerrarAviso],
+    () => ({ userId, conexion, pendientes: cola.length, cola, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso }),
+    [userId, conexion, cola, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso],
   );
 
   return <OfflineContext.Provider value={valor}>{children}</OfflineContext.Provider>;

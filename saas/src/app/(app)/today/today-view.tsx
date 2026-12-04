@@ -2,17 +2,18 @@
 import Link from 'next/link';
 import { HabitChecklist } from '@/components/habit-checklist';
 import { NeedsConnection } from '@/components/needs-connection';
-import { useCopia } from '@/components/offline-provider';
+import { useCopia, useOffline } from '@/components/offline-provider';
 import { useDia } from '@/components/use-dia';
 import { formatDay } from '@/lib/dates';
-import { avanzarDia, type DatosHoy } from '@/lib/offline/overlay';
+import { hoyConPendientes, type DatosHoy } from '@/lib/offline/overlay';
 import { HabitManager } from './habit-manager';
 
-/** Hoy: lo último conocido (servidor o copia del dispositivo), visto desde el día actual. */
+/** Hoy: lo último conocido (servidor o copia), con los cambios sin enviar y desde el día actual. */
 export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: string }) {
   const copia = useCopia('hoy', datos, generadoEn);
   const dia = useDia(copia.datos.timezone, copia.datos.today);
-  const { today, habits, reviewDue, reviewCompleted } = avanzarDia(copia.datos, dia);
+  const { cambios } = useOffline();
+  const { today, habits, reviewDue, reviewCompleted } = hoyConPendientes(copia.datos, cambios, dia);
   const doneCount = habits.filter((h) => h.done).length;
 
   return (

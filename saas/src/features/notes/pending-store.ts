@@ -95,7 +95,7 @@ export function rebasePending(userId: string, day: Day, base: string | null): vo
 
 let deviceId: string | null = null;
 
-function randomId(): string {
+export function randomId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   // Respaldo para navegadores sin randomUUID (contexto no seguro).
   return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>

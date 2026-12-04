@@ -1,6 +1,7 @@
 'use client';
 import { useOptimistic, useState, useTransition } from 'react';
 import { toggleHabitAction } from '@/features/habits/actions';
+import { escribir } from '@/lib/offline/client';
 
 export type ChecklistHabit = {
   id: string;
@@ -22,9 +23,15 @@ export function HabitChecklist({ habits, day }: { habits: ChecklistHabit[]; day:
   function toggle(h: ChecklistHabit) {
     setError(null);
     startTransition(async () => {
-      setOptimistic({ id: h.id, done: !h.done });
-      const r = await toggleHabitAction(h.id, day, !h.done);
-      if (!r.ok) setError(r.error);
+      const done = !h.done;
+      const r = await escribir({
+        // El día es el que se veía al tocar, aunque se envíe más tarde (research D11).
+        op: { tipo: 'habit.log', entityId: h.id, datos: { day, done }, etiqueta: h.name },
+        accion: () => toggleHabitAction(h.id, day, done),
+        optimista: () => setOptimistic({ id: h.id, done }),
+      });
+      if (r.estado === 'error') setError(r.mensaje);
+      else if (r.estado === 'enviado' && r.resultado?.ok === false) setError(r.resultado.error);
     });
   }
 

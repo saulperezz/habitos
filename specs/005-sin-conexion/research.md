@@ -510,3 +510,14 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 - **Repaso en un día nuevo sin conexión**: no se propone la tarjeta ni se da por hecho.
 - **Pruebas del SW**: se añadió `tests/sw.test.ts` (SW en un contexto simulado), no prevista en D12.
 
+### Fase 4 (US2)
+
+- **D1, error de una Server Action sin red: pendiente de confirmar** (T047). Se sigue con la
+  hipótesis: es un `TypeError`. Si no lo fuera, el cambio no entraría en la cola cuando
+  `navigator.onLine` dice que hay red. Comprobarlo es lo primero que hay que hacer.
+- **Cambios ya confirmados**: se siguen pintando encima hasta que llega el `router.refresh()`, para
+  que no parpadeen ni desaparezcan si la conexión se corta a mitad del envío. Viven en memoria: si la
+  app se cierra antes de refrescar, sin conexión se verá la copia anterior (no se pierde nada).
+- **Calendario**: no pinta los cambios pendientes (necesita conexión). Con la cola reintentando, lo
+  hecho allí se ve al terminar de enviarse.
+- **Botones de tarea**: completar, editar y borrar pasan a tener 44×44 px.
