@@ -1,6 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { CALENTADO_FLAG } from '@/components/offline-provider';
+import { safeStorage } from '@/lib/push-client';
 import { createClient } from '@/lib/supabase/client';
 
 type Mode = 'signin' | 'signup' | 'magic';
@@ -13,6 +15,12 @@ export function LoginForm({ initialMode, next }: { initialMode: Mode; next: stri
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+
+  // Las páginas guardadas pueden ser de la cuenta anterior: no se sirven a la siguiente (FR-029).
+  useEffect(() => {
+    safeStorage.remove('sessionStorage', CALENTADO_FLAG);
+    navigator.serviceWorker?.ready.then((registro) => registro.active?.postMessage({ t: 'olvidar-paginas' })).catch(() => {});
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

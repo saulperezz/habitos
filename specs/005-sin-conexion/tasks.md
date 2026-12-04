@@ -434,22 +434,22 @@ con otra cuenta: no ve nada; volver con la primera: los cambios se envían (quic
 
 ### Implementación de la historia 6
 
-- [ ] T068 [US6] En `saas/src/components/sign-out-button.tsx`: sin conexión, mostrar el botón
+- [X] T068 [US6] En `saas/src/components/sign-out-button.tsx`: sin conexión, mostrar el botón
   desactivado con `NeedsConnection` y el texto «Necesita conexión» (tocarlo no hace nada; FR-027);
   con conexión, si `pendientes > 0` mostrar un `<dialog>` modal accesible: «**¿Cerrar sesión?** Tienes N cambios sin enviar. Se enviarán cuando
   vuelvas a entrar con esta cuenta en este dispositivo.» con [Cancelar] [Cerrar sesión] (singular
   «1 cambio»); al confirmar (o sin pendientes): dar de baja los avisos como en la 004, `borrarCopias
   (userId)`, enviar `{ t: 'olvidar-paginas' }` al SW y ejecutar `signOutAction()`; **no** borrar la
   cola (FR-028)
-- [ ] T069 [P] [US6] En `saas/src/app/(auth)/login/login-form.tsx`, enviar `{ t: 'olvidar-paginas' }`
+- [X] T069 [P] [US6] En `saas/src/app/(auth)/login/login-form.tsx`, enviar `{ t: 'olvidar-paginas' }`
   al SW activo al montarse (FR-029)
-- [ ] T070 [US6] En `saas/src/components/offline-banner.tsx`, añadir el estado en pausa por sesión:
+- [X] T070 [US6] En `saas/src/components/offline-banner.tsx`, añadir el estado en pausa por sesión:
   «Inicia sesión para enviar N cambios» con el enlace [Entrar] a `/login`; en
   `saas/src/lib/offline/sync.ts`, salir de la pausa en el siguiente disparador con sesión
-- [ ] T071 [US6] Revisar `saas/src/lib/offline/sync.ts`, `idb.ts` y `offline-provider.tsx` para
+- [X] T071 [US6] Revisar `saas/src/lib/offline/sync.ts`, `idb.ts` y `offline-provider.tsx` para
   confirmar que solo se leen, envían y muestran operaciones y copias con el `userId` de la sesión de
   la página (FR-026)
-- [ ] T072 [US6] Validar a mano quickstart §4 N-P
+- [ ] T072 [US6] (pendiente: validación manual) Validar a mano quickstart §4 N-P
 
 **Punto de control**: todas las historias funcionan por separado.
 

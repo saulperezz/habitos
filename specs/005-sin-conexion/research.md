@@ -538,3 +538,11 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 - `OfflineProvider` lleva `key={user.id}`: con otra cuenta se monta de cero.
 - **Visto de paso, ya en `master`**: `--barra-h` y `--cabecera-h` se usan pero no están definidas.
   No se ha cambiado; los avisos usan un valor de respaldo.
+
+### Fase 8 (US6)
+
+- Si la conexión se pierde con el diálogo de cerrar sesión abierto, confirmar no hace nada.
+- Revisión de T071: la cola se lee por el índice `userId`, las copias por `[userId, vista]`, los
+  eventos de otra cuenta se ignoran y el proveedor se remonta al cambiar de cuenta.
+- [Entrar] hace una navegación completa. Si en el navegador hay otra sesión, el proxy lleva a la
+  app de esa cuenta; la cola de la anterior sigue guardada.
