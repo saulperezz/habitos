@@ -524,10 +524,19 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 
 ### Fase 5 (US3)
 
-- **Riesgo encontrado, pendiente de decidir: los borradores del diario solo se envían con el Diario
-  abierto** (como en la 002). El plan dice que el diario «solo se integra en el contador», y así se
-  ha hecho. Pero FR-015, SC-003 y quickstart §4 G esperan que se envíen al abrir la app, que arranca
-  en Hoy. El texto no se pierde: sigue en el dispositivo y cuenta como pendiente.
+- **Resuelto: los borradores del diario se envían sin abrir el Diario** (FR-015, SC-003, quickstart
+  §4 G). Decidido cumplir la spec: `sincronizar()` (llamada por `OfflineProvider` y sus disparadores:
+  abrir la app, recuperar la conexión, volver a primer plano y reintentos) envía la cola y después los
+  borradores de la cuenta (`lib/offline/diary.ts`).
+- **Decisión de implementación, pendiente de revisar**: el envío usa `PUT /api/v1/notes/{día}` con
+  `X-Habitos-Usuario` y no la Server Action, porque la Server Action escribe en la sesión que haya y
+  el endpoint rechaza con 401 si es de otra cuenta. Es la misma función `save_note` de la 002.
+- **Decisión de implementación, pendiente de revisar**: con el Diario montado, sus borradores los
+  sigue enviando solo su propio guardado; un candado por cuenta y día evita que un texto anterior
+  llegue después de uno más nuevo (también entre pestañas).
+- **Decisión de implementación, pendiente de revisar**: el borrador se conserva ante cualquier
+  respuesta que no confirme (también 400 o `too_long`, avisando una vez). Una fusión hecha en segundo
+  plano muestra el mismo texto de la 002 como aviso, con el día, y se actualiza la copia del diario.
 
 ### Fase 7 (US5)
 

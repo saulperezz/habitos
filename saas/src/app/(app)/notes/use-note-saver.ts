@@ -9,6 +9,7 @@ import {
   setPending,
 } from '@/features/notes/pending-store';
 import { notificarFalloDeRed } from '@/lib/offline/connectivity';
+import { abrirDiario, conCandadoDeNota, rebaseLocal } from '@/lib/offline/diary';
 import { CABECERA_USUARIO } from '@/lib/offline/queue';
 import type { Note, SaveOutcome } from '@/lib/db/types';
 import type { Day } from '@/lib/dates';
@@ -24,23 +25,12 @@ import type { Day } from '@/lib/dates';
 
 const DEBOUNCE_MS = 400;
 const RETRY_MS = 15_000;
-const SEPARATOR = '\n\n— — —\n\n';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'unsaved';
 export type ConflictNotice = 'merged' | 'kept' | 'too_long';
 
 type ServerNote = Pick<Note, 'day' | 'body' | 'updated_at'>;
 type Outcome = { outcome: SaveOutcome; note: Pick<Note, 'body' | 'updated_at'> | null };
-
-/**
- * Texto local tras un conflicto: el del servidor (que ya incluye lo enviado) más lo que se haya
- * escrito mientras se guardaba. Nunca descarta nada de lo escrito.
- */
-function rebaseLocal(serverBody: string, sent: string, current: string): string {
-  if (current === sent) return serverBody;
-  if (sent !== '' && current.startsWith(sent)) return serverBody + current.slice(sent.length);
-  return serverBody + SEPARATOR + current;
-}
 
 export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[]) {
   const server = new Map(serverNotes.map((n) => [n.day, n]));
@@ -158,9 +148,13 @@ export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[])
       }
       inflight.current.add(day);
       refreshState();
-      saveNoteAction(day, body, baseOf(day), getDeviceId())
+      let sent = body;
+      conCandadoDeNota(userId, day, () => {
+        sent = textOf(day); // lo más reciente si ha habido que esperar turno
+        return saveNoteAction(day, sent, baseOf(day), getDeviceId());
+      })
         .then((r) => {
-          if (r.ok) handleResult(day, body, r.data);
+          if (r.ok) handleResult(day, sent, r.data);
           else throw new Error(r.error);
         })
         .catch((error: unknown) => {
@@ -170,7 +164,7 @@ export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[])
           refreshState();
         });
     },
-    [baseOf, handleResult, refreshState, textOf],
+    [baseOf, handleResult, refreshState, textOf, userId],
   );
   useLayoutEffect(() => {
     sendRef.current = send;
@@ -199,6 +193,9 @@ export function useNoteSaver(userId: string, serverNotes: readonly ServerNote[])
     const days = new Set<Day>([...timers.current.keys(), ...failed.current, ...Object.keys(listPending(userId))]);
     for (const day of days) send(day);
   }, [send, userId]);
+
+  // Mientras esta pantalla está montada, el envío de fondo no toca sus borradores.
+  useEffect(() => abrirDiario(userId), [userId]);
 
   // Al montar: recuperar lo que quedó sin guardar en este dispositivo (solo de esta cuenta) y reenviarlo.
   useEffect(() => {

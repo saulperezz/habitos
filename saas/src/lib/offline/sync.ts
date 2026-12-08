@@ -1,11 +1,12 @@
 /**
  * Envío de la cola a `/api/v1` (research D6): en serie por `seq`, una sola pestaña a la vez y sin
- * descartar nada ante fallos temporales. Es el único sitio, junto al `keepalive` del diario, que
- * llama a `/api/v1`.
+ * descartar nada ante fallos temporales. Tras la cola envía los borradores del diario (`diary.ts`).
+ * Esos dos módulos y el `keepalive` del diario son los que llaman a `/api/v1`.
  */
 import { aPeticion, CABECERA_USUARIO, clasificar, esperaReintento, textoAviso, type Operacion, type Respuesta } from './queue';
 import { borrarCambios, contarCambios, descartarCambio, listarCambios, marcarEnviando, sumarIntento } from './idb';
 import { estadoConexion, notificarExito, notificarFalloDeRed, subscribe } from './connectivity';
+import { enviarBorradores } from './diary';
 
 export type EventoCola =
   | { tipo: 'estado'; pendientes: number; sincronizando: boolean }
@@ -126,9 +127,7 @@ async function vaciar(userId: string): Promise<void> {
         const mensaje = resultado.motivo === 'rechazo' ? resultado.mensaje : undefined;
         emitir({ tipo: 'descartado', op, motivo: resultado.motivo, mensaje });
         // En todas las pestañas de la cuenta; la cola sigue con la siguiente.
-        const aviso = { tipo: 'aviso', userId, texto: textoAviso(op, resultado, nMas) } as const;
-        emitir(aviso);
-        abrirCanal()?.postMessage(aviso);
+        avisar(userId, textoAviso(op, resultado, nMas));
       } else {
         await borrarCambios([op.seq]);
       }
@@ -137,6 +136,39 @@ async function vaciar(userId: string): Promise<void> {
     sincronizando = false;
     await difundirEstado(userId);
   }
+}
+
+const fallosDiario = new Map<string, number>();
+
+function avisar(userId: string, texto: string): void {
+  const aviso = { tipo: 'aviso', userId, texto } as const;
+  emitir(aviso);
+  abrirCanal()?.postMessage(aviso);
+}
+
+/** Los borradores del diario salen con los mismos disparadores que la cola (FR-015). */
+async function vaciarDiario(userId: string): Promise<void> {
+  let empezado = false;
+  const { confirmados, avisos, seguir } = await enviarBorradores(userId, async () => {
+    empezado = true;
+    sincronizando = true;
+    await difundirEstado(userId);
+  });
+  if (!empezado) return;
+  sincronizando = false;
+  await difundirEstado(userId);
+  for (const texto of avisos) avisar(userId, texto);
+  if (confirmados > 0) emitir({ tipo: 'vaciada' });
+  if (seguir.accion === 'pausar') emitir({ tipo: 'enPausaPorSesion' });
+  if (seguir.accion !== 'reintentar') {
+    fallosDiario.delete(userId);
+    return;
+  }
+  const intentos = (fallosDiario.get(userId) ?? 0) + 1;
+  fallosDiario.set(userId, intentos);
+  const espera = esperaReintento(intentos, seguir.retryAfter);
+  if (seguir.retryAfter) noAntesDe.set(userId, Date.now() + espera);
+  programar(userId, espera);
 }
 
 async function conBloqueo(userId: string): Promise<void> {
@@ -160,6 +192,7 @@ export async function sincronizar(userId: string): Promise<void> {
     do {
       repetir.delete(userId);
       await conBloqueo(userId);
+      await vaciarDiario(userId);
     } while (repetir.has(userId));
   } catch (error) {
     // Fallo del almacenamiento: los cambios siguen guardados y se reintenta en el próximo disparador.
