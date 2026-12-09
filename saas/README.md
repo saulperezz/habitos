@@ -37,7 +37,7 @@ GitHub Pages), que sigue funcionando igual.
 | Decisión | Motivo |
 |---|---|
 | **Servidor sin estado** | Toda la información está en Postgres; Vercel replica funciones sin límite. |
-| **Seguridad en la base de datos (RLS)** | Cada consulta va con el JWT del usuario y Postgres filtra por `user_id = auth.uid()`. Un fallo en una ruta no puede exponer datos de otro usuario. La clave *service role* no se usa nunca. |
+| **Seguridad en la base de datos (RLS)** | Cada consulta va con el JWT del usuario y Postgres filtra por `user_id = auth.uid()`. Un fallo en una ruta no puede exponer datos de otro usuario. La app (el código de Vercel y lo que llega al navegador) nunca usa la clave *service role*; la constitución 3.1.0 solo la admite en Edge Functions programadas de Supabase, con funciones SQL dedicadas. |
 | **Restricciones en SQL, no solo en la API** | Los clientes podrían hablar con PostgREST directamente; longitudes, coherencia (hora ⇒ fecha), zonas horarias válidas y límites por usuario se comprueban en la BD. |
 | **Historial normalizado** (`habit_logs`) | El objeto `history` de la app original crece sin límite. Una fila por (hábito, día) con PK compuesta da lecturas por rango indexadas y escrituras idempotentes. |
 | **Índices que empiezan por `user_id`** | Toda consulta filtra por usuario → coste constante con millones de usuarios; permite particionar por hash de `user_id` cuando haga falta. |

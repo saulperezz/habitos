@@ -14,6 +14,10 @@
   --danger-soft: #f8e1dd;
   --warn: #9a6200;
   --radius: 14px;
+  /* Alturas del diseño, sin las zonas seguras de iOS (se suman aparte con env(safe-area-inset-*)):
+     cabecera = 1rem de margen + botón de ajustes de 2.75rem; barra inferior = pestañas de 3.5rem. */
+  --cabecera-h: 3.75rem;
+  --barra-h: 3.5rem;
   color-scheme: light;
 }
 
