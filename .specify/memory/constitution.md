@@ -1,5 +1,19 @@
 <!--
 Informe de impacto de la sincronización (borrar antes de confirmar)
+- Versión: 3.0.1 → 3.1.0 (MINOR: amplía el principio II con una excepción acotada).
+- Principios modificados: II. Datos privados y seguros (mismo título). «La app» queda definida
+  como el código desplegado en Vercel y todo lo que llega al navegador; ahí la service role sigue
+  prohibida. Se permite en Supabase Edge Functions de tareas programadas con tres condiciones:
+  solo secreto de Supabase, solo funciones SQL dedicadas sin EXECUTE para anon/authenticated que
+  devuelven lo mínimo, y justificación en «Seguimiento de complejidad» de cada uso nuevo.
+- Secciones añadidas/eliminadas: ninguna.
+- Plantillas: no se modifican (leen la constitución en tiempo de ejecución).
+- Afecta a: specs/004-avisos-repaso/plan.md (la desviación del principio II pasa a ser uso
+  permitido; hay que actualizar su «Comprobación de Constitución»); saas/README.md (fila «La clave
+  service role no se usa nunca»).
+- TODO pendientes: ninguno.
+
+Informe anterior (aún sin confirmar):
 - Versión: 3.0.0 → 3.0.1 (PATCH: aclara que la regla de las 04:00 es solo del repaso diario; Hoy,
   Tareas, Calendario y Diario usan el día natural). Sin cambios en otros principios ni secciones.
   Afecta a: specs/002-diario-semanal (FR-031 queda alineado con la constitución).
@@ -50,8 +64,18 @@ Components reducen el JavaScript enviado al móvil.
 
 - Los datos del usuario DEBEN vivir en Supabase con Row Level Security activada en todas las tablas
   y políticas que limiten cada fila a su propietario.
-- La clave service role de Supabase NO DEBE usarse nunca en la app (ni en servidor ni en cliente);
-  todo acceso DEBE hacerse con la sesión del usuario o la clave pública.
+- La clave service role de Supabase NO DEBE usarse nunca en la app, es decir, en el código
+  desplegado en Vercel (servidor incluido) ni en nada que llegue al navegador; ahí todo acceso
+  DEBE hacerse con la sesión del usuario o la clave pública.
+- Excepción: las Supabase Edge Functions que hacen tareas programadas del servidor (p. ej. el envío
+  diario de avisos) PUEDEN usar la service role solo si se cumplen todas estas condiciones:
+  - la clave existe únicamente como secreto de Supabase y NUNCA se copia a Vercel ni al
+    repositorio;
+  - la función solo llama a funciones SQL dedicadas, con `EXECUTE` revocado para `anon` y
+    `authenticated`, que devuelven lo mínimo imprescindible y nunca nombres ni contenido de
+    hábitos, tareas o notas;
+  - cada uso nuevo de la service role se justifica en «Seguimiento de complejidad» del plan de la
+    funcionalidad que lo introduce.
 - Las restricciones de los datos (longitudes, límites, coherencia entre campos) DEBEN comprobarse
   también en SQL (restricciones, `check`, disparadores o funciones), no solo en TypeScript.
 - No se permiten analíticas ni servicios de terceros que reciban datos del usuario, salvo los
@@ -60,7 +84,8 @@ Components reducen el JavaScript enviado al móvil.
 - Ningún secreto que no deba ser público PUEDE llegar al cliente.
 
 **Justificación**: los hábitos y notas son personales; RLS y las comprobaciones en SQL protegen
-los datos aunque falle una capa de la aplicación.
+los datos aunque falle una capa de la aplicación. Las tareas programadas necesitan ver a varios
+usuarios a la vez; limitarlas a funciones SQL dedicadas acota lo que la service role puede leer.
 
 ### III. Móvil primero
 
@@ -149,4 +174,4 @@ los datos aunque falle una capa de la aplicación.
 - El cumplimiento se revisa al planificar («Comprobación de Constitución»), otra vez antes de dar
   por terminada la implementación y en la revisión del PR.
 
-**Versión**: 3.0.1 | **Ratificada**: 2026-11-04 | **Última enmienda**: 2026-11-10
+**Versión**: 3.1.0 | **Ratificada**: 2026-11-04 | **Última enmienda**: 2026-11-14
