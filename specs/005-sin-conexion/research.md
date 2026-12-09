@@ -563,3 +563,38 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
   se ha cambiado.
 - **T074**: comprobado con `tests/offline-client.test.ts` en lugar de DevTools. El aspecto del aviso
   en pantalla queda para la revisión manual (T075).
+
+### Comprobaciones en Chrome (parte 2)
+
+Hechas en `npm start` (build de producción) contra el proyecto Supabase `habitos`, con las cuentas de
+prueba prueba1 y prueba2. «Sin conexión» se simuló parando el servidor, bloqueando `fetch` en la
+pestaña o poniendo `navigator.onLine` a falso; no es modo avión real.
+
+- **D1, resuelto**: con el servidor parado y la app creyendo que hay red, la Server Action
+  (`POST /today`) lanza `TypeError: Failed to fetch` y el cambio entra en la cola. No hace falta
+  ajustar `client.ts`.
+- **D8, premisa confirmada**: con el servidor parado, cambiar de pestaña con la barra inferior hace
+  una navegación completa (el estado de `window` se pierde) y se ve la copia guardada. No hace
+  falta `location.assign`. Recargar `/today`, `/tasks` y `/notes` sin conexión también funciona, y
+  `/review` y `/calendar` muestran «Esta sección necesita conexión».
+- **Precarga**: tras iniciar sesión y visitar solo Hoy, el service worker dejó `/today`, `/tasks` y
+  `/notes` en caché y Tareas y Diario abrieron sin conexión. Con la caché de páginas borrada, sin
+  conexión sale «Esta pantalla aún no se ha abierto con conexión…».
+- **Sincronización sin duplicados** (comprobada con `GET /api/v1/...`): hábitos, tareas, marcas y
+  diario llegan una vez; crear y borrar una tarea sin conexión no llega a existir; marcar y
+  desmarcar deja el último estado; 130 altas en cola llegan 130 veces; un corte a mitad del envío
+  no duplica ni pierde; con dos pestañas solo envía una (candado).
+- **429**: con el límite saturado, la cola recibe 429, espera y termina sin descartar nada.
+- **Conflictos**: tarea borrada en otro dispositivo (aviso con el nombre), título y nota cambiados
+  desde dos sitios (se conservan los dos), límite de 100 hábitos (el segundo se rechaza con aviso),
+  diario fusionado con aviso tanto con el Diario abierto como desde Hoy (borradores, parte 1).
+- **Cuentas**: «Cerrar sesión» con pendientes avisa («Tienes 3 cambios sin enviar…»), conserva la
+  cola y borra copias y caché de páginas; prueba2 no ve nada de prueba1 y el mismo `id` da 409; al
+  volver prueba1, los cambios se envían solos una sola vez.
+- **Exportar/importar (T076)**: el código de exportación e importación (`profile/queries.ts`,
+  `profile/import.ts` y las rutas) es idéntico en `master` y en esta rama; solo cambian los botones
+  (envueltos en `NeedsConnection`) y el `id` opcional al crear. Una copia exportada y reimportada con
+  `/api/v1/import` no añadió nada (todo a 0). No se probó el selector de archivos de la interfaz.
+- **Decisión de implementación, pendiente de revisar**: las pruebas simulan la pérdida de red; el
+  modo avión real, la app instalada en iOS y Android y las medidas de tiempo quedan para el móvil.
+

@@ -228,7 +228,7 @@ abrirla desde el icono: se ven los mismos datos y «Sin conexión» (quickstart 
   `profile-form.tsx`, `push-settings.tsx` y `delete-account.tsx`, desactivar con `NeedsConnection`
   «Exportar copia de seguridad», «Elegir archivo», guardar perfil, los avisos y borrar cuenta cuando
   se pierde la conexión con la página abierta
-- [ ] T036 [US1] (pendiente: validación manual) Validar a mano quickstart §3.1-3.4 (incluida la premisa de research D8: una petición
+- [ ] T036 [US1] (pendiente: validación en móvil: §4 A, abrir desde el icono de la pantalla de inicio en modo avión y medir menos de 3 s (SC-001); y que el aviso de prueba de la 004 sigue llegando y abre el repaso (§3.1). Hecho en Chrome: §3.1-3.4, §4 B y la premisa de D8, que se cumple) Validar a mano quickstart §3.1-3.4 (incluida la premisa de research D8: una petición
   RSC fallida hace navegación completa) y §4 A-B; si la premisa no se cumple, hacer que
   `saas/src/components/bottom-nav.tsx` use `location.assign(href)` sin conexión
 
@@ -300,7 +300,7 @@ sesión de otra.
   caracteres, la hora necesita una fecha), enviar solo `camposCambiadosTarea()` como `task.update`, y
   pasar completar, descompletar (`task.update { done }`) y borrar (`task.delete`) por `escribir()`
   (depende de T009, T014)
-- [ ] T047 [US2] (pendiente: validación manual) Validar a mano quickstart §2 (con `/api/v1/tasks`), §3.5-3.7 y §4 C-F. Además,
+- [X] T047 [US2] Validar a mano quickstart §2 (con `/api/v1/tasks`), §3.5-3.7 y §4 C-F. Además,
   comprobar qué error lanza realmente una Server Action sin red: con DevTools › Network › Offline,
   invocarla directamente (sin pasar por `escribir()`, p. ej. desde la consola o un componente de
   prueba temporal), anotar el error observado en `specs/005-sin-conexion/research.md` (D1) y, si no
@@ -335,7 +335,7 @@ conexión: el texto se guarda y se ve en otro dispositivo (quickstart §4 G-H).
   `saas/src/app/(app)/notes/use-note-saver.ts` que, arrancando sin conexión desde la copia, se
   conservan el guardado síncrono por pulsación, el `keepalive` y la fusión de la 002, y que los fallos
   de red llaman a `notificarFalloDeRed()`
-- [ ] T052 [US3] (pendiente: validación manual) Validar a mano quickstart §4 G-H
+- [X] T052 [US3] Validar a mano quickstart §4 G-H
 
 **Punto de control**: las tres historias P1 funcionan; contador común de pendientes completo.
 
@@ -381,7 +381,7 @@ puesto y archivar otro; reconectar: el otro dispositivo lo refleja todo (quickst
   activos), y sección plegada `<details>` «Archivados (N)» al final con [Recuperar]
   (`habit.update { archived: false }`) y [Eliminar]; todo por `escribir()` y con zonas táctiles de
   44 px (depende de T014, T058, T059)
-- [ ] T061 [US4] (pendiente: validación manual) Validar a mano quickstart §2 (con `/api/v1/habits`) y §4 I-J
+- [X] T061 [US4] Validar a mano quickstart §2 (con `/api/v1/habits`) y §4 I-J
 
 **Punto de control**: todo lo habitual con hábitos funciona sin conexión.
 
@@ -417,7 +417,7 @@ breve y el resto se aplica; el contador llega a 0 (quickstart §4 K-M).
   cerrarlos solos a los 6 s y llamar a `router.refresh()` tras un descarte (FR-024)
 - [X] T066 [US5] En `saas/src/components/offline-banner.tsx`, pintar los avisos apilados encima de la
   barra inferior con `role="alert"`, cerrables al tocarlos y con botón de cerrar de 44×44 px
-- [ ] T067 [US5] (pendiente: validación manual) Validar a mano quickstart §4 K-M
+- [X] T067 [US5] Validar a mano quickstart §4 K-M
 
 **Punto de control**: ningún cambio rechazado bloquea la cola; el usuario sabe qué se descartó.
 
@@ -449,7 +449,7 @@ con otra cuenta: no ve nada; volver con la primera: los cambios se envían (quic
 - [X] T071 [US6] Revisar `saas/src/lib/offline/sync.ts`, `idb.ts` y `offline-provider.tsx` para
   confirmar que solo se leen, envían y muestran operaciones y copias con el `userId` de la sesión de
   la página (FR-026)
-- [ ] T072 [US6] (pendiente: validación manual) Validar a mano quickstart §4 N-P
+- [X] T072 [US6] Validar a mano quickstart §4 N-P
 
 **Punto de control**: todas las historias funcionan por separado.
 
@@ -463,21 +463,21 @@ con otra cuenta: no ve nada; volver con la primera: los cambios se envían (quic
 - [X] T074 [P] Comprobar el aviso de almacenamiento lleno (research D14) forzando un fallo de
   `anadirCambio` en `saas/src/lib/offline/client.ts` desde DevTools: se deshace el cambio y se ve el
   aviso
-- [ ] T075 [P] (pendiente: validación manual) Revisar a 360 y 430 px, en claro y oscuro, el aviso, los avisos de descarte, el
+- [ ] T075 [P] (pendiente: validación en móvil: 360 y 430 px reales. Chrome no permitió redimensionar la ventana, ni abrir una ventana emergente ni un iframe (la CSP de la app lo impide). Solo se revisó en escritorio, en modo oscuro: indicador, avisos y botones desactivados; falta el modo claro, el diálogo de cerrar sesión, la edición de tareas, «Archivados» y `sin-conexion.html` a esos anchos) Revisar a 360 y 430 px, en claro y oscuro, el aviso, los avisos de descarte, el
   diálogo de cerrar sesión, la edición de tareas, «Archivados» y `saas/public/sin-conexion.html`
   (FR-030)
-- [ ] T076 (pendiente: validación manual) Comprobar a mano que exportar e importar no cambian de formato (FR-031): con la misma
+- [X] T076 Comprobar a mano que exportar e importar no cambian de formato (FR-031): con la misma
   cuenta, exportar la copia de seguridad desde Ajustes en `master` y en la rama `005-sin-conexion`
   (`saas/src/app/(app)/settings/export-backup.tsx`), comparar los dos archivos (solo pueden
   diferir la fecha de exportación y los datos cambiados entre medias) e importar la copia de la
   rama con «Elegir archivo» (`saas/src/app/(app)/settings/import-backup.tsx`) sin errores
 - [X] T077 Ejecutar la CI completa en `saas/` (`npm run lint && npm run typecheck && npm test && npm run build`)
-- [ ] T078 (pendiente: validación manual) Validar en la vista previa de Vercel quickstart §4 Q-S (cambio de día, 20 repeticiones en
+- [ ] T078 (pendiente: validación en móvil y vista previa de Vercel: §4 Q (cambio de día con la hora del sistema), R (20 repeticiones en iPhone, SC-002), S (50 cambios en menos de 30 s medidos en el móvil), SC-001 y SC-004 con DevTools › Performance) Validar en la vista previa de Vercel quickstart §4 Q-S (cambio de día, 20 repeticiones en
   iPhone para SC-002, 50 cambios en menos de 30 s para SC-003), SC-001 (arranque en menos de 3 s) y
   SC-004: con DevTools › Performance, sin conexión, grabar marcar un hábito y completar, crear,
   editar y borrar una tarea, y comprobar que cada acción se pinta en menos de 100 ms desde el toque
   (`specs/005-sin-conexion/quickstart.md`)
-- [ ] T079 (pendiente: validación manual) Marcar el estado de `specs/005-sin-conexion/spec.md` como implementado y anotar en
+- [ ] T079 (pendiente: tras revisar el PR y las validaciones en móvil) Marcar el estado de `specs/005-sin-conexion/spec.md` como implementado y anotar en
   `specs/005-sin-conexion/plan.md` el resultado de la premisa RSC de research D8
 
 ---
