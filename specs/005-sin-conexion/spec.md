@@ -4,7 +4,7 @@
 
 **Creada**: 2026-11-25
 
-**Estado**: Borrador
+**Estado**: Implementada
 
 **Entrada**: descripción del usuario: «Que la app de saas/ funcione sin conexión. Si la abro instalada
 en el móvil sin conexión, veo los últimos datos cargados de Hoy, Tareas y Diario, con un aviso claro

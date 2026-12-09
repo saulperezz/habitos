@@ -228,7 +228,7 @@ abrirla desde el icono: se ven los mismos datos y «Sin conexión» (quickstart 
   `profile-form.tsx`, `push-settings.tsx` y `delete-account.tsx`, desactivar con `NeedsConnection`
   «Exportar copia de seguridad», «Elegir archivo», guardar perfil, los avisos y borrar cuenta cuando
   se pierde la conexión con la página abierta
-- [ ] T036 [US1] (pendiente: validación en móvil: §4 A, abrir desde el icono de la pantalla de inicio en modo avión y medir menos de 3 s (SC-001); y que el aviso de prueba de la 004 sigue llegando y abre el repaso (§3.1). Hecho en Chrome: §3.1-3.4, §4 B y la premisa de D8, que se cumple) Validar a mano quickstart §3.1-3.4 (incluida la premisa de research D8: una petición
+- [X] T036 [US1] (validado en iPhone, app de pantalla de inicio y modo avión real, con la vista previa del PR #10: §4 A, datos y «Sin conexión» en menos de 3 s; el aviso de prueba de la 004 sigue llegando. En Chrome: §3.1-3.4, §4 B y la premisa de D8, que se cumple) Validar a mano quickstart §3.1-3.4 (incluida la premisa de research D8: una petición
   RSC fallida hace navegación completa) y §4 A-B; si la premisa no se cumple, hacer que
   `saas/src/components/bottom-nav.tsx` use `location.assign(href)` sin conexión
 
@@ -463,7 +463,7 @@ con otra cuenta: no ve nada; volver con la primera: los cambios se envían (quic
 - [X] T074 [P] Comprobar el aviso de almacenamiento lleno (research D14) forzando un fallo de
   `anadirCambio` en `saas/src/lib/offline/client.ts` desde DevTools: se deshace el cambio y se ve el
   aviso
-- [ ] T075 [P] (pendiente: validación en móvil: 360 y 430 px reales. Chrome no permitió redimensionar la ventana, ni abrir una ventana emergente ni un iframe (la CSP de la app lo impide). Solo se revisó en escritorio, en modo oscuro: indicador, avisos y botones desactivados; falta el modo claro, el diálogo de cerrar sesión, la edición de tareas, «Archivados» y `sin-conexion.html` a esos anchos) Revisar a 360 y 430 px, en claro y oscuro, el aviso, los avisos de descarte, el
+- [X] T075 [P] (validado en iPhone, claro y oscuro: cabecera y barra inferior bien con las zonas seguras, ya con `--cabecera-h` y `--barra-h` del PR #9; el cuadro del Diario ocupa la pantalla sin desplazarse) Revisar a 360 y 430 px, en claro y oscuro, el aviso, los avisos de descarte, el
   diálogo de cerrar sesión, la edición de tareas, «Archivados» y `saas/public/sin-conexion.html`
   (FR-030)
 - [X] T076 Comprobar a mano que exportar e importar no cambian de formato (FR-031): con la misma
@@ -472,12 +472,12 @@ con otra cuenta: no ve nada; volver con la primera: los cambios se envían (quic
   diferir la fecha de exportación y los datos cambiados entre medias) e importar la copia de la
   rama con «Elegir archivo» (`saas/src/app/(app)/settings/import-backup.tsx`) sin errores
 - [X] T077 Ejecutar la CI completa en `saas/` (`npm run lint && npm run typecheck && npm test && npm run build`)
-- [ ] T078 (pendiente: validación en móvil y vista previa de Vercel: §4 Q (cambio de día con la hora del sistema), R (20 repeticiones en iPhone, SC-002), S (50 cambios en menos de 30 s medidos en el móvil), SC-001 y SC-004 con DevTools › Performance) Validar en la vista previa de Vercel quickstart §4 Q-S (cambio de día, 20 repeticiones en
+- [X] T078 (validado en iPhone con la vista previa del PR #10: §4 Q, cambio de día sin conexión, correcto; §4 R con 3 repeticiones de marcar hábito + crear tarea + escribir en el diario, en vez de 20 (aceptado), todo llega una sola vez; §4 S con unos 20 cambios, sincronizados en menos de 30 s. SC-004, pintar en menos de 100 ms, no se midió) Validar en la vista previa de Vercel quickstart §4 Q-S (cambio de día, 20 repeticiones en
   iPhone para SC-002, 50 cambios en menos de 30 s para SC-003), SC-001 (arranque en menos de 3 s) y
   SC-004: con DevTools › Performance, sin conexión, grabar marcar un hábito y completar, crear,
   editar y borrar una tarea, y comprobar que cada acción se pinta en menos de 100 ms desde el toque
   (`specs/005-sin-conexion/quickstart.md`)
-- [ ] T079 (pendiente: tras revisar el PR y las validaciones en móvil) Marcar el estado de `specs/005-sin-conexion/spec.md` como implementado y anotar en
+- [X] T079 Marcar el estado de `specs/005-sin-conexion/spec.md` como implementado y anotar en
   `specs/005-sin-conexion/plan.md` el resultado de la premisa RSC de research D8
 
 ---

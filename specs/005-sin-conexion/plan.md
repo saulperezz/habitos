@@ -216,3 +216,8 @@ anteriores. Las piezas son estas:
 | 3 | **Cola con compactación, bloqueo entre pestañas y espera creciente** | FR-012 y FR-015 a FR-018 (orden, exactamente una vez, reintentos automáticos) y el caso límite de las dos pestañas. Sin bloqueo se enviaría dos veces. Sin compactar, «crear y borrar» crearía algo que el usuario borró | Reintentar desde memoria: se pierde al cerrar. Background Sync: no existe en iOS. Tabla de idempotencia en el servidor: migración y limpieza sin necesidad (research D2 y D3) |
 | 4 | **Service worker con caché y `fetch`** (la 004 era solo push) | Sin un SW que sirva el documento y el JS, la app no arranca sin conexión (FR-001 y SC-001) | Serwist, `next-pwa` o Workbox: dependencia y paso de compilación para un SW de unas 150 líneas (research D8) |
 | 5 | **Dos almacenes de pendientes**: la cola en IndexedDB y el diario en `localStorage` | El diario guarda en cada pulsación. La escritura síncrona de `localStorage` es la que evita perder texto si la app se cierra de golpe (002). Moverlo a IndexedDB, que es asíncrono, abre una ventana de pérdida | Unificar el diario en la cola: más riesgo (principio IV) y repetir la validación de la 002 sin beneficio para la spec (research D5) |
+
+## Resultado de la implementación
+
+- **Premisa RSC (research D8): se cumple.** Sin red, una petición RSC fallida hace navegación
+  completa y se ve la copia guardada. No hizo falta `location.assign` en `BottomNav`.

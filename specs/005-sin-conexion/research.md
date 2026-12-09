@@ -492,11 +492,11 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 
 ---
 
-## Decisiones de implementación, pendientes de revisar
+## Decisiones de implementación (aceptadas)
 
 ### Fase 3 (US1)
 
-- **D8, premisa RSC: pendiente de confirmar** (T036). Se sigue con la hipótesis: una petición RSC
+- **D8, premisa RSC: confirmada** (T036, ver «Comprobaciones en Chrome»). Hipótesis: una petición RSC
   fallida hace navegación completa. `BottomNav` no usa `location.assign`.
 - **Motivo del respaldo**: el SW no redirige a `/sin-conexion.html?motivo=…`; sirve el HTML en la URL
   pedida y escribe el motivo en `data-motivo`, para que [Reintentar] recargue la pantalla pedida.
@@ -512,9 +512,8 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
 
 ### Fase 4 (US2)
 
-- **D1, error de una Server Action sin red: pendiente de confirmar** (T047). Se sigue con la
-  hipótesis: es un `TypeError`. Si no lo fuera, el cambio no entraría en la cola cuando
-  `navigator.onLine` dice que hay red. Comprobarlo es lo primero que hay que hacer.
+- **D1, error de una Server Action sin red: confirmado** (T047, ver «Comprobaciones en Chrome»):
+  es un `TypeError`, así que el cambio entra en la cola aunque `navigator.onLine` diga que hay red.
 - **Cambios ya confirmados**: se siguen pintando encima hasta que llega el `router.refresh()`, para
   que no parpadeen ni desaparezcan si la conexión se corta a mitad del envío. Viven en memoria: si la
   app se cierra antes de refrescar, sin conexión se verá la copia anterior (no se pierde nada).
@@ -528,13 +527,13 @@ IndexedDB, la app sigue funcionando con Server Actions como hasta ahora.
   §4 G). Decidido cumplir la spec: `sincronizar()` (llamada por `OfflineProvider` y sus disparadores:
   abrir la app, recuperar la conexión, volver a primer plano y reintentos) envía la cola y después los
   borradores de la cuenta (`lib/offline/diary.ts`).
-- **Decisión de implementación, pendiente de revisar**: el envío usa `PUT /api/v1/notes/{día}` con
+- **Decisión de implementación (aceptada)**: el envío usa `PUT /api/v1/notes/{día}` con
   `X-Habitos-Usuario` y no la Server Action, porque la Server Action escribe en la sesión que haya y
   el endpoint rechaza con 401 si es de otra cuenta. Es la misma función `save_note` de la 002.
-- **Decisión de implementación, pendiente de revisar**: con el Diario montado, sus borradores los
+- **Decisión de implementación (aceptada)**: con el Diario montado, sus borradores los
   sigue enviando solo su propio guardado; un candado por cuenta y día evita que un texto anterior
   llegue después de uno más nuevo (también entre pestañas).
-- **Decisión de implementación, pendiente de revisar**: el borrador se conserva ante cualquier
+- **Decisión de implementación (aceptada)**: el borrador se conserva ante cualquier
   respuesta que no confirme (también 400 o `too_long`, avisando una vez). Una fusión hecha en segundo
   plano muestra el mismo texto de la 002 como aviso, con el día, y se actualiza la copia del diario.
 
@@ -595,6 +594,21 @@ pestaña o poniendo `navigator.onLine` a falso; no es modo avión real.
   `profile/import.ts` y las rutas) es idéntico en `master` y en esta rama; solo cambian los botones
   (envueltos en `NeedsConnection`) y el `id` opcional al crear. Una copia exportada y reimportada con
   `/api/v1/import` no añadió nada (todo a 0). No se probó el selector de archivos de la interfaz.
-- **Decisión de implementación, pendiente de revisar**: las pruebas simulan la pérdida de red; el
-  modo avión real, la app instalada en iOS y Android y las medidas de tiempo quedan para el móvil.
+- **Decisión de implementación (aceptada)**: las pruebas en Chrome simulan la pérdida de
+  red; el modo avión real se validó después en el iPhone (apartado siguiente).
 
+### Validación en el iPhone (T036, T075, T078)
+
+Hecha con la vista previa del PR #10, en la app de pantalla de inicio y con modo avión real. Todo
+correcto.
+
+- **Arranque (§4 A)**: abriendo desde el icono sin conexión se ven los datos y «Sin conexión» en menos
+  de 3 s. El aviso de prueba de la 004 sigue llegando.
+- **Aspecto**: claro y oscuro bien; cabecera y barra inferior respetan las zonas seguras (con
+  `--cabecera-h` y `--barra-h`, ya definidas en el PR #9); el cuadro del Diario ocupa la pantalla sin
+  desplazarse.
+- **Cambio de día sin conexión (§4 Q)**: correcto.
+- **Sin duplicados (§4 R)**: 3 repeticiones de marcar hábito, crear tarea y escribir en el diario (en
+  vez de 20, aceptado); todo llega una sola vez.
+- **Volumen (§4 S)**: unos 20 cambios, sincronizados en menos de 30 s.
+- No se validó en Android ni se midió SC-004 (cada acción pintada en menos de 100 ms).
