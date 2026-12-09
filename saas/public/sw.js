@@ -1,15 +1,165 @@
-// Service worker de Habitos (spec 004): solo avisos push. Sin caché ni `fetch` (sin modo sin conexión).
-// La carga es {"t":"review"} o {"t":"test"}; nunca lleva datos del usuario.
+// Service worker de Habitos: avisos push (spec 004) y uso sin conexión (spec 005).
+// La carga de un aviso es {"t":"review"} o {"t":"test"}; nunca lleva datos del usuario.
 
 const URL_REPASO = '/review?desde=aviso';
 const ICONO = '/icons/icono-192.png';
 
-self.addEventListener('install', () => {
+const ESTATICOS = 'habitos-estaticos-v1';
+const PAGINAS = 'habitos-paginas-v1';
+const RESPALDO = 'habitos-respaldo-v1';
+const CACHES = [ESTATICOS, PAGINAS, RESPALDO];
+const PANTALLAS = ['/today', '/tasks', '/notes'];
+const PAGINA_RESPALDO = '/sin-conexion.html';
+const PRECARGA = [PAGINA_RESPALDO, ICONO, '/icons/icono-512.png', '/icons/apple-touch-icon.png', '/manifest.webmanifest'];
+const ESPERA_RED_MS = 4000;
+
+// Sube al olvidar las páginas: lo que estuviera descargándose de la cuenta anterior no se guarda.
+let generacion = 0;
+
+self.addEventListener('install', (event) => {
+  // Un fallo de la precarga no impide instalar: los avisos push dependen de este SW.
+  event.waitUntil(
+    caches.open(RESPALDO).then((cache) => Promise.allSettled(PRECARGA.map((url) => cache.add(url)))),
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      const nombres = await caches.keys();
+      await Promise.all(
+        nombres.filter((n) => n.startsWith('habitos-') && !CACHES.includes(n)).map((n) => caches.delete(n)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+/** Solo se guarda una pantalla correcta, sin redirección y de la misma ruta. */
+function sirveParaGuardar(res, ruta) {
+  return res.ok && !res.redirected && new URL(res.url).pathname === ruta;
+}
+
+async function guardarPagina(ruta, res, deGeneracion) {
+  const cache = await caches.open(PAGINAS);
+  if (deGeneracion === generacion) await cache.put(ruta, res);
+}
+
+/** Copia guardada de una pantalla; se ignora la query. */
+async function paginaGuardada(ruta) {
+  return (await caches.open(PAGINAS)).match(ruta);
+}
+
+/** La URL no cambia, así que [Reintentar] vuelve a la pantalla pedida: el motivo va en el HTML. */
+async function respaldo(motivo) {
+  const res = await (await caches.open(RESPALDO)).match(PAGINA_RESPALDO);
+  if (!res) return Response.error();
+  const html = (await res.text()).replace('data-motivo="seccion"', `data-motivo="${motivo}"`);
+  return new Response(html, { status: 200, headers: res.headers });
+}
+
+async function pantalla(event, url) {
+  const ruta = url.pathname;
+  const deGeneracion = generacion;
+  const red = fetch(event.request).then((res) => {
+    // Con query (p. ej. una semana pasada del diario) no sustituye a la copia de la pantalla.
+    if (!url.search && sirveParaGuardar(res, ruta)) {
+      event.waitUntil(guardarPagina(ruta, res.clone(), deGeneracion).catch(() => {}));
+    }
+    return res;
+  });
+  let temporizador;
+  const limite = new Promise((_, rechazar) => {
+    temporizador = setTimeout(() => rechazar(new Error('tiempo agotado')), ESPERA_RED_MS);
+  });
+  try {
+    return await Promise.race([red, limite]);
+  } catch {
+    return (await paginaGuardada(ruta)) || respaldo('primera-vez');
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+async function estatico(request) {
+  const cache = await caches.open(ESTATICOS);
+  const guardado = await cache.match(request);
+  if (guardado) return guardado;
+  const res = await fetch(request);
+  if (res.ok) await cache.put(request, res.clone()).catch(() => {});
+  return res;
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const ruta = url.pathname;
+  if (ruta.startsWith('/api/') || ruta.startsWith('/auth/') || ruta === '/login') return;
+
+  if (ruta.startsWith('/_next/static/')) {
+    event.respondWith(estatico(request));
+  } else if (request.headers.get('RSC') === '1') {
+    // Al fallar, el router de Next hace una navegación completa (research D8).
+    event.respondWith(fetch(request).catch(() => Response.error()));
+  } else if (request.mode !== 'navigate') {
+    return;
+  } else if (PANTALLAS.includes(ruta)) {
+    event.respondWith(pantalla(event, url));
+  } else if (ruta === '/') {
+    event.respondWith(fetch(request).catch(async () => (await paginaGuardada('/today')) || respaldo('primera-vez')));
+  } else if (ruta === PAGINA_RESPALDO) {
+    event.respondWith(
+      fetch(request).catch(async () => (await (await caches.open(RESPALDO)).match(PAGINA_RESPALDO)) || Response.error()),
+    );
+  } else {
+    event.respondWith(fetch(request).catch(() => respaldo('seccion')));
+  }
+});
+
+/** Guarda las tres pantallas y sus recursos, para que arranquen aunque no se hayan visitado. */
+async function calentar() {
+  const deGeneracion = generacion;
+  const recursos = new Set();
+  let completas = 0;
+  for (const ruta of PANTALLAS) {
+    try {
+      const res = await fetch(ruta, { credentials: 'same-origin', cache: 'no-store' });
+      if (!sirveParaGuardar(res, ruta)) continue;
+      const html = await res.clone().text();
+      // En los datos de React las rutas pueden ir sin `/_next/`.
+      for (const [, recurso] of html.matchAll(/(?:\/_next\/|["'])(static\/(?:chunks|css|media)\/[^"'\\\s)<>]+|static\/[^"'\\\s)<>]+\.(?:js|css))/g)) {
+        recursos.add(`/_next/${recurso}`);
+      }
+      await guardarPagina(ruta, res, deGeneracion);
+      completas += 1;
+    } catch {
+      // Sin red o sin espacio: se intentará en la próxima sesión.
+    }
+  }
+  const cache = await caches.open(ESTATICOS);
+  const descargas = await Promise.allSettled(
+    [...recursos].map(async (url) => {
+      if (!(await cache.match(url))) await cache.add(url);
+    }),
+  );
+  // Solo se limpia si se han visto las tres pantallas y se tienen todos sus recursos.
+  if (completas < PANTALLAS.length || descargas.some((d) => d.status === 'rejected')) return;
+  for (const guardado of await cache.keys()) {
+    if (!recursos.has(new URL(guardado.url).pathname)) await cache.delete(guardado);
+  }
+}
+
+self.addEventListener('message', (event) => {
+  const tipo = event.data && event.data.t;
+  if (tipo === 'calentar') {
+    event.waitUntil(calentar());
+  } else if (tipo === 'olvidar-paginas') {
+    generacion += 1;
+    event.waitUntil(caches.delete(PAGINAS));
+  }
 });
 
 self.addEventListener('push', (event) => {

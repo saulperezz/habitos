@@ -73,3 +73,39 @@ describe('pending-store', () => {
     expect(s.listPending('u1')).toEqual({});
   });
 });
+
+describe('pending-store y el contador de pendientes (spec 005)', () => {
+  async function conVentana(storage: MemoryStorage) {
+    const ventana = new EventTarget();
+    let eventos = 0;
+    ventana.addEventListener('habitos:notas-pendientes-cambio', () => (eventos += 1));
+    vi.stubGlobal('window', ventana);
+    return { s: await load(storage), eventos: () => eventos };
+  }
+
+  it('emite un evento en cada escritura o borrado', async () => {
+    const { s, eventos } = await conVentana(new MemoryStorage());
+    s.setPending('u1', '2026-11-10', { body: 'a', base: null, at: 1 });
+    s.rebasePending('u1', '2026-11-10', 'v2');
+    s.clearPendingIfUnchanged('u1', '2026-11-10', 'otro');
+    expect(eventos()).toBe(2);
+    s.clearPendingIfUnchanged('u1', '2026-11-10', 'a');
+    expect(eventos()).toBe(3);
+    vi.unstubAllGlobals();
+  });
+
+  it('contarPendientes: uno por día con texto sin guardar, de esa cuenta, sin cambiar el formato', async () => {
+    const storage = new MemoryStorage();
+    const { s } = await conVentana(storage);
+    expect(s.contarPendientes('u1')).toBe(0);
+    s.setPending('u1', '2026-11-10', { body: 'a', base: null, at: 1 });
+    s.setPending('u1', '2026-11-10', { body: 'ab', base: null, at: 2 });
+    s.setPending('u1', '2026-11-11', { body: '', base: 'v1', at: 3 });
+    s.setPending('u2', '2026-11-12', { body: 'x', base: null, at: 4 });
+    expect(s.contarPendientes('u1')).toBe(2);
+    expect(JSON.parse(storage.getItem('habitos:notas-pendientes:u2')!)).toEqual({
+      '2026-11-12': { body: 'x', base: null, at: 4 },
+    });
+    vi.unstubAllGlobals();
+  });
+});

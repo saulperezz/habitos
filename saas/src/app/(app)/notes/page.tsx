@@ -20,6 +20,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
   const { db, user, profile, today } = await requireSession();
   const { d, w, vista } = await searchParams;
   const currentMonday = startOfWeek(today);
+  const generadoEn = new Date().toISOString();
 
   if (vista === 'anteriores') {
     const weeks = groupWeeks(await listNotesBefore(db, currentMonday));
@@ -50,6 +51,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
       today={today}
       monday={currentMonday}
       notes={notes}
+      generadoEn={generadoEn}
       focusDay={focusDay}
     />
   );

@@ -1,4 +1,5 @@
 'use client';
+import { NeedsConnection } from '@/components/needs-connection';
 import { useEffect, useState, useTransition } from 'react';
 import { registerPushAction, sendTestPushAction, unregisterPushAction } from '@/features/push/actions';
 import { nowTimeIn } from '@/lib/dates';
@@ -164,23 +165,27 @@ export function PushSettings(props: {
               ? `Recibe un aviso a las ${props.reviewTime} si aún no has hecho el repaso.`
               : 'Los avisos solo llegan con el repaso diario activado.'}
           </p>
-          <button type="button" className="btn-primary" disabled={pending} onClick={activate}>
-            {pending ? 'Activando…' : 'Activar avisos'}
-          </button>
+          <NeedsConnection>
+            <button type="button" className="btn-primary" disabled={pending} onClick={activate}>
+              {pending ? 'Activando…' : 'Activar avisos'}
+            </button>
+          </NeedsConnection>
         </>
       )}
 
       {state === 'on' && (
         <>
           <p className="text-sm font-semibold">Avisos activados en este dispositivo ✓</p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="btn-primary" disabled={pending} onClick={sendTest}>
-              {pending ? 'Enviando…' : 'Enviar aviso de prueba'}
-            </button>
-            <button type="button" className="btn-ghost" disabled={pending} onClick={deactivate}>
-              Desactivar avisos
-            </button>
-          </div>
+          <NeedsConnection>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="btn-primary" disabled={pending} onClick={sendTest}>
+                {pending ? 'Enviando…' : 'Enviar aviso de prueba'}
+              </button>
+              <button type="button" className="btn-ghost" disabled={pending} onClick={deactivate}>
+                Desactivar avisos
+              </button>
+            </div>
+          </NeedsConnection>
         </>
       )}
 

@@ -22,6 +22,9 @@ type PendingMap = Record<Day, PendingNote>;
 const PENDING_PREFIX = 'habitos:notas-pendientes:';
 const DEVICE_KEY = 'habitos:dispositivo';
 
+/** Se emite en `window` al cambiar los pendientes, para el contador común (spec 005). */
+export const EVENTO_PENDIENTES = 'habitos:notas-pendientes-cambio';
+
 function storage(): Storage | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
@@ -56,6 +59,7 @@ function write(userId: string, map: PendingMap): void {
     if (!s) return;
     if (Object.keys(map).length === 0) s.removeItem(PENDING_PREFIX + userId);
     else s.setItem(PENDING_PREFIX + userId, JSON.stringify(map));
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_PENDIENTES));
   } catch {
     // Almacenamiento lleno o bloqueado: el texto sigue en memoria y se envía al servidor.
   }
@@ -63,6 +67,11 @@ function write(userId: string, map: PendingMap): void {
 
 export function listPending(userId: string): PendingMap {
   return read(userId);
+}
+
+/** Un cambio pendiente por cada día con texto sin guardar. */
+export function contarPendientes(userId: string): number {
+  return Object.keys(read(userId)).length;
 }
 
 export function getPending(userId: string, day: Day): PendingNote | null {
@@ -95,7 +104,7 @@ export function rebasePending(userId: string, day: Day, base: string | null): vo
 
 let deviceId: string | null = null;
 
-function randomId(): string {
+export function randomId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   // Respaldo para navegadores sin randomUUID (contexto no seguro).
   return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>

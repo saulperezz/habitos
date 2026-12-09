@@ -1,4 +1,5 @@
 'use client';
+import { NeedsConnection } from '@/components/needs-connection';
 import { useState, useTransition } from 'react';
 import { deleteAccountAction } from '@/features/profile/actions';
 
@@ -12,7 +13,9 @@ export function DeleteAccount() {
     <section className="card space-y-3">
       <p className="label">Zona peligrosa</p>
       {!open ? (
-        <button type="button" className="btn-danger" onClick={() => setOpen(true)}>Borrar mi cuenta</button>
+        <NeedsConnection>
+          <button type="button" className="btn-danger" onClick={() => setOpen(true)}>Borrar mi cuenta</button>
+        </NeedsConnection>
       ) : (
         <form
           className="space-y-3"
@@ -28,7 +31,9 @@ export function DeleteAccount() {
           <input className="input" aria-label="Confirmación" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" />
           {error && <p className="error" role="alert">{error}</p>}
           <div className="flex gap-2">
-            <button className="btn-danger" disabled={pending || confirmation !== 'BORRAR'}>Borrar definitivamente</button>
+            <NeedsConnection>
+              <button className="btn-danger" disabled={pending || confirmation !== 'BORRAR'}>Borrar definitivamente</button>
+            </NeedsConnection>
             <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancelar</button>
           </div>
         </form>

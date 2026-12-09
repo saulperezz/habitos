@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es" data-motivo="seccion">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Sin conexión · Habitos</title>
+<style>
+  :root { --bg: #f6f5f1; --surface: #ffffff; --text: #1c1b18; --muted: #6b6860; --border: #e3e0d8; --accent: #2f7d5b; --accent-ink: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121311; --surface: #1b1d1a; --text: #ecebe6; --muted: #9c9a92; --border: #2f322d; --accent: #5cc493; --accent-ink: #0b1f15; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  main { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center;
+    padding: calc(env(safe-area-inset-top) + 1.5rem) calc(env(safe-area-inset-right) + 1.5rem) calc(env(safe-area-inset-bottom) + 1.5rem) calc(env(safe-area-inset-left) + 1.5rem); }
+  h1 { margin: 0; font-size: 1.5rem; }
+  p { margin: 0; max-width: 24rem; line-height: 1.5; color: var(--muted); }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+  button, a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 1.25rem; border-radius: .75rem;
+    font: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+  button { border: 0; background: var(--accent); color: var(--accent-ink); }
+  a { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Esta sección necesita conexión</h1>
+  <p id="texto">El repaso, el calendario y los ajustes solo funcionan con conexión. Hoy, Tareas y Diario sí funcionan sin conexión.</p>
+  <nav>
+    <button type="button" onclick="location.reload()">Reintentar</button>
+    <a href="/today">Ir a Hoy</a>
+  </nav>
+</main>
+<script>
+  // El motivo llega en la query o escrito por el service worker en `data-motivo`.
+  var motivo = new URLSearchParams(location.search).get('motivo') || document.documentElement.getAttribute('data-motivo');
+  if (motivo === 'primera-vez') {
+    document.getElementById('titulo').textContent = 'Sin conexión';
+    document.getElementById('texto').textContent =
+      'Esta pantalla aún no se ha abierto con conexión en este dispositivo. Conéctate una vez para poder verla sin conexión.';
+  }
+</script>
+</body>
+</html>

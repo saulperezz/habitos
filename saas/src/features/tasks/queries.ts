@@ -55,14 +55,29 @@ export async function listTasksInRange(db: DB, from: Day, to: Day): Promise<Task
   );
 }
 
-export async function createTask(db: DB, input: z.infer<typeof taskCreate>): Promise<Task> {
-  return check(
-    await db
-      .from('tasks')
-      .insert({ title: input.title, note: input.note ?? null, due_date: input.dueDate ?? null, due_time: input.dueTime ?? null })
-      .select('*')
-      .single(),
-  );
+/**
+ * Alta idempotente (spec 005, research D2): con un `id` que ya existe en la cuenta devuelve esa
+ * fila sin tocarla. La búsqueda previa evita llegar al disparador de límite en un reenvío.
+ */
+export async function createTask(db: DB, input: z.infer<typeof taskCreate>): Promise<{ task: Task; created: boolean }> {
+  const { id } = input;
+  const buscar = async (suId: string) => check(await db.from('tasks').select('*').eq('id', suId).maybeSingle());
+
+  if (id) {
+    const existente = await buscar(id);
+    if (existente) return { task: existente, created: false };
+  }
+  const alta = await db
+    .from('tasks')
+    .insert({ id, title: input.title, note: input.note ?? null, due_date: input.dueDate ?? null, due_time: input.dueTime ?? null })
+    .select('*')
+    .single();
+  if (id && alta.error?.code === '23505') {
+    // Otra petición lo creó entre medias; si no se ve, el id es de otra cuenta.
+    const existente = await buscar(id);
+    if (existente) return { task: existente, created: false };
+  }
+  return { task: check(alta), created: true };
 }
 
 export async function updateTask(db: DB, id: string, input: z.infer<typeof taskUpdate>): Promise<Task> {
@@ -84,5 +99,6 @@ export async function updateTask(db: DB, id: string, input: z.infer<typeof taskU
 }
 
 export async function deleteTask(db: DB, id: string): Promise<void> {
-  check(await db.from('tasks').delete().eq('id', id).select('id').single());
+  // Sin `.single()`: repetir un borrado no es un error (research D3).
+  check(await db.from('tasks').delete().eq('id', id));
 }

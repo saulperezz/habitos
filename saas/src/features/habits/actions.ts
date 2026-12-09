@@ -6,7 +6,7 @@ import { parse } from '@/lib/server/api';
 import { dayParam, habitCreate, habitUpdate, uuidParam } from '@/lib/validation';
 import { createHabit, deleteHabit, reorderHabits, setHabitDone, updateHabit } from './queries';
 
-export async function createHabitAction(input: { name: string; description?: string }) {
+export async function createHabitAction(input: { id?: string; name: string; description?: string | null }) {
   return safe(async () => {
     const { db } = await requireSession();
     await createHabit(db, parse(habitCreate, input));
@@ -14,7 +14,7 @@ export async function createHabitAction(input: { name: string; description?: str
   });
 }
 
-export async function updateHabitAction(id: string, input: { name?: string; description?: string }) {
+export async function updateHabitAction(id: string, input: { name?: string; description?: string | null; archived?: boolean }) {
   return safe(async () => {
     const { db } = await requireSession();
     await updateHabit(db, parse(uuidParam, id), parse(habitUpdate, input));

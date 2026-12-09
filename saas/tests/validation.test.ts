@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitCreate, legacyBackup, profileUpdate, pushEndpoint, pushSubscription, rangeQuery, taskCreate } from '@/lib/validation';
+import { habitCreate, legacyBackup, profileUpdate, pushEndpoint, pushSubscription, rangeQuery, taskCreate, uuidParam } from '@/lib/validation';
 import { backupFileName, needsBackupReminder } from '@/features/profile/queries';
 
 describe('validación', () => {
@@ -20,6 +20,30 @@ describe('validación', () => {
     expect(profileUpdate.safeParse({ timezone: 'Nada/Nada' }).success).toBe(false);
     expect(profileUpdate.safeParse({ reviewTime: '24:00' }).success).toBe(false);
     expect(profileUpdate.safeParse({}).success).toBe(false);
+  });
+
+  it('habitCreate y taskCreate aceptan id uuid opcional y rechazan id no uuid', () => {
+    // habitCreate: id opcional válido
+    expect(habitCreate.safeParse({ name: 'Leer', id: '00000000-0000-4000-8000-000000000001' }).success).toBe(true);
+    // habitCreate: sin id (opcional)
+    expect(habitCreate.safeParse({ name: 'Leer' }).success).toBe(true);
+    // habitCreate: id no uuid → error
+    expect(habitCreate.safeParse({ name: 'Leer', id: 'no-es-uuid' }).success).toBe(false);
+    expect(habitCreate.safeParse({ name: 'Leer', id: 'no-es-uuid' }).error?.issues[0]?.message).toBe('Identificador inválido');
+
+    // taskCreate: id opcional válido
+    expect(taskCreate.safeParse({ title: 'Pan', id: '00000000-0000-4000-8000-000000000002' }).success).toBe(true);
+    // taskCreate: sin id
+    expect(taskCreate.safeParse({ title: 'Pan' }).success).toBe(true);
+    // taskCreate: id no uuid → error
+    expect(taskCreate.safeParse({ title: 'Pan', id: 'no-es-uuid' }).success).toBe(false);
+    expect(taskCreate.safeParse({ title: 'Pan', id: 'no-es-uuid' }).error?.issues[0]?.message).toBe('Identificador inválido');
+
+    // uuidParam solo: uuid válido
+    expect(uuidParam.safeParse('00000000-0000-4000-8000-000000000001').success).toBe(true);
+    // uuidParam: no uuid
+    expect(uuidParam.safeParse('no-es-uuid').success).toBe(false);
+    expect(uuidParam.safeParse('no-es-uuid').error?.issues[0]?.message).toBe('Identificador inválido');
   });
 
   it('rangos acotados para proteger la BD', () => {

@@ -24,6 +24,7 @@ const emptyToNull = <T extends z.ZodType>(schema: T) =>
 export const habitCreate = z.object({
   name: trimmed(1, 40, 'Nombre'),
   description: optionalText(120),
+  id: uuidParam.optional(),
 });
 
 export const habitUpdate = z
@@ -43,6 +44,7 @@ export const taskCreate = z
     note: optionalText(200),
     dueDate: emptyToNull(dayParam),
     dueTime: emptyToNull(timeParam),
+    id: uuidParam.optional(),
   })
   .refine((v) => !v.dueTime || v.dueDate, { message: 'La hora necesita una fecha', path: ['dueTime'] });
 

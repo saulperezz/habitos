@@ -6,9 +6,9 @@ import { parse } from '@/lib/server/api';
 import { taskCreate, taskUpdate, uuidParam } from '@/lib/validation';
 import { createTask, deleteTask, updateTask } from './queries';
 
-export type TaskInput = { title: string; note?: string; dueDate?: string; dueTime?: string };
+export type TaskInput = { title: string; note?: string | null; dueDate?: string | null; dueTime?: string | null };
 
-export async function createTaskAction(input: TaskInput) {
+export async function createTaskAction(input: TaskInput & { id?: string }) {
   return safe(async () => {
     const { db } = await requireSession();
     await createTask(db, parse(taskCreate, input));

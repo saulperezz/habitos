@@ -27,17 +27,38 @@ export async function listHabits(db: DB, range?: { from: Day; to: Day }): Promis
   return habits.map((h) => ({ ...h, days: (byHabit.get(h.id) ?? []).sort() }));
 }
 
-export async function createHabit(db: DB, input: z.infer<typeof habitCreate>): Promise<Habit> {
+export async function listArchivedHabits(db: DB): Promise<Habit[]> {
+  return check(
+    await db.from('habits').select('*').not('archived_at', 'is', null).order('position').order('created_at'),
+  );
+}
+
+/**
+ * Alta idempotente (spec 005, research D2): con un `id` que ya existe en la cuenta devuelve esa
+ * fila sin tocarla. La búsqueda previa evita llegar al disparador de límite en un reenvío.
+ */
+export async function createHabit(db: DB, input: z.infer<typeof habitCreate>): Promise<{ habit: Habit; created: boolean }> {
+  const { id } = input;
+  const buscar = async (suId: string) => check(await db.from('habits').select('*').eq('id', suId).maybeSingle());
+
+  if (id) {
+    const existente = await buscar(id);
+    if (existente) return { habit: existente, created: false };
+  }
   const last = check(
     await db.from('habits').select('position').is('archived_at', null).order('position', { ascending: false }).limit(1),
   );
-  return check(
-    await db
-      .from('habits')
-      .insert({ name: input.name, description: input.description ?? null, position: (last[0]?.position ?? -1) + 1 })
-      .select('*')
-      .single(),
-  );
+  const alta = await db
+    .from('habits')
+    .insert({ id, name: input.name, description: input.description ?? null, position: (last[0]?.position ?? -1) + 1 })
+    .select('*')
+    .single();
+  if (id && alta.error?.code === '23505') {
+    // Otra petición lo creó entre medias; si no se ve, el id es de otra cuenta.
+    const existente = await buscar(id);
+    if (existente) return { habit: existente, created: false };
+  }
+  return { habit: check(alta), created: true };
 }
 
 export async function updateHabit(db: DB, id: string, input: z.infer<typeof habitUpdate>): Promise<Habit> {
@@ -57,7 +78,8 @@ export async function updateHabit(db: DB, id: string, input: z.infer<typeof habi
 }
 
 export async function deleteHabit(db: DB, id: string): Promise<void> {
-  check(await db.from('habits').delete().eq('id', id).select('id').single());
+  // Sin `.single()`: repetir un borrado no es un error (research D3).
+  check(await db.from('habits').delete().eq('id', id));
 }
 
 export async function reorderHabits(db: DB, ids: string[]): Promise<void> {
