@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dirección Tablero · Hoy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   TOKENS — Dirección «Tablero»
+   Marcador deportivo: baldosas grandes que se rellenan de amarillo al
+   marcarlas, cifras anchas y pesadas. Una sola familia (Archivo, variable
+   en peso y anchura) servida con next/font/google con axes: ['wdth'].
+   ===================================================================== */
+:root {
+  /* Color — claro */
+  --fondo: #e6e8ec;           /* gris de pista, frío */
+  --baldosa: #ffffff;
+  --baldosa-2: #f3f4f6;
+  --tinta: #15171c;           /* casi negro de marcador */
+  --tinta-2: #565b66;         /* 6,0:1 sobre baldosa */
+  --linea: #cfd3da;
+  --hecho: #ffc83d;           /* caléndula: relleno de lo hecho */
+  --hecho-texto: #15171c;     /* 11,6:1 sobre caléndula */
+  --hecho-2: #e0a400;
+  --peligro: #c22d27;         /* 5,7:1 */
+  --peligro-suave: #fde4e2;
+  --barra: #15171c;
+  --barra-texto: #c4c8d0;
+  --barra-activo: #ffc83d;
+
+  /* Tipografía */
+  --font: 'Archivo', system-ui, sans-serif;
+  --ancho-cifra: 125;         /* wdth de las cifras grandes */
+  --ancho-titulo: 112;
+  --ancho-texto: 100;
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
+  --t-md: 1.0625rem;
+  --t-lg: 1.375rem;
+  --t-cifra: 4.5rem;
+
+  /* Radios: grandes y uniformes en baldosas, pastilla en la barra */
+  --r-baldosa: 22px;
+  --r-control: 14px;
+  --r-pastilla: 999px;
+
+  /* Espaciado */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-8: 32px;
+  --hueco: 10px;              /* separación entre baldosas */
+
+  /* Sombras: ninguna en baldosas (planas, como fichas de juego); solo la hoja */
+  --sombra-hoja: 0 -12px 40px rgba(0, 0, 0, .28);
+
+  --barra-h: 60px;
+  --objetivo: 44px;
+  --sat: 47px;                /* simulado; en la app: env(safe-area-inset-top) */
+  --sab: 34px;                /* simulado; en la app: env(safe-area-inset-bottom) */
+}
+:root[data-tema="oscuro"] {
+  --fondo: #111216;
+  --baldosa: #1f2127;
+  --baldosa-2: #282b32;
+  --tinta: #f1f2f4;
+  --tinta-2: #a4a9b4;
+  --linea: #343842;
+  --hecho: #ffc83d;
+  --hecho-texto: #15171c;
+  --hecho-2: #ffd977;
+  --peligro: #ff8b85;
+  --peligro-suave: #3a1d1c;
+  --barra: #1f2127;
+  --barra-texto: #a4a9b4;
+  --sombra-hoja: 0 -12px 40px rgba(0, 0, 0, .6);
+}
+
+/* ===================== Base ===================== */
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+body { font-family: var(--font); font-variation-settings: 'wdth' var(--ancho-texto); font-size: var(--t-md); line-height: 1.35; color: var(--tinta); background: var(--fondo); min-height: 100dvh; }
+button, a { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; border-radius: 8px; }
+.app { max-width: 430px; margin: 0 auto; padding: calc(var(--sat) + var(--e-1)) var(--e-3) calc(var(--barra-h) + var(--sab) + var(--e-8)); }
+
+/* ===================== Cabecera y marcador ===================== */
+.cabecera { display: flex; align-items: center; justify-content: space-between; padding-left: var(--e-2); min-height: 48px; }
+.fecha { font-size: var(--t-sm); font-weight: 600; color: var(--tinta-2); }
+.icono-btn { display: grid; place-items: center; width: var(--objetivo); height: var(--objetivo); border-radius: var(--r-pastilla); color: var(--tinta); flex-shrink: 0; }
+.icono-btn svg { width: 24px; height: 24px; }
+
+.marcador { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: var(--e-4); padding: 0 var(--e-2) var(--e-4); }
+.marcador h1 { font-size: var(--t-cifra); font-weight: 900; font-variation-settings: 'wdth' var(--ancho-cifra); line-height: .82; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.marcador h1 span { color: var(--tinta-2); font-weight: 400; }
+.marcador-lado { padding-bottom: 4px; }
+.marcador-lado p { font-size: var(--t-sm); font-weight: 600; line-height: 1.2; }
+.segmentos { display: grid; grid-auto-flow: column; gap: 4px; margin-top: var(--e-2); }
+.segmentos i { height: 10px; border-radius: 3px; background: var(--linea); }
+.segmentos i.si { background: var(--hecho); box-shadow: inset 0 0 0 1.5px var(--hecho-2); }
+
+/* ===================== Repaso ===================== */
+.repaso { display: flex; align-items: center; gap: var(--e-3); background: var(--tinta); color: var(--fondo); border-radius: var(--r-baldosa); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); margin-bottom: var(--hueco); }
+.repaso strong { display: block; font-size: 1.25rem; font-weight: 800; font-variation-settings: 'wdth' 96; line-height: 1.1; color: var(--hecho); }
+[data-tema="oscuro"] .repaso { background: var(--baldosa); color: var(--tinta); box-shadow: inset 0 0 0 2px var(--hecho); }
+.repaso p { font-size: var(--t-xs); line-height: 1.3; margin-top: 3px; opacity: .85; }
+.btn-hecho { display: grid; place-items: center; min-height: 48px; padding: 0 var(--e-5); border-radius: var(--r-control); background: var(--hecho); color: var(--hecho-texto); font-weight: 800; flex-shrink: 0; }
+
+/* ===================== Baldosas de hábitos ===================== */
+.baldosas { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); }
+.baldosa { position: relative; background: var(--baldosa); border-radius: var(--r-baldosa); min-height: 148px; display: flex; flex-direction: column; justify-content: space-between; padding: var(--e-3) var(--e-3) 0 var(--e-3); transition: background-color .15s; }
+.baldosa.si { background: var(--hecho); color: var(--hecho-texto); }
+/* Toda la baldosa marca; el nombre (encima) abre la ficha */
+.marcar { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.baldosa-arriba { display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; position: relative; z-index: 2; }
+.circulo { width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid var(--tinta-2); display: grid; place-items: center; }
+.circulo svg { width: 20px; height: 20px; opacity: 0; }
+.si .circulo { background: var(--hecho-texto); border-color: var(--hecho-texto); }
+.si .circulo svg { opacity: 1; color: var(--hecho); }
+.racha { text-align: right; line-height: .9; }
+.racha b { display: block; font-size: 1.75rem; font-weight: 900; font-variation-settings: 'wdth' var(--ancho-cifra); font-variant-numeric: tabular-nums; }
+.racha span { font-size: 11px; font-weight: 600; color: var(--tinta-2); }
+.si .racha span { color: var(--hecho-texto); opacity: .75; }
+.racha.cero b { color: var(--tinta-2); font-weight: 500; }
+.nombre { position: relative; z-index: 2; text-align: left; display: block; padding: var(--e-3) 0 var(--e-3); margin: 0 calc(-1 * var(--e-3)); padding-inline: var(--e-3); min-height: 56px; border-radius: 0 0 var(--r-baldosa) var(--r-baldosa); }
+.nombre strong { display: block; font-size: var(--t-md); font-weight: 800; font-variation-settings: 'wdth' 106; line-height: 1.15; }
+.nombre strong, .nombre small { padding-right: 20px; }
+.nombre::after { /* pista de que el nombre abre la ficha: chevrón fijo en la esquina */
+  content: ''; position: absolute; right: 16px; bottom: 22px; width: 8px; height: 8px;
+  border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; rotate: -45deg; opacity: .5;
+}
+.nombre small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-xs); color: var(--tinta-2); margin-top: 3px; line-height: 1.3; }
+.si .nombre small { color: var(--hecho-texto); opacity: .8; }
+
+/* ===================== Tareas ===================== */
+.titulo-seccion { display: flex; align-items: baseline; justify-content: space-between; margin: var(--e-6) var(--e-2) var(--e-2); }
+.titulo-seccion h2 { font-size: var(--t-lg); font-weight: 800; font-variation-settings: 'wdth' var(--ancho-titulo); }
+.titulo-seccion span { font-size: var(--t-sm); color: var(--tinta-2); font-weight: 600; }
+.tareas { list-style: none; padding: 0; background: var(--baldosa); border-radius: var(--r-baldosa); overflow: hidden; }
+.tarea { display: flex; align-items: center; gap: var(--e-1); min-height: 64px; padding-right: var(--e-4); }
+.tarea + .tarea { border-top: 1.5px solid var(--fondo); }
+.tarea-marcar { width: 56px; align-self: stretch; display: grid; place-items: center; flex-shrink: 0; }
+.cuadro { width: 26px; height: 26px; border-radius: 7px; border: 2.5px solid var(--tinta-2); display: grid; place-items: center; }
+.cuadro svg { width: 16px; height: 16px; opacity: 0; }
+[aria-pressed="true"] .cuadro { background: var(--hecho); border-color: var(--hecho-2); }
+[aria-pressed="true"] .cuadro svg { opacity: 1; color: var(--hecho-texto); }
+.tarea-texto { flex: 1; min-width: 0; padding: var(--e-2) 0; }
+.tarea-texto strong { display: block; font-weight: 650; }
+.tarea-texto span { font-size: var(--t-xs); color: var(--tinta-2); font-weight: 600; }
+.tarea.hecha strong { text-decoration: line-through; color: var(--tinta-2); }
+.etiqueta-vencida { display: inline-block; background: var(--peligro-suave); color: var(--peligro); border-radius: 6px; padding: 1px 6px; margin-right: 4px; font-weight: 700; }
+
+/* ===================== Barra inferior ===================== */
+.barra { position: fixed; inset: auto 0 0 0; z-index: 20; background: var(--barra); padding-bottom: var(--sab); }
+.barra ul { list-style: none; padding: 0 var(--e-2); display: grid; grid-template-columns: repeat(4, 1fr); max-width: 430px; margin: 0 auto; }
+.barra a { min-height: var(--barra-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--barra-texto); font-size: 12px; font-weight: 600; }
+.barra a i { display: grid; place-items: center; width: 52px; height: 30px; border-radius: var(--r-pastilla); }
+.barra svg { width: 22px; height: 22px; }
+.barra a[aria-current] { color: #fff; }
+[data-tema="oscuro"] .barra a[aria-current] { color: var(--tinta); }
+.barra a[aria-current] i { background: var(--barra-activo); color: var(--hecho-texto); }
+
+/* ===================== Hoja (ficha) ===================== */
+.velo { position: fixed; inset: 0; z-index: 30; background: rgba(8, 9, 12, .55); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 430px; margin: 0 auto; background: var(--baldosa); border-radius: 28px 28px 0 0; box-shadow: var(--sombra-hoja); padding: var(--e-2) var(--e-4) calc(var(--sab) + var(--e-4)); max-height: calc(100dvh - var(--sat) - 16px); overflow-y: auto; transform: translateY(105%); transition: transform .3s cubic-bezier(.2, .9, .3, 1); }
+.abierta .velo { opacity: 1; pointer-events: auto; }
+.abierta .hoja { transform: none; }
+.hoja-asa { width: 40px; height: 5px; border-radius: 3px; background: var(--linea); margin: 0 auto var(--e-2); }
+.hoja-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-2); }
+.hoja h2 { font-size: 1.625rem; font-weight: 900; font-variation-settings: 'wdth' var(--ancho-titulo); line-height: 1.05; padding-top: var(--e-2); letter-spacing: -.01em; }
+.hoja-desc { margin-top: var(--e-3); color: var(--tinta-2); font-size: var(--t-sm); line-height: 1.45; }
+.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); margin-top: var(--e-5); }
+.cifra { background: var(--baldosa-2); border-radius: var(--r-control); padding: var(--e-3) var(--e-4); }
+.cifra b { display: block; font-size: 2.75rem; font-weight: 900; font-variation-settings: 'wdth' var(--ancho-cifra); line-height: .95; font-variant-numeric: tabular-nums; }
+.cifra span { font-size: var(--t-xs); font-weight: 600; color: var(--tinta-2); }
+.cifra.actual { background: var(--hecho); color: var(--hecho-texto); }
+.cifra.actual span { color: var(--hecho-texto); opacity: .8; }
+.hoja h3 { font-size: var(--t-sm); font-weight: 800; margin-top: var(--e-5); }
+.dias { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: var(--e-2); }
+.dia { text-align: center; font-size: 11px; font-weight: 700; color: var(--tinta-2); }
+.dia i { display: block; height: 30px; border-radius: 6px; background: var(--baldosa-2); margin-bottom: 4px; box-shadow: inset 0 0 0 1.5px var(--linea); }
+.dia.si i { background: var(--hecho); box-shadow: inset 0 0 0 1.5px var(--hecho-2); }
+.dia.hoy i { background: repeating-linear-gradient(-45deg, transparent 0 4px, var(--linea) 4px 6px); box-shadow: inset 0 0 0 2px var(--tinta); }
+.dia.hoy { color: var(--tinta); }
+.leyenda { display: flex; gap: var(--e-4); font-size: var(--t-xs); color: var(--tinta-2); margin-top: var(--e-2); font-weight: 600; }
+.leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.acciones { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--e-2); margin-top: var(--e-6); }
+.accion { min-height: 56px; border-radius: var(--r-control); background: var(--baldosa-2); font-weight: 750; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--t-sm); }
+.accion svg { width: 20px; height: 20px; }
+.accion.peligro { color: var(--peligro); background: var(--peligro-suave); }
+
+/* ===================== Simulación del iPhone ===================== */
+.sim-estado { position: fixed; top: 0; left: 0; right: 0; height: var(--sat); z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 36px; font: 600 16px -apple-system, system-ui, sans-serif; color: var(--tinta); pointer-events: none; }
+.sim-estado .isla { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; translate: -50% 0; background: #000; border-radius: 20px; }
+.sim-estado .bat { width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; opacity: .8; position: relative; }
+.sim-estado .bat::after { content: ''; position: absolute; inset: 1.5px; right: 5px; background: currentColor; border-radius: 1.5px; }
+.sim-inicio { position: fixed; bottom: 8px; left: 50%; width: 134px; height: 5px; translate: -50% 0; border-radius: 3px; background: #fff; z-index: 100; pointer-events: none; }
+.abierta .sim-inicio { background: var(--tinta); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sim-estado" aria-hidden="true"><span>9:41</span><i class="isla"></i><span class="bat"></span></div>
+<div class="sim-inicio" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="cabecera">
+    <p class="fecha">Jueves 10 de diciembre</p>
+    <button class="icono-btn" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="marcador" aria-live="polite">
+    <h1 id="cifra"></h1>
+    <div class="marcador-lado"><p id="frase"></p><div class="segmentos" id="segmentos" aria-hidden="true"></div></div>
+  </section>
+
+  <a class="repaso" href="#repaso">
+    <span style="flex:1"><strong>Es hora del repaso</strong><p>Repasa tu día hábito a hábito en menos de un minuto.</p></span>
+    <span class="btn-hecho">Empezar</span>
+  </a>
+
+  <ul class="baldosas" id="habitos" aria-label="Hábitos de hoy"></ul>
+
+  <div class="titulo-seccion"><h2>Tareas de hoy</h2><span>3 pendientes</span></div>
+  <ul class="tareas" id="tareas"></ul>
+</div>
+
+<nav class="barra" aria-label="Principal">
+  <ul>
+    <li><a href="#" aria-current="page"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg></i>Hoy</a></li>
+    <li><a href="#"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></i>Tareas</a></li>
+    <li><a href="#"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM4 11h16M9 3v4M15 3v4"/></svg></i>Calendario</a></li>
+    <li><a href="#"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg></i>Diario</a></li>
+  </ul>
+</nav>
+
+<div class="velo" id="velo"></div>
+<section class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo"></section>
+
+<script>
+const HABITOS = [
+  { id: 'agua',     nombre: 'Beber 2 L de agua',        desc: '', hecho: true,  racha: 23, mejor: 31, dias: '11111111111111' },
+  { id: 'caminar',  nombre: 'Caminar 8.000 pasos',      desc: '', hecho: true,  racha: 41, mejor: 41, dias: '11111111111111' },
+  { id: 'leer',     nombre: 'Leer 20 minutos',          desc: 'Novela o ensayo, en papel.', hecho: true, racha: 8, mejor: 15, dias: '11100011111111' },
+  { id: 'meditar',  nombre: 'Meditar 10 minutos',       desc: '', hecho: false, racha: 0, mejor: 6, dias: '1101101100100p' },
+  { id: 'ingles',   nombre: 'Practicar inglés',         desc: 'Una lección de la app y diez minutos de pódcast.', hecho: false, racha: 3, mejor: 9, dias: '0111011100111p' },
+  { id: 'pantallas',nombre: 'Sin pantallas tras las 23:00', desc: 'Dejar el móvil cargando fuera del dormitorio y, hasta dormir, leer en papel o escuchar algo tranquilo. Si hay que contestar algo urgente, se hace antes de las once.', hecho: false, racha: 12, mejor: 19, dias: '0111111111111p' },
+];
+const TAREAS = [
+  { titulo: 'Pagar la factura del gas', cuando: 'lunes 7 de dic.', vencida: true },
+  { titulo: 'Llamar al dentista para cambiar la cita', cuando: '10:30' },
+  { titulo: 'Comprar pilas para el mando', cuando: 'Sin hora' },
+];
+const INICIALES = ['V','S','D','L','M','X','J','V','S','D','L','M','X','J'];
+const $ = (s) => document.querySelector(s);
+const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+function pintar() {
+  const hechos = HABITOS.filter((h) => h.hecho).length, total = HABITOS.length, faltan = total - hechos;
+  $('#cifra').innerHTML = `${hechos}<span>/${total}</span>`;
+  $('#cifra').setAttribute('aria-label', `${hechos} de ${total} hábitos hechos`);
+  $('#frase').textContent = faltan === 0 ? '¡Día completo!' : hechos === 0 ? 'Aún sin marcar ninguno' : `Hechos hoy. ${faltan === 1 ? 'Queda 1' : `Quedan ${faltan}`}.`;
+  $('#segmentos').innerHTML = HABITOS.map((h, i) => `<i class="${i < hechos ? 'si' : ''}"></i>`).join('');
+
+  $('#habitos').innerHTML = HABITOS.map((h) => `
+    <li class="baldosa ${h.hecho ? 'si' : ''}">
+      <button class="marcar" aria-pressed="${h.hecho}" aria-label="Marcar ${h.nombre}" data-marcar="${h.id}"></button>
+      <div class="baldosa-arriba">
+        <span class="circulo">${tick}</span>
+        <span class="racha ${h.racha ? '' : 'cero'}"><b>${h.racha || '0'}</b><span>${h.racha === 1 ? 'día' : 'días'}</span></span>
+      </div>
+      <button class="nombre" data-ficha="${h.id}" aria-haspopup="dialog">
+        <strong>${h.nombre}</strong>
+        ${h.desc ? `<small>${h.desc}</small>` : ''}
+      </button>
+    </li>`).join('');
+
+  $('#tareas').innerHTML = TAREAS.map((t, i) => `
+    <li class="tarea ${t.hecha ? 'hecha' : ''}">
+      <button class="tarea-marcar" aria-pressed="${!!t.hecha}" aria-label="Marcar ${t.titulo} como hecha" data-tarea="${i}"><span class="cuadro">${tick}</span></button>
+      <div class="tarea-texto"><strong>${t.titulo}</strong><span>${t.vencida ? '<span class="etiqueta-vencida">Vencida</span>' : ''}${t.cuando}</span></div>
+    </li>`).join('');
+}
+
+function abrirFicha(id) {
+  const h = HABITOS.find((x) => x.id === id);
+  const dias = [...h.dias].map((d, i) => {
+    const hoy = i === 13, c = hoy ? (h.hecho ? 'si hoy' : 'hoy') : d === '1' ? 'si' : '';
+    return `<span class="dia ${c}"><i></i>${INICIALES[i]}</span>`;
+  }).join('');
+  $('#hoja').innerHTML = `
+    <div class="hoja-asa"></div>
+    <div class="hoja-cabeza">
+      <h2 id="hoja-titulo">${h.nombre}</h2>
+      <button class="icono-btn" aria-label="Cerrar" data-cerrar style="background:var(--baldosa-2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    ${h.desc ? `<p class="hoja-desc">${h.desc}</p>` : ''}
+    <div class="cifras">
+      <div class="cifra actual"><b>${h.racha}</b><span>días de racha</span></div>
+      <div class="cifra"><b>${h.mejor}</b><span>tu mejor racha</span></div>
+    </div>
+    <h3>Últimos 14 días</h3>
+    <div class="dias">${dias}</div>
+    <p class="leyenda"><span><i style="background:var(--hecho)"></i>Hecho</span><span><i style="background:var(--baldosa-2);box-shadow:inset 0 0 0 1.5px var(--linea)"></i>Sin hacer</span><span><i style="box-shadow:inset 0 0 0 2px var(--tinta)"></i>Hoy</span></p>
+    <div class="acciones">
+      <button class="accion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar</button>
+      <button class="accion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/></svg>Archivar</button>
+      <button class="accion peligro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Borrar</button>
+    </div>`;
+  document.body.classList.add('abierta');
+}
+
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-marcar]'), f = e.target.closest('[data-ficha]'), t = e.target.closest('[data-tarea]');
+  if (f) abrirFicha(f.dataset.ficha);
+  else if (m) { const h = HABITOS.find((x) => x.id === m.dataset.marcar); h.hecho = !h.hecho; h.racha = Math.max(0, h.racha + (h.hecho ? 1 : -1)); pintar(); }
+  else if (t) { const x = TAREAS[t.dataset.tarea]; x.hecha = !x.hecha; pintar(); }
+  else if (e.target.closest('[data-cerrar]') || e.target.id === 'velo') document.body.classList.remove('abierta');
+});
+
+const q = new URLSearchParams(location.search);
+document.documentElement.dataset.tema = q.get('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+pintar();
+if (q.get('estado') === 'ficha') { $('#hoja').style.transition = 'none'; $('#velo').style.transition = 'none'; abrirFicha('pantallas'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HÁBITOS · Ronda 1: tres direcciones visuales</title>
+<style>
+  :root { --fondo: #f1f2f4; --texto: #1b1d22; --texto-2: #5b606b; --linea: #d8dbe0; --sup: #ffffff; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #16171a; --texto: #eceef1; --texto-2: #a3a8b2; --linea: #30333a; --sup: #1f2125; } }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--fondo); color: var(--texto); padding: 32px 24px 64px; }
+  .envoltura { max-width: 1320px; margin: 0 auto; }
+  h1 { font-size: 1.75rem; line-height: 1.2; }
+  .intro { color: var(--texto-2); max-width: 70ch; margin-top: 8px; }
+  .controles { display: flex; flex-wrap: wrap; gap: 16px 24px; margin: 24px 0 8px; align-items: center; }
+  .grupo { display: inline-flex; background: var(--sup); border: 1px solid var(--linea); border-radius: 10px; padding: 3px; }
+  .grupo button { font: inherit; border: 0; background: none; color: var(--texto-2); padding: 8px 14px; min-height: 40px; border-radius: 7px; cursor: pointer; }
+  .grupo button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+  .columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 16px; }
+  @media (max-width: 900px) { .columnas { grid-template-columns: 1fr; } }
+  .dir { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+  .dir h2 { font-size: 1.25rem; }
+  .dir h2 a { color: inherit; }
+  .dir .fuentes { font-size: .8125rem; color: var(--texto-2); margin-top: 2px; }
+  .dir p { margin-top: 8px; color: var(--texto-2); max-width: 60ch; }
+  .muestras { display: flex; gap: 6px; margin-top: 10px; }
+  .muestras i { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .pantallas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; align-items: start; }
+  .pantallas.una { grid-template-columns: 1fr; max-width: 300px; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 18px; border: 1px solid var(--linea); }
+  figcaption { font-size: .8125rem; color: var(--texto-2); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <h1>HÁBITOS: ronda 1, tres direcciones visuales</h1>
+  <p class="intro">Pantalla Hoy con datos de ejemplo (jueves 10 de diciembre) y la ficha de un hábito abierta. Capturas hechas con Playwright con la muesca y la barra de inicio del iPhone simuladas. Cada nombre abre su maqueta interactiva: se puede marcar, tocar un nombre para abrir la ficha y cambiar de tema con <code>?tema=oscuro</code>.</p>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Tema">
+      <button aria-pressed="true" data-tema="claro">Claro</button>
+      <button aria-pressed="false" data-tema="oscuro">Oscuro</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Tamaño">
+      <button aria-pressed="true" data-tam="390">iPhone 390 × 844</button>
+      <button aria-pressed="false" data-tam="360">360 × 780</button>
+      <button aria-pressed="false" data-tam="completa">Página entera</button>
+    </div>
+  </div>
+
+  <div class="columnas" id="columnas"></div>
+</div>
+
+<script>
+const DIRS = [
+  { id: 'cuaderno', nombre: 'Cuaderno', fuentes: 'Kalam (cifras y títulos a mano) + Figtree',
+    texto: 'La libreta de toda la vida: papel rayado con margen rojo, casillas que se marcan con un tic de bolígrafo azul y el progreso contado en palotes. El repaso es un pósit pegado en la página. Cercana y personal, de densidad media.',
+    colores: ['#f8fafd', '#2140b8', '#e5888c', '#ffe57f', '#121826'] },
+  { id: 'tablero', nombre: 'Tablero', fuentes: 'Archivo variable (ancho 62–125, peso 400–900)',
+    texto: 'Un marcador deportivo: cada hábito es una baldosa grande que se rellena de amarillo al marcarla, y las cifras van anchas y pesadas («3/6», rachas). Toda la baldosa sirve para marcar, así que es la más rápida a una mano. Enérgica y de poca densidad.',
+    colores: ['#e6e8ec', '#ffffff', '#ffc83d', '#15171c', '#c22d27'] },
+  { id: 'orbita', nombre: 'Órbita', fuentes: 'Lexend',
+    texto: 'El día como un anillo con un arco por hábito que se va cerrando. La lista va agrupada y es compacta, con la casilla a la derecha bajo el pulgar. Verde azulado profundo con lila para las rachas, y una barra flotante. Serena y densa, la que más cabe en una pantalla.',
+    colores: ['#edf1f0', '#0d6b5d', '#5a49c4', '#ebe8fb', '#0b1312'] },
+];
+let tema = 'claro', tam = '390';
+function pintar() {
+  document.getElementById('columnas').innerHTML = DIRS.map((d) => `
+    <article class="dir">
+      <h2><a href="direccion-${d.id}.html?tema=${tema}">${d.nombre}</a></h2>
+      <p class="fuentes">${d.fuentes}</p>
+      <p>${d.texto}</p>
+      <div class="muestras" aria-hidden="true">${d.colores.map((c) => `<i style="background:${c}"></i>`).join('')}</div>
+      ${tam === 'completa'
+        ? `<div class="pantallas una"><figure><img src="capturas/${d.id}-completa-${tema}-390.png" alt="${d.nombre}, Hoy completa en tema ${tema}"><figcaption>Hoy, página entera (390 px)</figcaption></figure></div>`
+        : `<div class="pantallas">
+            <figure><img src="capturas/${d.id}-hoy-${tema}-${tam}.png" alt="${d.nombre}, Hoy en tema ${tema}"><figcaption>Hoy</figcaption></figure>
+            <figure><img src="capturas/${d.id}-ficha-${tema}-${tam}.png" alt="${d.nombre}, ficha del hábito en tema ${tema}"><figcaption>Ficha del hábito</figcaption></figure>
+          </div>`}
+    </article>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tema) tema = b.dataset.tema;
+  if (b.dataset.tam) tam = b.dataset.tam;
+  b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  pintar();
+});
+pintar();
+</script>
+</body>
+</html>
