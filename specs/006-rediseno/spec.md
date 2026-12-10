@@ -142,8 +142,9 @@ con las capturas `01`…`03`.
    vencidas: 1 de 3», el título de la primera, cuándo vencía y «¿La terminaste?».
 2. **Dada** una única tarea vencida, **entonces** la hoja dice «Tienes una tarea vencida», sin
    progreso.
-3. **Cuando** respondo «Sí», **entonces** la tarea queda completada (con la fecha y hora de la
-   respuesta) y pasa a la siguiente.
+3. **Cuando** respondo «Sí», **entonces** la tarea queda completada y pasa a la siguiente. Con
+   conexión, su momento de completada es el de la respuesta; sin conexión, el del envío al volver
+   la conexión, como cualquier tarea completada en la 005.
 4. **Cuando** respondo «No la terminé», **entonces** la tarea sale de pendientes y aparece en «No
    finalizadas», y pasa a la siguiente.
 5. **Cuando** respondo «Todavía no», **entonces** aparecen «Hoy», «Mañana» y «Otro día»; con Hoy o
