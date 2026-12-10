@@ -74,6 +74,14 @@ function inicial() {
       { id: 'informe', titulo: 'Enviar el informe trimestral', nota: '', fecha: '2026-12-08', hora: null, estado: 'hecha' },
     ],
     notas: {
+      '2026-11-02': 'Primera semana con el reto de los pasos. Hoy, 9.000.',
+      '2026-11-04': 'He dormido fatal. Café de más.',
+      '2026-11-10': 'Llamada con la abuela. Está mejor de la cadera.',
+      '2026-11-17': 'Semana tranquila. He empezado la novela que me dejó Ana.',
+      '2026-11-19': 'Sin pantallas desde las once: tres días seguidos.',
+      '2026-11-24': 'Médico a las nueve. Todo bien, a repetir en un año.',
+      '2026-11-26': 'Cumpleaños de papá. Comida en casa de mis padres.',
+      '2026-11-27': 'Viernes de recados: ITV pedida, DNI pedido.',
       '2026-12-01': 'Empiezo diciembre con ganas. He apuntado los regalos que faltan.',
       '2026-12-03': 'Día pesado en el trabajo. No he meditado y se ha notado.',
       '2026-12-04': 'Cena con los del equipo. Vuelta andando.',
@@ -82,7 +90,7 @@ function inicial() {
       '2026-12-10': 'Reunión larga por la mañana. A la vuelta he venido andando en vez de coger el metro y me ha venido bien para despejarme.',
     },
     hoja: null, avisos: [], plegado: {}, editando: null, creando: false,
-    calDia: HOY, teclado: false, repaso: null, avisosActivos: false, enfoque: null,
+    calDia: HOY, repaso: null, avisosActivos: false, enfoque: null,
   };
 }
 let S = inicial();
@@ -348,39 +356,187 @@ function pantallaCalendario() {
     html += `<section class="dia-lista"><h2>${may(larga(f))}</h2>
       ${ts.length ? `<ul class="grupo">${ts.map((t) => filaTarea(t, { conFecha: false })).join('')}</ul>` : '<div class="grupo"><p class="vacio-linea">Sin tareas este día.</p></div>'}
       <div class="nueva-tarea" style="margin-top:8px"><input placeholder="Añadir tarea para este día…" aria-label="Nueva tarea para este día" readonly><button class="btn suave compacto">${svg('mas', 2.6)}Añadir</button></div>
-      <a class="nota-dia" href="#diario"><b>Diario</b>${S.notas[f] ? S.notas[f] : '<span style="color:var(--color-texto-2)">Escribir una nota para este día…</span>'}</a>
+      <a class="nota-dia" href="#diario/dia-${f}"><b>Diario</b>${S.notas[f] ? S.notas[f] : '<span style="color:var(--color-texto-2)">Escribir una nota para este día…</span>'}</a>
     </section>`;
   }
   return { html, tab: 'calendario' };
 }
 
-/* ======================= Diario ======================= */
-function pantallaDiario() {
-  const semana = Array.from({ length: 7 }, (_, i) => suma('2026-12-07', i));
-  let html = S.teclado ? '' : cabecera({ titulo: 'Diario' });
-  html += `<div class="semana-cabeza" ${S.teclado ? 'style="margin-top:4px"' : ''}><button class="icono-btn relleno" aria-label="Semana anterior">${svg('atras', 2.4)}</button><p>Esta semana<small>Del 7 al 13 de diciembre</small></p><button class="icono-btn relleno" aria-label="Semana siguiente" aria-disabled="true">${svg('adelante', 2.4)}</button></div>`;
-  html += `<ul class="notas">${semana.map((f) => {
-    const x = fd(f), nombre = `${may(DSEM[x.getUTCDay()])} ${x.getUTCDate()}`;
-    if (f > HOY) return `<li class="nota futuro"><div class="nota-cabeza"><b>${nombre}</b><span>Aún no ha llegado</span></div></li>`;
-    const hoy = f === HOY, txt = S.notas[f];
-    if (S.teclado && f === (S.escribiendo || HOY)) {
-      const texto = hoy ? `${txt}\nEsta noche, nada de pantallas: quiero terminar el libro antes del finde` : (txt || '');
-      return `<li class="nota escribiendo"><div class="nota-cabeza"><b>${nombre}${hoy ? ', hoy' : ''}</b></div><div class="nota-texto" role="textbox" aria-multiline="true" aria-label="Nota del ${nombre}">${texto}<span class="cursor"></span></div></li>`;
-    }
-    return `<li class="nota ${hoy ? 'hoy' : ''}"><div class="nota-cabeza"><b>${nombre}${hoy ? ', hoy' : ''}</b>${hoy && txt ? '<span class="guardado ok"><i></i>Guardado</span>' : ''}</div>
-      <button class="nota-texto ${txt ? '' : 'vacia'}" data-acc="escribir" data-f="${f}">${txt || 'Escribe aquí…'}</button></li>`;
-  }).join('')}</ul>`;
-  if (!S.teclado) html += `<div class="plegable anteriores"><button data-acc="plegar" data-id="semanas" aria-expanded="false"><span>Semanas anteriores<small>6 con notas</small></span>${svg('abajo')}</button></div>`;
-  if (S.teclado) {
-    html += `<div class="barra-teclado"><span class="guardado guardando" role="status"><i></i>Guardando…</span><button class="btn negro compacto" data-acc="listo">Listo</button></div>
-      <div class="teclado" aria-hidden="true"><div class="sugeridas"><span>«finde»</span><span>fin</span><span>finde.</span></div>
-      <div class="fila-t">${'qwertyuiop'.split('').map((k) => `<i>${k}</i>`).join('')}</div>
-      <div class="fila-t">${'asdfghjklñ'.split('').map((k) => `<i>${k}</i>`).join('')}</div>
-      <div class="fila-t"><i class="mod">⇧</i>${'zxcvbnm'.split('').map((k) => `<i>${k}</i>`).join('')}<i class="mod">⌫</i></div>
-      <div class="fila-t"><i class="mod">123</i><i class="mod">☺</i><i class="esp">espacio</i><i class="mod" style="flex:2.4;max-width:none">intro</i></div></div>`;
-  }
-  return { html, tab: 'diario', sinBarra: S.teclado, conTeclado: S.teclado };
+/* ======================= Diario =======================
+   Igual que el Diario de la app: semana de lunes a domingo, solo días con nota (hoy siempre),
+   nunca días futuros. Al entrar, hoy abierto para escribir. Rutas:
+   #diario                     hoy abierto            #diario/dia-AAAA-MM-DD   un día abierto
+   #diario/semana              semana actual          #diario/semana-AAAA-MM-DD semana de ese lunes
+   #diario/anteriores          notas anteriores       #diario/teclado, #diario/larga  escribiendo */
+const LUNES = '2026-12-07';
+const lunesDe = (f) => { const d = fd(f).getUTCDay(); return suma(f, d === 0 ? -6 : 1 - d); };
+const fechaDia = (f) => may(larga(f));
+const rangoSemana = (l) => {
+  const a = fd(l), b = fd(suma(l, 6));
+  return a.getUTCMonth() === b.getUTCMonth()
+    ? `Del ${a.getUTCDate()} al ${b.getUTCDate()} de ${MES[b.getUTCMonth()]}`
+    : `Del ${a.getUTCDate()} de ${MES[a.getUTCMonth()]} al ${b.getUTCDate()} de ${MES[b.getUTCMonth()]}`;
+};
+const escritas = {}; // lo escrito en el prototipo sobrevive al cambiar de vista
+const NOTA_LARGA = `Reunión larga por la mañana. A la vuelta he venido andando en vez de coger el metro y me ha venido bien para despejarme.
+
+En la reunión se ha decidido por fin lo del cambio de equipo. Me quedo donde estoy hasta marzo y después paso con Lucía al proyecto nuevo. No sé si me alegro o no: me gusta lo que hago ahora, pero llevo dos años con lo mismo y se nota que me cuesta arrancar por las mañanas.
+
+Comida rápida en la oficina. He vuelto a comer delante del ordenador, que es justo lo que me propuse dejar de hacer en noviembre. Mañana bajo a la plaza aunque sea veinte minutos.
+
+Por la tarde, el informe. Lo he dejado casi terminado y lo envío mañana a primera hora. Ana me ha escrito para lo del sábado: cena en su casa con los de siempre. Le he dicho que sí y que llevo el postre.
+
+Al llegar a casa he meditado diez minutos, con la app. Me ha costado concentrarme al principio, pero luego bien. He notado que cuando medito antes de cenar duermo mejor; voy a intentar que sea a esa hora.
+
+Pendiente para el finde: comprar el regalo de Marta en la tienda de cerámica de la plaza, ordenar el armario y llamar a la abuela.
+
+Esta noche, nada de pantallas: quiero terminar el libro antes del finde`;
+
+function semanaDe(lunes) {
+  const fin = lunes === LUNES ? HOY : suma(lunes, 6);
+  const dias = [];
+  for (let f = lunes; f <= fin; f = suma(f, 1)) if (f === HOY || (S.notas[f] || '').trim()) dias.push(f);
+  return dias;
 }
+function pantallaDiario(est) {
+  if (est === 'anteriores') return diarioAnteriores();
+  if (est.startsWith('semana')) return diarioSemana(est === 'semana' ? LUNES : est.slice(7));
+  const f = est.startsWith('dia-') ? est.slice(4) : HOY;
+  return diarioDia(f);
+}
+function diarioSemana(lunes) {
+  const actual = lunes === LUNES, dias = semanaDe(lunes), ant = suma(lunes, -7), sig = suma(lunes, 7);
+  let html = cabecera({ titulo: 'Diario' });
+  html += `<div class="diario-acciones"><a class="btn texto" href="#diario/anteriores">Ver notas anteriores</a></div>`;
+  html += `<div class="semana-cabeza"><a class="icono-btn relleno" href="#diario/semana-${ant}" aria-label="Semana anterior">${svg('atras', 2.4)}</a>
+    <p>${actual ? 'Esta semana' : `Semana del ${fd(lunes).getUTCDate()} de ${MES[fd(lunes).getUTCMonth()]}`}<small>${rangoSemana(lunes)}</small></p>
+    ${actual ? `<span class="icono-btn relleno" role="link" aria-label="Semana siguiente" aria-disabled="true">${svg('adelante', 2.4)}</span>`
+      : `<a class="icono-btn relleno" href="#diario/${sig === LUNES ? 'semana' : `semana-${sig}`}" aria-label="Semana siguiente">${svg('adelante', 2.4)}</a>`}</div>`;
+  html += dias.length
+    ? `<ul class="semana-texto">${dias.map((f) => {
+      const hoy = f === HOY, txt = S.notas[f] || '';
+      return `<li><a class="dia-leer ${hoy ? 'hoy' : ''}" href="#diario/dia-${f}" aria-label="Abrir el ${larga(f)}">
+        <span class="fecha-dia">${hoy ? `Hoy, ${larga(f)}` : fechaDia(f)}</span>
+        <span class="texto-dia ${txt ? '' : 'vacia'}">${txt ? esc(txt) : 'Escribe aquí…'}</span></a></li>`;
+    }).join('')}</ul>`
+    : '<p class="sin-notas">Esta semana no tiene notas.</p>';
+  return { html, tab: 'diario', papel: true };
+}
+function diarioAnteriores() {
+  const semanas = {};
+  for (const [f, t] of Object.entries(S.notas)) if (f < LUNES && t.trim()) (semanas[lunesDe(f)] ||= []).push(f);
+  const lista = Object.keys(semanas).sort().reverse();
+  let html = `<header class="cabecera"><a class="volver" href="#diario/semana">${svg('atras', 2.4)}Esta semana</a></header><h1 class="titulo-pantalla">Notas anteriores</h1>`;
+  html += `<ul class="semanas-lista">${lista.map((l) => {
+    const dias = semanas[l].sort(), n = dias.length;
+    return `<li><a href="#diario/semana-${l}"><strong>${rangoSemana(l)}</strong><span>${n} ${n === 1 ? 'día' : 'días'} con nota. ${esc(S.notas[dias[0]].replace(/\s+/g, ' '))}</span></a></li>`;
+  }).join('')}</ul>`;
+  return { html, tab: 'diario', papel: true };
+}
+function diarioDia(f) {
+  const volver = `#diario/${lunesDe(f) === LUNES ? 'semana' : `semana-${lunesDe(f)}`}`;
+  let html = `<header class="dia-cabeza"><a class="icono-btn" href="${volver}" aria-label="Ver la semana">${svg('atras', 2.4)}</a>
+    <div><h1>${fechaDia(f)}</h1><span class="estado-guardado" role="status" aria-live="polite"></span></div></header>`;
+  if (f > HOY) {
+    html += `<div class="no-llega"><strong>Aún no ha llegado</strong><p>Podrás escribir la nota de este día cuando llegue.</p><a class="btn suave" href="#diario">Escribir la de hoy</a></div>`;
+  } else {
+    // Campo que crece con el texto y, debajo, el hueco hasta el final de la pantalla: tocarlo escribe al final.
+    html += `<div class="dia-escribir"><textarea class="dia-campo" data-f="${f}" rows="1" maxlength="10000" aria-label="Nota del ${larga(f)}" placeholder="Escribe aquí…">${esc(S.notas[f] || '')}</textarea><div class="dia-hueco" aria-hidden="true"></div></div>`;
+    html += `<div class="teclado-sim" aria-hidden="true">
+      <div class="accesorios"><span class="flecha">${svg('abajo', 2.2).replace('<svg', '<svg style="rotate:180deg"')}</span><span class="flecha">${svg('abajo', 2.2)}</span><button class="ok" tabindex="-1" data-tecla="ok">${svg('check', 3)}</button></div>
+      <div class="teclado"><div class="sugeridas"><span>«finde»</span><span>fin</span><span>finde.</span></div>
+      <div class="fila-t">${'qwertyuiop'.split('').map((k) => `<i data-tecla="${k}">${k}</i>`).join('')}</div>
+      <div class="fila-t">${'asdfghjklñ'.split('').map((k) => `<i data-tecla="${k}">${k}</i>`).join('')}</div>
+      <div class="fila-t"><i class="mod">⇧</i>${'zxcvbnm'.split('').map((k) => `<i data-tecla="${k}">${k}</i>`).join('')}<i class="mod" data-tecla="borrar">⌫</i></div>
+      <div class="fila-t"><i class="mod">123</i><i class="mod">☺</i><i class="esp" data-tecla=" ">espacio</i><i class="mod" style="flex:2.4;max-width:none" data-tecla="intro">intro</i></div></div></div>`;
+  }
+  return { html, tab: 'diario', papel: true, dia: f };
+}
+
+/* --- Teclado y cursor ---
+   Simula Safari de iOS como app de pantalla de inicio: el teclado no encoge la página (innerHeight
+   no cambia); lo que encoge es visualViewport. Aquí altoVisible() hace de visualViewport.height. */
+const altoTeclado = () => { const cs = getComputedStyle(document.documentElement); return parseFloat(cs.getPropertyValue('--teclado')) + parseFloat(cs.getPropertyValue('--accesorios')); };
+const tecladoAbierto = () => document.body.classList.contains('teclado-abierto');
+const altoVisible = () => innerHeight - (tecladoAbierto() ? altoTeclado() : 0);
+
+/** Posición del cursor de un textarea en la ventana (copia invisible con el mismo texto hasta el cursor). */
+function rectCursor(ta) {
+  const cs = getComputedStyle(ta), m = document.createElement('div');
+  for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'fontStyle', 'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'textTransform', 'tabSize', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing']) m.style[p] = cs[p];
+  Object.assign(m.style, { position: 'absolute', top: '0', left: '-9999px', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', width: `${ta.offsetWidth}px` });
+  m.textContent = ta.value.slice(0, ta.selectionEnd);
+  const marca = document.createElement('span'); marca.textContent = '​'; m.appendChild(marca);
+  document.body.appendChild(m);
+  const lh = parseFloat(cs.lineHeight), top = ta.getBoundingClientRect().top + marca.offsetTop - ta.scrollTop;
+  m.remove();
+  return { top, bottom: top + lh, lh };
+}
+/** Mantiene la línea del cursor entre la cabecera y 2 líneas por encima del teclado. */
+function mantenerCursor() {
+  const ta = document.querySelector('.dia-campo');
+  if (!ta || document.activeElement !== ta) return;
+  const c = rectCursor(ta);
+  const limiteAbajo = altoVisible() - 2 * c.lh;
+  const limiteArriba = document.querySelector('.dia-cabeza').getBoundingClientRect().bottom + 14;
+  if (c.bottom > limiteAbajo) window.scrollBy(0, c.bottom - limiteAbajo);
+  else if (c.top < limiteArriba) window.scrollBy(0, c.top - limiteArriba);
+}
+/** El campo crece con el texto, sin desplazamiento interno, y sin que el documento salte. */
+function ajustarAlto(ta) {
+  const y = window.scrollY;
+  ta.style.height = 'auto';
+  ta.style.height = `${ta.scrollHeight}px`;
+  window.scrollTo(0, y);
+}
+let tGuardado;
+function guardando(ta) {
+  const st = document.querySelector('.estado-guardado');
+  st.textContent = 'Guardando…';
+  clearTimeout(tGuardado);
+  tGuardado = setTimeout(() => { st.textContent = 'Guardado'; }, 900);
+  S.notas[ta.dataset.f] = escritas[ta.dataset.f] = ta.value;
+}
+function abrirTeclado(abrir) {
+  document.body.classList.toggle('teclado-abierto', abrir);
+  document.getElementById('sim-inicio').classList.toggle('claro', !abrir);
+}
+function montarDiario(r, est) {
+  const ta = document.querySelector('.dia-campo');
+  if (!ta) return;
+  ajustarAlto(ta);
+  // En iOS el teclado tarda ~250 ms en subir: se recoloca al empezar y otra vez al terminar (visualViewport «resize»).
+  ta.addEventListener('focus', () => { abrirTeclado(true); ajustarAlto(ta); mantenerCursor(); });
+  document.querySelector('.teclado-sim').addEventListener('transitionend', () => { if (tecladoAbierto()) mantenerCursor(); });
+  ta.addEventListener('blur', () => { abrirTeclado(false); ajustarAlto(ta); });
+  ta.addEventListener('input', () => { ajustarAlto(ta); mantenerCursor(); guardando(ta); });
+  const hueco = document.querySelector('.dia-hueco');
+  hueco.addEventListener('pointerdown', (e) => e.preventDefault());
+  hueco.addEventListener('click', () => {
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    mantenerCursor();
+  });
+  const sim = document.querySelector('.teclado-sim');
+  sim.addEventListener('pointerdown', (e) => e.preventDefault()); // tocar el teclado no quita el foco
+  sim.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-tecla]')?.dataset.tecla;
+    if (!k) return;
+    if (k === 'ok') { ta.blur(); return; }
+    const a = ta.selectionStart, b = ta.selectionEnd;
+    if (k === 'borrar') ta.setRangeText('', a === b ? Math.max(0, a - 1) : a, b, 'end');
+    else ta.setRangeText(k === 'intro' ? '\n' : k, a, b, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  if (est === 'teclado' || est === 'larga') {
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    mantenerCursor();
+    document.querySelector('.estado-guardado').textContent = est === 'teclado' ? 'Guardando…' : 'Guardado';
+  }
+}
+document.addEventListener('selectionchange', mantenerCursor);
+window.__rectCursor = rectCursor; window.__altoVisible = altoVisible;
 
 /* ======================= Ajustes ======================= */
 function pantallaAjustes() {
@@ -469,7 +625,8 @@ function preparar(pant, est) {
     case 'tareas/plegables': S.plegado.nofin = S.plegado.hechas = true; S.enfoque = '.plegable'; break;
     case 'calendario/dia': S.calDia = '2026-12-07'; S.enfoque = '.dia-lista'; break;
     case 'calendario/sin-conexion': S.conexion = 'sin'; S.pendientes = 3; break;
-    case 'diario/teclado': S.teclado = true; S.enfoque = '.nota.escribiendo'; break;
+    case 'diario/teclado': S.notas[HOY] += '\nEsta noche, nada de pantallas: quiero terminar el libro antes del finde'; break;
+    case 'diario/larga': S.notas[HOY] = NOTA_LARGA; break;
     case 'ajustes/avisos': S.avisosActivos = true; break;
     case 'ajustes/sin-conexion': S.conexion = 'sin'; S.pendientes = 3; S.avisosActivos = true; break;
     case 'ajustes/cerrar-sesion': S.conexion = 'sin'; S.pendientes = 3; S.hoja = { tipo: 'sesion' }; break;
@@ -483,7 +640,7 @@ function render() {
   else if (pant === 'repaso') r = pantallaRepaso(S.paso);
   else if (pant === 'tareas') r = pantallaTareas();
   else if (pant === 'calendario') r = pantallaCalendario();
-  else if (pant === 'diario') r = pantallaDiario();
+  else if (pant === 'diario') r = pantallaDiario(S.paso || '');
   else if (pant === 'ajustes') r = pantallaAjustes();
   else if (pant === 'entrar') r = pantallaEntrar(S.paso === 'error');
   else if (pant === 'error') r = pantallaError();
@@ -495,18 +652,21 @@ function render() {
     hoja = `<div class="velo" data-acc="cerrar-hoja"></div><section class="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo">${cuerpo}</section>`;
   }
   const esRepaso = pant === 'repaso' || pant === 'entrar';
-  const contenido = esRepaso ? r.html : `<main class="pantalla ${r.sinBarra ? 'sin-barra' : ''}" ${r.conTeclado ? 'style="padding-bottom:calc(var(--teclado) + 52px + 24px)"' : ''}>${r.html}</main>`;
+  const contenido = esRepaso ? r.html : `<main class="pantalla ${r.sinBarra ? 'sin-barra' : ''}">${r.html}</main>`;
   document.getElementById('raiz').innerHTML = (esRepaso ? '' : '<div class="franja-sup" aria-hidden="true"></div>') + contenido + (r.sinBarra ? '' : barra(r.tab)) + avisos() + hoja;
   document.body.style.background = r.negro ? 'var(--color-tinta)' : '';
+  document.body.classList.toggle('papel', !!r.papel);
+  document.body.classList.remove('teclado-abierto');
   document.getElementById('sim-estado').classList.toggle('claro-sobre', !!r.negro);
   document.getElementById('sim-inicio').classList.toggle('claro', !r.sinBarra || !!r.negro);
-  document.getElementById('sim-inicio').style.display = r.conTeclado ? 'none' : '';
-  if (S.enfoque) { const el = document.querySelector(S.enfoque); S.enfoque = null; if (el) el.scrollIntoView({ block: r.conTeclado ? 'end' : 'center' }); }
+  if (S.enfoque) { const el = document.querySelector(S.enfoque); S.enfoque = null; if (el) el.scrollIntoView({ block: 'center' }); }
   else window.scrollTo(0, 0);
+  if (pant === 'diario') montarDiario(r, S.paso || '');
 }
 function ruta() {
   const [pant = 'hoy', est = ''] = location.hash.replace(/^#/, '').split('/');
   preparar(pant || 'hoy', est);
+  if (pant === 'diario' && !['teclado', 'larga'].includes(est)) Object.assign(S.notas, escritas);
   S.paso = est;
   render();
 }
@@ -548,8 +708,6 @@ document.addEventListener('click', (e) => {
     }
     case 'responder': { S.respuestas = S.respuestas || {}; const i = S.repasoI ?? 3; S.respuestas[S.habitos[i].id] = el.dataset.r; if (i + 1 >= S.habitos.length) { location.hash = '#repaso/fin'; return; } S.repasoI = i + 1; break; }
     case 'cal-dia': S.calDia = el.dataset.f; enfoque('.dia-lista'); break;
-    case 'escribir': S.teclado = true; S.escribiendo = el.dataset.f; enfoque('.nota.escribiendo'); break;
-    case 'listo': S.teclado = false; break;
     case 'sesion': S.hoja = { tipo: 'sesion' }; if (!S.pendientes) S.pendientes = 3; break;
     case 'ir': location.hash = el.dataset.a; return;
     default: return;

@@ -286,38 +286,77 @@ button, a { background: none; border: 0; padding: 0; cursor: pointer; text-decor
 .bloqueo strong { font-size: var(--text-lg); font-weight: var(--font-weight-fuerte); }
 .bloqueo p { font-size: var(--text-sm); color: var(--color-texto-2); margin-top: 6px; max-width: 30ch; }
 
-/* ---------- Diario ---------- */
-.semana-cabeza { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 10px; gap: 4px; }
+/* ---------- Diario ----------
+   La única pantalla de la app sin bloques: es una página en blanco (superficie) con texto corrido.
+   Semana: fecha pequeña y, debajo, la nota tal cual. Día: fecha arriba y todo el resto para escribir. */
+body.papel, body.papel .franja-sup { background: var(--color-superficie); }
+.diario-acciones { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 0 -6px; }
+.semana-cabeza { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 6px; gap: 4px; }
 .semana-cabeza p { font-weight: var(--font-weight-fuerte); font-size: var(--text-base); text-align: center; flex: 1; }
 .semana-cabeza p small { display: block; font-weight: var(--font-weight-normal); font-size: var(--text-xs); color: var(--color-texto-2); }
-.notas { list-style: none; padding: 0; display: grid; gap: 8px; }
-.nota { background: var(--color-superficie); border-radius: var(--radius-fila); padding: 12px 16px 12px; }
-.nota-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.nota-cabeza b { font-weight: var(--font-weight-fuerte); }
-.nota-cabeza span { font-size: var(--text-xs); color: var(--color-texto-2); font-weight: var(--font-weight-medio); }
-.nota-texto { margin-top: 6px; font-size: var(--text-base); line-height: 1.5; min-height: 48px; display: block; width: 100%; text-align: left; white-space: pre-line; }
-.nota-texto.vacia { color: var(--color-texto-2); }
-.nota.hoy { box-shadow: inset 0 0 0 2px var(--color-texto); }
-.nota.futuro { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-linea); padding-block: 10px; }
-.nota.futuro .nota-cabeza b { color: var(--color-texto-2); font-weight: var(--font-weight-medio); }
-.nota.escribiendo { box-shadow: inset 0 0 0 2px var(--color-texto); scroll-margin-bottom: calc(var(--teclado) + 64px); scroll-margin-top: calc(var(--zona-sup) + 8px); }
-.cursor { display: inline-block; width: 2px; height: 1.25em; background: var(--color-foco); vertical-align: -.25em; margin-left: 1px; animation: parpadeo 1s steps(1) 2s infinite; }
-@keyframes parpadeo { 50% { opacity: 0; } }
-.guardado { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--color-texto-2); font-weight: var(--font-weight-medio); }
-.guardado i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-texto-2); }
-.guardado.ok i { background: #2f9e5b; }
-.guardado.guardando i { background: var(--color-hecho-borde); }
-.anteriores { margin-top: 16px; }
 
-/* Teclado de iOS simulado */
-.barra-teclado { position: fixed; left: 0; right: 0; bottom: var(--teclado); z-index: var(--z-teclado); height: 52px; background: var(--color-superficie); border-top: 1px solid var(--color-linea); display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 16px; }
-.barra-teclado .btn { min-height: 44px; }
-.teclado { position: fixed; left: 0; right: 0; bottom: 0; height: var(--teclado); z-index: var(--z-teclado); background: #d1d3d9; padding: 8px 3px 0; display: grid; grid-template-rows: 36px repeat(4, 42px); gap: 11px 0; align-content: start; }
+/* Texto corrido de la semana */
+.semana-texto { list-style: none; padding: 0; }
+.dia-leer { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 14px 8px 16px; text-align: left; border-radius: 12px; }
+.dia-leer:active { background: var(--color-superficie-2); }
+.dia-leer .fecha-dia { display: block; font-size: var(--text-sm); line-height: 1.2; font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); color: var(--color-texto-2); }
+.dia-leer.hoy .fecha-dia { color: var(--color-texto); }
+.dia-leer .texto-dia { display: block; margin-top: 6px; font-size: 1.125rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
+.dia-leer .texto-dia.vacia { color: var(--color-texto-2); }
+.sin-notas { padding: 40px 8px; text-align: center; color: var(--color-texto-2); }
+
+/* Notas anteriores: lista de semanas, separadas por una línea */
+.semanas-lista { list-style: none; padding: 0; margin-top: 8px; }
+.semanas-lista li + li { border-top: 1px solid var(--color-linea); }
+.semanas-lista a { display: block; padding: 14px 0; }
+.semanas-lista strong { display: block; font-weight: var(--font-weight-fuerte); }
+.semanas-lista span { display: block; font-size: var(--text-sm); color: var(--color-texto-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Un día abierto: fecha fija arriba con el estado del guardado; debajo, el campo sin caja */
+.dia-cabeza { position: sticky; top: var(--zona-sup); z-index: 5; display: flex; align-items: center; gap: 2px; min-height: 64px; margin: 0 calc(-1 * var(--espacio-borde)); padding: 0 var(--espacio-borde) 6px 4px; background: var(--color-superficie); }
+/* Fundido bajo la cabecera: el texto que sube no se corta en seco */
+.dia-cabeza::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: linear-gradient(var(--color-superficie), transparent); pointer-events: none; }
+.dia-cabeza > div { position: relative; flex: 1; min-width: 0; }
+.dia-cabeza h1 { font-size: 1.25rem; line-height: 1.15; font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); letter-spacing: -.01em; }
+/* El estado cuelga bajo la fecha sin moverla: la flecha y la fecha quedan siempre alineadas */
+.dia-cabeza .estado-guardado { position: absolute; left: 0; top: 100%; font-size: var(--text-xs); line-height: 17px; color: var(--color-texto-2); font-weight: var(--font-weight-medio); white-space: nowrap; }
+.dia-campo {
+  display: block; width: 100%; border: 0; padding: 4px 0 0; background: transparent; resize: none; overflow: hidden;
+  font: 400 1.125rem/1.6 var(--font-sans); font-stretch: var(--font-stretch-texto); color: var(--color-texto); caret-color: var(--color-foco);
+  min-height: calc(3 * 1.6em + 4px);
+}
+.dia-escribir { display: flex; flex-direction: column; min-height: calc(100dvh - var(--zona-sup) - 64px - var(--alto-barra) - var(--zona-inf) - 24px); }
+.dia-hueco { flex: 1; cursor: text; }
+.dia-campo:focus, .dia-campo:focus-visible { outline: none; }
+.dia-campo::placeholder { color: var(--color-texto-2); }
+.no-llega { padding: 28px 0; }
+.no-llega strong { display: block; font-size: var(--text-lg); font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); }
+.no-llega p { color: var(--color-texto-2); margin-top: 6px; max-width: 32ch; }
+.no-llega .btn { margin-top: 18px; }
+
+/* Con el teclado abierto: la barra inferior sigue en su sitio, detrás del teclado, y no se ve.
+   El fondo del documento crece lo que mide el teclado para que la última línea pueda subir por encima. */
+body.teclado-abierto .barra { visibility: hidden; }
+body.teclado-abierto .pantalla { padding-bottom: calc(var(--teclado) + var(--accesorios) + 4rem); }
+body.teclado-abierto .dia-escribir { min-height: 0; }
+
+/* Teclado de iOS simulado (300 px) con la barra de accesorios del sistema (44 px, «⌃ ⌄ … ✓») */
+:root { --accesorios: 44px; }
+.teclado-sim { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-teclado); translate: 0 100%; transition: translate .25s var(--ease-salida); }
+body.teclado-abierto .teclado-sim { translate: 0 0; }
+.accesorios { height: var(--accesorios); display: flex; align-items: center; gap: 2px; padding: 0 8px; background: #d1d3d9; border-top: .5px solid #b4b7be; font: 16px -apple-system, system-ui, sans-serif; color: #1c1c1e; }
+[data-tema="oscuro"] .accesorios { background: #2c2c2e; border-top-color: #3d3d40; color: #fff; }
+.accesorios .flecha { width: 40px; height: 36px; display: grid; place-items: center; opacity: .55; }
+.accesorios .flecha svg { width: 22px; height: 22px; }
+.accesorios .ok { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; background: #0a84ff; color: #fff; display: grid; place-items: center; }
+.accesorios .ok svg { width: 20px; height: 20px; }
+.teclado { height: var(--teclado); background: #d1d3d9; padding: 8px 3px 0; display: grid; grid-template-rows: 36px repeat(4, 42px); gap: 11px 0; align-content: start; user-select: none; }
 [data-tema="oscuro"] .teclado { background: #2c2c2e; }
 .teclado .sugeridas { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; text-align: center; font: 16px -apple-system, system-ui, sans-serif; color: #1c1c1e; }
 [data-tema="oscuro"] .teclado .sugeridas { color: #fff; }
 .teclado .fila-t { display: flex; justify-content: center; gap: 6px; padding: 0 3px; }
-.teclado .fila-t i { flex: 1; max-width: 32px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #898a8d; display: grid; place-items: center; font: 22px -apple-system, system-ui, sans-serif; font-style: normal; color: #000; }
+.teclado .fila-t i { flex: 1; max-width: 32px; border-radius: 5px; background: #fff; box-shadow: 0 1px 0 #898a8d; display: grid; place-items: center; font: 22px -apple-system, system-ui, sans-serif; font-style: normal; color: #000; cursor: pointer; }
+.teclado .fila-t i:active { background: #abb0ba; }
 [data-tema="oscuro"] .teclado .fila-t i { background: #6c6c6e; color: #fff; box-shadow: 0 1px 0 #000; }
 .teclado .fila-t i.esp { max-width: none; flex: 5; font-size: 15px; }
 .teclado .fila-t i.mod { max-width: 44px; flex: 1.4; background: #abb0ba; font-size: 15px; }

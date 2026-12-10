@@ -100,9 +100,14 @@ const PASOS = [
     ['51-calendario-dia', 'calendario/dia', 'Un día', 'Lunes 7: tarea y nota'],
     ['52-calendario-sin-conexion', 'calendario/sin-conexion', 'Sin conexión', 'Necesita conexión'],
   ]],
-  ['Diario', 'Una nota por día de la semana actual. Al escribir, la nota sube por encima del teclado y la barra de herramientas muestra si está guardado.', [
-    ['60-diario', 'diario', 'Semana actual'],
-    ['61-diario-teclado', 'diario/teclado', 'Escribiendo', 'Teclado de iOS simulado (300 px)'],
+  ['Diario', 'Funciona como el Diario actual de la app, sin tarjetas: al entrar se abre hoy, listo para escribir, con la fecha arriba y el resto de la pantalla para el texto. La semana se lee como texto corrido, con solo la fecha encima de cada nota; los días sin nota no aparecen (hoy siempre). Con el teclado abierto, la barra inferior queda detrás y no se ve, y la línea del cursor se mantiene dos líneas por encima del teclado. En el prototipo el teclado se puede usar de verdad. Guía para la app real: <a href="diario-implementacion.md">diario-implementacion.md</a>.', [
+    ['60-diario-hoy', 'diario', 'Al entrar: hoy', 'Sin teclado; tocar el hueco escribe al final'],
+    ['62-diario-teclado', 'diario/teclado', 'Escribiendo', 'Teclado de iOS simulado (300 px + barra ✓)'],
+    ['63-diario-nota-larga', 'diario/larga', 'Nota larga', 'Cursor al final, por encima del teclado'],
+    ['61-diario-semana', 'diario/semana', 'Esta semana', 'El miércoles 9, sin nota, no aparece'],
+    ['65-diario-semana-pasada', 'diario/semana-2026-11-30', 'Semana anterior', 'Empieza en martes: el lunes está vacío'],
+    ['66-diario-anteriores', 'diario/anteriores', 'Notas anteriores'],
+    ['64-diario-futuro', 'diario/dia-2026-12-12', 'Día futuro', 'Desde el calendario: aún no ha llegado'],
   ]],
   ['Ajustes', 'Se abre desde la rueda de la cabecera. Sin conexión solo queda activo cerrar sesión.', [
     ['70-ajustes', 'ajustes', 'Ajustes'],

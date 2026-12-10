@@ -17,7 +17,8 @@ async (page) => {
     ['30-repaso', 'repaso'], ['31-repaso-pregunta', 'repaso/pregunta'], ['32-repaso-fin', 'repaso/fin'],
     ['40-tareas', 'tareas'], ['41-tareas-crear', 'tareas/crear'], ['42-tareas-editar', 'tareas/editar'], ['43-tareas-plegables', 'tareas/plegables'], ['44-tareas-vacia', 'tareas/vacia'],
     ['50-calendario', 'calendario'], ['51-calendario-dia', 'calendario/dia'], ['52-calendario-sin-conexion', 'calendario/sin-conexion'],
-    ['60-diario', 'diario'], ['61-diario-teclado', 'diario/teclado'],
+    ['60-diario-hoy', 'diario'], ['61-diario-semana', 'diario/semana'], ['62-diario-teclado', 'diario/teclado'], ['63-diario-nota-larga', 'diario/larga'],
+    ['64-diario-futuro', 'diario/dia-2026-12-12'], ['65-diario-semana-pasada', 'diario/semana-2026-11-30'], ['66-diario-anteriores', 'diario/anteriores'],
     ['70-ajustes', 'ajustes'], ['71-ajustes-avisos', 'ajustes/avisos'], ['72-ajustes-sin-conexion', 'ajustes/sin-conexion'], ['73-ajustes-cerrar-sesion', 'ajustes/cerrar-sesion'],
     ['80-entrar', 'entrar'], ['81-entrar-error', 'entrar/error'], ['82-error', 'error'],
   ].map(([n, r]) => [n, `app/index.html`, r]);
@@ -41,7 +42,7 @@ async (page) => {
       const flotante = (el) => !!el.closest('nav,[role=dialog],.avisos,.barra-teclado');
       // Objetivos táctiles
       for (const el of document.querySelectorAll('button, a, [role=button], [role=switch], input, textarea')) {
-        if (el.closest('.sim-estado,.sim-inicio,.teclado,.oculto') || !visible(el)) continue;
+        if (el.closest('.sim-estado,.sim-inicio,.teclado-sim,.oculto') || !visible(el)) continue;
         if (dialogo && !dialogo.contains(el)) continue;
         if (el.closest('.vacio-linea')) continue; // enlace dentro de una frase
         const b = el.getBoundingClientRect();
@@ -57,7 +58,7 @@ async (page) => {
       const fondo = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if ((c[3] ?? 1) >= 0.6) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
       const vistos = new Set();
       for (const el of document.querySelectorAll('body *')) {
-        if (el.closest('.sim-estado,.sim-inicio,.teclado,.oculto,[aria-disabled=true],svg')) continue;
+        if (el.closest('.sim-estado,.sim-inicio,.teclado-sim,.oculto,[aria-disabled=true],svg')) continue;
         if (dialogo && !dialogo.contains(el)) continue;
         if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
         if (!visible(el)) continue;
@@ -67,9 +68,14 @@ async (page) => {
         const grande = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700);
         if (cr < (grande ? 3 : 4.5)) { const k = `${el.textContent.trim().slice(0, 22)} ${cr.toFixed(2)}`; if (!vistos.has(k)) { vistos.add(k); p.push(`contraste «${k}»`); } }
       }
-      // Teclado del Diario
-      const cur = document.querySelector('.cursor'), barraT = document.querySelector('.barra-teclado');
-      if (cur && barraT) { const c = cur.getBoundingClientRect(), t = barraT.getBoundingClientRect(); if (c.bottom > t.top || c.top < sat) p.push(`cursor tapado (${Math.round(c.bottom)} > ${Math.round(t.top)})`); }
+      // Teclado del Diario: el cursor queda 2 líneas por encima del teclado y la barra inferior no se ve
+      const ta = document.querySelector('.dia-campo');
+      if (ta && document.body.classList.contains('teclado-abierto')) {
+        const c = window.__rectCursor(ta), tope = window.__altoVisible(), cab = document.querySelector('.dia-cabeza').getBoundingClientRect().bottom;
+        if (c.bottom > tope - 2 * c.lh + 1 || c.top < cab) p.push(`cursor fuera de la franja visible (${Math.round(c.top)}-${Math.round(c.bottom)}, teclado en ${tope})`);
+        const nav = document.querySelector('nav.barra');
+        if (nav && getComputedStyle(nav).visibility !== 'hidden') { const b = nav.getBoundingClientRect(); if (b.top < tope) p.push('barra inferior visible sobre el teclado'); }
+      }
       return p;
     });
     informe.push(`${nombre} ${tema} ${w}: ${r.length ? r.join(' | ') : 'ok'}`);
