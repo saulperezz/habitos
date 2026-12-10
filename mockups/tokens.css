@@ -1,0 +1,141 @@
+/* =====================================================================
+   HÁBITOS — tokens de diseño definitivos (dirección «Tablero»)
+
+   Cómo pasarlos a la app (Next.js + Tailwind v4):
+   - Los nombres siguen los espacios de nombres de @theme de Tailwind v4
+     (--color-*, --font-*, --text-*, --radius-*, --shadow-*, --ease-*,
+     --spacing), así que el bloque :root se puede pegar dentro de
+     `@theme { … }` en globals.css y genera utilidades: bg-hecho,
+     text-texto-2, rounded-fila, shadow-hoja, ease-salida…
+   - El modo oscuro se redefine abajo con las mismas variables. En la app:
+     `@media (prefers-color-scheme: dark) { :root { … } }` (o el atributo
+     data-tema si algún día hay selector manual).
+   - Archivo es variable en anchura: next/font/google con
+     `axes: ['wdth']`, variable `--font-archivo`. La anchura se elige con
+     font-stretch (utilidades font-stretch-* de Tailwind).
+   - Las zonas seguras usan env(); el prototipo las sobrescribe para
+     simular un iPhone con isla dinámica.
+   ===================================================================== */
+
+:root {
+  /* ---------- Color: claro ---------- */
+  --color-fondo: #e6e8ec;          /* gris pista, frío */
+  --color-superficie: #ffffff;     /* filas, tarjetas, hoja */
+  --color-superficie-2: #f0f1f4;   /* controles secundarios, campos */
+  --color-texto: #15171c;          /* 17,5:1 sobre superficie */
+  --color-texto-2: #555a65;        /* 6,9:1 sobre superficie; 5,7:1 sobre fondo */
+  --color-linea: #cdd1d8;          /* bordes de campos y separadores (no texto) */
+  --color-control: #6b707b;        /* borde de casillas vacías: 4,9:1 */
+
+  --color-hecho: #ffc83d;          /* caléndula: lo hecho */
+  --color-hecho-texto: #15171c;    /* 11,6:1 sobre caléndula */
+  --color-hecho-borde: #d9a000;
+
+  --color-tinta: #15171c;          /* bloques negros: repaso, barra, avisos */
+  --color-tinta-texto: #ffffff;
+  --color-tinta-texto-2: #c4c8d0;  /* 10,7:1 sobre tinta */
+  --color-tinta-acento: #ffc83d;   /* amarillo sobre tinta: 11,6:1 */
+
+  --color-peligro: #b8261f;        /* 6,4:1 sobre superficie; 5,2:1 sobre fondo */
+  --color-peligro-suave: #fde4e2;
+  --color-peligro-sobre: #ffffff;
+
+  --color-foco: #2457ff;           /* anillo de foco: visible sobre blanco, gris y amarillo */
+  --color-velo: rgb(8 9 12 / .5);
+
+  /* ---------- Tipografía ---------- */
+  --font-sans: var(--font-archivo, 'Archivo'), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-stretch-cifra: 125%;      /* cifras grandes y títulos de pantalla */
+  --font-stretch-titulo: 112%;     /* títulos de bloque */
+  --font-stretch-texto: 100%;
+
+  --text-xs: 0.8125rem;   --text-xs--line-height: 1.3;     /* 13: metadatos */
+  --text-sm: 0.9375rem;   --text-sm--line-height: 1.35;    /* 15: secundario */
+  --text-base: 1.0625rem; --text-base--line-height: 1.35;  /* 17: cuerpo (igual que iOS) */
+  --text-lg: 1.375rem;    --text-lg--line-height: 1.15;    /* 22: títulos de bloque */
+  --text-xl: 2rem;        --text-xl--line-height: 1;       /* 32: títulos de pantalla */
+  --text-racha: 1.625rem; --text-racha--line-height: 1;    /* 26: cifra de racha */
+  --text-cifra: 3.5rem;   --text-cifra--line-height: .85;  /* 56: «3/6» */
+
+  --font-weight-normal: 400;
+  --font-weight-medio: 600;
+  --font-weight-fuerte: 800;
+  --font-weight-cifra: 900;
+
+  /* ---------- Espaciado ---------- */
+  --spacing: 4px;                  /* base de Tailwind: p-3 = 12px */
+  --espacio-borde: 12px;           /* margen lateral de pantalla */
+  --espacio-hueco: 5px;            /* entre filas de hábitos */
+  --espacio-bloque: 24px;          /* entre secciones */
+
+  /* ---------- Radios (por jerarquía, no uno para todo) ---------- */
+  --radius-casilla: 7px;           /* casillas de tareas */
+  --radius-control: 14px;          /* botones y campos */
+  --radius-fila: 18px;             /* filas de hábito y grupos de tareas */
+  --radius-bloque: 22px;           /* bloques grandes: repaso, baldosas */
+  --radius-hoja: 28px;             /* hojas que suben */
+  --radius-pastilla: 999px;
+
+  /* ---------- Sombras: plano por defecto; solo flota lo que tapa ---------- */
+  --shadow-ninguna: none;
+  --shadow-hoja: 0 -12px 40px rgb(0 0 0 / .28);
+  --shadow-aviso: 0 8px 24px -8px rgb(0 0 0 / .45);
+
+  /* ---------- Movimiento ---------- */
+  --ease-salida: cubic-bezier(.2, .9, .3, 1);   /* lo que entra (hojas) */
+  --ease-entrada: cubic-bezier(.4, 0, 1, 1);    /* lo que sale */
+  --duracion-rapida: 120ms;        /* marcar una casilla */
+  --duracion-media: 220ms;         /* avisos, velos */
+  --duracion-hoja: 300ms;          /* hojas que suben */
+
+  /* ---------- Medidas ---------- */
+  --alto-objetivo: 44px;           /* mínimo táctil (constitución) */
+  --alto-fila: 56px;               /* fila de hábito */
+  --alto-barra: 60px;              /* barra inferior, sin zona segura */
+  --ancho-max: 430px;
+
+  /* ---------- Zonas seguras ---------- */
+  --zona-sup: env(safe-area-inset-top, 0px);
+  --zona-inf: env(safe-area-inset-bottom, 0px);
+
+  /* ---------- Capas ---------- */
+  --z-barra: 20;
+  --z-aviso: 25;
+  --z-velo: 30;
+  --z-hoja: 31;
+  --z-teclado: 40;
+}
+
+/* ---------- Color: oscuro ---------- */
+:root[data-tema="oscuro"] {
+  --color-fondo: #111216;
+  --color-superficie: #1f2127;
+  --color-superficie-2: #2a2d34;
+  --color-texto: #f1f2f4;
+  --color-texto-2: #a6abb6;        /* 6,9:1 sobre superficie */
+  --color-linea: #3a3e48;
+  --color-control: #8b909b;
+
+  --color-hecho: #ffc83d;
+  --color-hecho-texto: #15171c;
+  --color-hecho-borde: #ffd977;
+
+  --color-tinta: #1f2127;          /* el bloque negro pasa a superficie con borde amarillo */
+  --color-tinta-texto: #f1f2f4;
+  --color-tinta-texto-2: #a6abb6;
+  --color-tinta-acento: #ffc83d;
+
+  --color-peligro: #ff8b85;
+  --color-peligro-suave: #3a1d1c;
+  --color-peligro-sobre: #2a0d0b;
+
+  --color-foco: #7d9bff;
+  --color-velo: rgb(0 0 0 / .6);
+
+  --shadow-hoja: 0 -12px 40px rgb(0 0 0 / .6);
+  --shadow-aviso: 0 8px 24px -8px rgb(0 0 0 / .8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duracion-rapida: 0ms; --duracion-media: 0ms; --duracion-hoja: 0ms; }
+}

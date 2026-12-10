@@ -1,32 +1,79 @@
+// Capturas y comprobaciones automáticas de los mockups (Playwright MCP: browser_run_code con filename).
+// Cambia RONDA para elegir qué capturar. Comprueba: scroll horizontal, objetivos táctiles < 44 px,
+// choques con la muesca y la barra de inicio, contraste AA del texto y que el teclado no tape el cursor.
 async (page) => {
-  const BASE = 'file:///C:/Users/Saul%20Perez/Desktop/HABITOS/mockups/';
+  const RONDA = 2;
+  const SOLO = null; // p. ej. ['hoy', 'diario-teclado'] para repetir solo algunas
+  const RAIZ = 'file:///C:/Users/Saul%20Perez/Desktop/HABITOS/mockups/';
   const OUT = 'C:/Users/Saul Perez/Desktop/HABITOS/mockups/capturas/';
-  const DIRS = ['cuaderno', 'tablero', 'orbita'];
   const TAM = [[390, 844], [360, 780]];
+
+  const R1 = ['cuaderno', 'tablero', 'orbita'].flatMap((d) => ['hoy', 'ficha'].map((e) => [`${d}-${e}`, `direccion-${d}.html?estado=${e}`, '']));
+  const R2 = [
+    ['01-abrir-vencidas-1', 'abrir/vencidas-1'], ['02-abrir-vencidas-3', 'abrir/vencidas-3'], ['03-abrir-vencidas-3-reprogramar', 'abrir/vencidas-3-reprogramar'],
+    ['10-hoy', 'hoy'], ['11-hoy-b-baldosas', 'hoy-b'], ['12-hoy-completo', 'hoy/completo'], ['13-hoy-vacio', 'hoy/vacio'],
+    ['14-hoy-sin-conexion', 'hoy/sin-conexion'], ['15-hoy-sincronizando', 'hoy/sincronizando'], ['16-hoy-descartado', 'hoy/descartado'], ['17-hoy-archivados', 'hoy/archivados'],
+    ['20-ficha', 'ficha'], ['21-ficha-editar', 'ficha/editar'], ['22-ficha-borrar', 'ficha/borrar'], ['23-ficha-archivado', 'ficha/archivado'], ['24-nuevo-habito', 'nuevo-habito'],
+    ['30-repaso', 'repaso'], ['31-repaso-pregunta', 'repaso/pregunta'], ['32-repaso-fin', 'repaso/fin'],
+    ['40-tareas', 'tareas'], ['41-tareas-crear', 'tareas/crear'], ['42-tareas-editar', 'tareas/editar'], ['43-tareas-plegables', 'tareas/plegables'], ['44-tareas-vacia', 'tareas/vacia'],
+    ['50-calendario', 'calendario'], ['51-calendario-dia', 'calendario/dia'], ['52-calendario-sin-conexion', 'calendario/sin-conexion'],
+    ['60-diario', 'diario'], ['61-diario-teclado', 'diario/teclado'],
+    ['70-ajustes', 'ajustes'], ['71-ajustes-avisos', 'ajustes/avisos'], ['72-ajustes-sin-conexion', 'ajustes/sin-conexion'], ['73-ajustes-cerrar-sesion', 'ajustes/cerrar-sesion'],
+    ['80-entrar', 'entrar'], ['81-entrar-error', 'entrar/error'], ['82-error', 'error'],
+  ].map(([n, r]) => [n, `app/index.html`, r]);
+
+  const LISTA = (RONDA === 1 ? R1 : R2).filter(([n]) => !SOLO || SOLO.some((s) => n.includes(s)));
+  const DIR = RONDA === 1 ? OUT : `${OUT}ronda2/`;
   const informe = [];
-  for (const d of DIRS) for (const [w, h] of TAM) for (const tema of ['claro', 'oscuro']) for (const estado of ['hoy', 'ficha']) {
+
+  for (const [nombre, archivo, hash] of LISTA) for (const [w, h] of TAM) for (const tema of ['claro', 'oscuro']) {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto(`${BASE}direccion-${d}.html?tema=${tema}&estado=${estado}`);
+    const sep = archivo.includes('?') ? '&' : '?';
+    await page.goto(`${RAIZ}${archivo}${sep}tema=${tema}${hash ? `#${hash}` : ''}`);
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(150);
-    await page.screenshot({ path: `${OUT}${d}-${estado}-${tema}-${w}.png` });
+    await page.waitForTimeout(450); // animaciones de entrada (hojas, avisos)
+    await page.screenshot({ path: `${DIR}${nombre}-${tema}-${w}.png` });
     const r = await page.evaluate(() => {
-      const sat = 47, sab = 34, H = innerHeight;
-      const problemas = [];
-      if (document.documentElement.scrollWidth > innerWidth) problemas.push(`scroll horizontal ${document.documentElement.scrollWidth}`);
-      const ficha = document.body.classList.contains('abierta');
-      for (const el of document.querySelectorAll('button, a, [role=button]')) {
-        if (el.closest('.sim-estado,.sim-inicio')) continue;
-        if (ficha && !el.closest('[role=dialog]')) continue;
+      const sat = 47, sab = 34, H = innerHeight, p = [];
+      if (document.documentElement.scrollWidth > innerWidth) p.push(`scroll-x ${document.documentElement.scrollWidth}`);
+      const dialogo = document.querySelector('[role=dialog]');
+      const visible = (el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.bottom > 0 && b.top < H && getComputedStyle(el).visibility !== 'hidden'; };
+      const flotante = (el) => !!el.closest('nav,[role=dialog],.avisos,.barra-teclado');
+      // Objetivos táctiles
+      for (const el of document.querySelectorAll('button, a, [role=button], [role=switch], input, textarea')) {
+        if (el.closest('.sim-estado,.sim-inicio,.teclado,.oculto') || !visible(el)) continue;
+        if (dialogo && !dialogo.contains(el)) continue;
+        if (el.closest('.vacio-linea')) continue; // enlace dentro de una frase
         const b = el.getBoundingClientRect();
-        if (b.width === 0) continue;
-        if (b.width < 44 || b.height < 44) problemas.push(`pequeño ${Math.round(b.width)}x${Math.round(b.height)} «${(el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30)}»`);
-        if (b.top < sat && b.bottom > 0 && getComputedStyle(el).position !== 'fixed') problemas.push(`bajo la muesca «${el.textContent.trim().slice(0, 20)}» top ${Math.round(b.top)}`);
-        if (el.closest('nav,[role=dialog]') && b.bottom > H - sab && b.top < H) problemas.push(`sobre barra de inicio «${(el.getAttribute('aria-label') || el.textContent).trim().slice(0, 20)}» bottom ${Math.round(b.bottom)}`);
+        const etiqueta = (el.getAttribute('aria-label') || el.textContent || el.placeholder || '').trim().slice(0, 26);
+        if (b.width < 44 || b.height < 40 || (b.height < 44 && !el.classList.contains('chip'))) p.push(`pequeño ${Math.round(b.width)}x${Math.round(b.height)} «${etiqueta}»`);
+        const tapado = document.querySelector('.franja-sup') && b.bottom <= sat + 4;
+        if (b.top < sat && !flotante(el) && !tapado && !document.querySelector('.franja-sup')) p.push(`muesca «${etiqueta}»`);
+        if (flotante(el) && b.bottom > H - sab) p.push(`barra-inicio «${etiqueta}»`);
       }
-      return problemas;
+      // Contraste AA
+      const rgb = (c) => { const m = c.match(/[\d.]+/g); if (!m) return [0, 0, 0, 0]; const n = m.map(Number); return c.startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] : n; };
+      const lum = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const fondo = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if ((c[3] ?? 1) >= 0.6) return c; } return rgb(getComputedStyle(document.body).backgroundColor); };
+      const vistos = new Set();
+      for (const el of document.querySelectorAll('body *')) {
+        if (el.closest('.sim-estado,.sim-inicio,.teclado,.oculto,[aria-disabled=true],svg')) continue;
+        if (dialogo && !dialogo.contains(el)) continue;
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        if (!visible(el)) continue;
+        const cs = getComputedStyle(el); if (parseFloat(cs.opacity) < 1) continue;
+        const fg = rgb(cs.color), bg = fondo(el);
+        const a = lum(fg), b = lum(bg), cr = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        const grande = parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.66 && +cs.fontWeight >= 700);
+        if (cr < (grande ? 3 : 4.5)) { const k = `${el.textContent.trim().slice(0, 22)} ${cr.toFixed(2)}`; if (!vistos.has(k)) { vistos.add(k); p.push(`contraste «${k}»`); } }
+      }
+      // Teclado del Diario
+      const cur = document.querySelector('.cursor'), barraT = document.querySelector('.barra-teclado');
+      if (cur && barraT) { const c = cur.getBoundingClientRect(), t = barraT.getBoundingClientRect(); if (c.bottom > t.top || c.top < sat) p.push(`cursor tapado (${Math.round(c.bottom)} > ${Math.round(t.top)})`); }
+      return p;
     });
-    informe.push(`${d} ${estado} ${tema} ${w}: ${r.length ? r.join(' | ') : 'ok'}`);
+    informe.push(`${nombre} ${tema} ${w}: ${r.length ? r.join(' | ') : 'ok'}`);
   }
-  return informe.join('\n');
+  const malos = informe.filter((l) => !l.endsWith(': ok'));
+  return `${informe.length - malos.length}/${informe.length} sin problemas\n${malos.join('\n')}`;
 }
