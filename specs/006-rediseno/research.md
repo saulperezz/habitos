@@ -415,6 +415,7 @@ ha abierto Tareas en ese dispositivo.
   queda bloqueado mientras se escribe. El cursor se calcula contra ese contenedor. Se implementa
   detrás de la misma interfaz (`mantenerCursor`), así que cambiar de plan no toca el guardado. Se
   decide en la validación en el iPhone (quickstart §6).
+  **Resultado (2026-12-11)**: el plan B no hizo falta.
 
 **Motivo**: la guía ya está probada en el prototipo (20/20 líneas con 57–58 px de margen) y explica
 el fallo actual de iOS (la barra fija aparece al desplazarse el *visual viewport*).
@@ -523,7 +524,7 @@ datos), así que la comparación tiene que ser visual.
 
 ## Decisiones tomadas durante la implementación
 
-Cada una es una **Decisión de implementación, pendiente de revisar**.
+Cada una (I1–I27) es una **Decisión de implementación (aceptada)**, revisada el 2026-12-11.
 
 - **I1 · Estilos como clases en `src/app/tablero.css`** (capa `components`), pasadas de
   `mockups/app/app.css` con sus mismos nombres (`.btn amarillo`, `.fila`, `.hoja`…), en lugar de
@@ -558,6 +559,12 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   cabecera dice que es hoy). Antes la copia era la semana en curso, así que sin conexión ya no se
   pueden releer los días anteriores de la semana. No se amplía `sw.js`, que en esta funcionalidad
   solo cambia título, rutas guardadas y versión de caché.
+  **Cambiado antes de cerrar (2026-12-11)**: sin conexión se vuelve a releer la semana, como en la
+  005. `sw.js` guarda además `/notes?vista=semana` y `/notes?d=<día>` de lunes a hoy (según la fecha
+  del dispositivo), tanto al calentar como al visitarlas, y las cachés pasan a `v3`; `push` y
+  `notificationclick` no cambian. Esos días usan la copia del Diario del dispositivo, así que enseñan
+  lo último guardado. `?w=`, `?vista=anteriores` y los días de otras semanas siguen mostrando la
+  copia de hoy. Comprobado en el build de producción local con el servidor parado; no en el iPhone.
 - **I14 · Estado de guardado en la semana**: en la vista de semana, «Guardando…» / «Sin guardar»
   sale junto a «Ver notas anteriores».
 - **I15 · Hoja de vencidas con datos de otro dispositivo**: al volver a primer plano se evalúa con lo
@@ -571,6 +578,8 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   desaparezcan.
 - **I18 · Alta de tarea**: como en el prototipo, el formulario sale con «Hoy» elegido (antes salía
   sin fecha).
+  **Cambiado antes de cerrar (2026-12-11)**: la tarea nueva sale «Sin fecha» por defecto, con «Hoy» y
+  «Mañana» a un toque. En el calendario sigue llevando la fecha del día elegido.
 - **I19 · Guardar al salir**: la edición en línea guarda cuando el foco sale del formulario entero y
   sigue abierta. «Cancelar» descarta solo lo que no se haya guardado ya. Sin título no se guarda.
 - **I20 · Entrada al repaso**: con preguntas pendientes se abre la pantalla negra de inicio (`30`).
@@ -579,8 +588,11 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
 - **I21 · Desmarcar sin conexión**: marcar el último hábito y desmarcarlo antes de que se envíe nada
   deja la cola sin ese marcado, así que el servidor nunca ve el día completo. La tarjeta sigue
   oculta mientras Hoy siga abierto, pero puede volver al recargar.
+  **Aceptada como riesgo conocido.**
 - **I22 · Calendario**: las marcas de cada día cuentan solo las pendientes; la lista del día enseña
   las pendientes y las no finalizadas, no las completadas (antes salían todas).
+  **Cambiado antes de cerrar (2026-12-11)**: la lista del día vuelve a enseñar también las
+  completadas, con su estilo de hecho. Las marcas siguen contando solo las pendientes.
 - **I23 · Ajustes**: el repaso y la zona horaria conservan su botón «Guardar» (el prototipo no lo
   tiene, pero la lógica no cambia). «Cerrar sesión» con cambios sin enviar confirma en una hoja.
 - **I24 · `sin-conexion.html`**: el texto ya no cita los ajustes entre lo que necesita conexión.

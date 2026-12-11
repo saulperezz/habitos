@@ -4,7 +4,7 @@
 
 **Creada**: 2026-12-10
 
-**Estado**: Borrador
+**Estado**: Implementada (validada en iPhone el 2026-12-11)
 
 **Entrada**: descripción del usuario: «Rediseño completo de la app de saas/ («Mis Hábitos») según el
 prototipo aprobado en mockups/ (dirección «Tablero»: mockups/tokens.css, mockups/app/, capturas en

@@ -65,9 +65,11 @@ Zod 4 y Tailwind 4.
   - `profiles.overdue_snoozed_day`, con su disparador;
   - el disparador `habit_logs_auto_review`;
   - `export_backup()` e `import_legacy_backup()` redefinidas.
+
+  La migración `20261210000000_rediseno` **ya está aplicada** en el proyecto Supabase «habitos».
 - **En el dispositivo**: la IndexedDB de la 005 sin subir de versión (vista nueva `vencidas` y
   campos opcionales en `hoy` y `tareas`), dos claves nuevas de `localStorage` por cuenta y las
-  cachés `habitos-*-v2`.
+  cachés `habitos-*-v3`.
 
 **Pruebas**:
 
