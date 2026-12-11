@@ -7,6 +7,7 @@ import {
   hoyConPendientes,
   type DatosHoy,
   type DatosTareas,
+  repasoPendiente,
 } from '@/lib/offline/overlay';
 import type { CambioNuevo, Operacion } from '@/lib/offline/queue';
 import type { Task } from '@/lib/db/types';
@@ -287,5 +288,45 @@ describe('006: historial de la ficha al cambiar de día', () => {
     const [leer] = avanzarDia(datosHoy(), '2026-11-02').habits;
     expect(leer).not.toHaveProperty('recientes');
     expect(leer).not.toHaveProperty('mejorAntes');
+  });
+});
+
+describe('006: repasoPendiente(datos, diaRepaso, hechoLocal)', () => {
+  const dia = '2026-11-01';
+  const datos = (marcados: [boolean, boolean]): DatosHoy => ({
+    ...datosHoy(),
+    habits: datosHoy().habits.map((h, i) => ({ ...h, done: marcados[i]! })),
+    reviewCompleted: false,
+  });
+
+  it('se muestra mientras quede algún hábito sin marcar', () => {
+    expect(repasoPendiente(datos([true, false]), dia, null)).toBe(true);
+  });
+
+  it('se oculta cuando todos están marcados y el día de Hoy es el del repaso', () => {
+    expect(repasoPendiente(datos([true, true]), dia, null)).toBe(false);
+  });
+
+  it('no vuelve al desmarcar si ya quedó hecho ese día', () => {
+    expect(repasoPendiente(datos([true, false]), dia, dia)).toBe(false);
+    expect(repasoPendiente(datos([true, false]), dia, '2026-10-31')).toBe(true);
+  });
+
+  it('entre las 00:00 y las 04:00 marcar todo el día nuevo no oculta el repaso de ayer', () => {
+    expect(repasoPendiente(datos([true, true]), '2026-10-31', null)).toBe(true);
+  });
+
+  it('no se muestra si no toca o el servidor ya lo da por hecho', () => {
+    expect(repasoPendiente({ ...datos([false, false]), reviewDue: false }, dia, null)).toBe(false);
+    expect(repasoPendiente({ ...datos([false, false]), reviewCompleted: true }, dia, null)).toBe(false);
+  });
+
+  it('sin conexión se calcula con la cola aplicada', () => {
+    const marcado: Operacion = {
+      tipo: 'habit.log', entityId: 'b', datos: { day: dia, done: true }, etiqueta: 'Correr',
+      seq: 1, userId: 'u', creadaEn: 0, enviando: false, intentos: 0,
+    };
+    const visto = aplicarPendientesHoy(datos([true, false]), [marcado]);
+    expect(repasoPendiente(visto, dia, null)).toBe(false);
   });
 });

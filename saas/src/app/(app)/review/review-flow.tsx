@@ -1,110 +1,210 @@
 'use client';
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { answerReviewAction, completeReviewAction } from '@/features/review/actions';
 import { NeedsConnection } from '@/components/needs-connection';
+import { Icono } from '@/components/ui/iconos';
 
 type H = { id: string; name: string; description: string | null };
-type Answer = 'yes' | 'no' | 'skip';
+type Paso = 'inicio' | 'preguntas' | 'fin';
 
+/**
+ * El repaso a pantalla completa: un hábito por pantalla, solo los que están sin marcar
+ * (FR-050, FR-051).
+ */
 export function ReviewFlow({
   day,
   dayLabel,
   habits,
-  answered,
+  marked,
   completed,
-  fromReminder = false,
 }: {
   day: string;
   dayLabel: string;
   habits: H[];
-  answered: Record<string, 'yes' | 'no'>;
+  /** Hábitos ya marcados el día del repaso. */
+  marked: string[];
   completed: boolean;
-  /** Abierto desde el aviso push (spec 004): si ya está hecho, se dice en lugar de repetirlo. */
-  fromReminder?: boolean;
 }) {
-  // Si se interrumpió, se continúa por los hábitos sin responder; si ya se completó, se repasan todos.
-  const queue = useMemo(() => (completed ? habits : habits.filter((h) => !answered[h.id])), [habits, answered, completed]);
-  const [index, setIndex] = useState(0);
-  const [results, setResults] = useState<Record<string, Answer>>({});
+  const [hechos, setHechos] = useState(() => new Set(marked));
+  // La lista de preguntas se fija al empezar: responder no la cambia a mitad.
+  const [preguntas, setPreguntas] = useState(() => habits.filter((h) => !marked.includes(h.id)));
+  const [paso, setPaso] = useState<Paso>(() => (completed || preguntas.length === 0 ? 'fin' : 'inicio'));
+  const [i, setI] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const [showDone, setShowDone] = useState(fromReminder && completed);
+  const [, start] = useTransition();
 
-  const current = queue[index];
-  const finished = index >= queue.length;
+  // Todo marcado ya al entrar: se da por hecho también en el servidor.
+  const cerrado = useRef(false);
+  useEffect(() => {
+    if (completed || cerrado.current || habits.length === 0 || marked.length < habits.length) return;
+    cerrado.current = true;
+    void completeReviewAction(day).catch(() => {});
+  }, [completed, day, habits.length, marked.length]);
 
-  function answer(a: Answer) {
+  const current = preguntas[i];
+  const sinMarcar = habits.filter((h) => !hechos.has(h.id));
+
+  function responder(answer: 'yes' | 'skip') {
     if (!current) return;
-    setError(null);
     const habit = current;
-    setResults((r) => ({ ...r, [habit.id]: a }));
-    setIndex((i) => i + 1);
-    const isLast = index + 1 >= queue.length;
+    const ultima = i + 1 >= preguntas.length;
+    setError(null);
+    if (answer === 'yes') setHechos((previos) => new Set(previos).add(habit.id));
+    if (ultima) setPaso('fin');
+    else setI(i + 1);
     start(async () => {
-      const r = await answerReviewAction({ day, habitId: habit.id, answer: a });
-      if (!r.ok) setError(r.error);
-      if (isLast) await completeReviewAction(day);
+      const r = await answerReviewAction({ day, habitId: habit.id, answer });
+      if (!r.ok) {
+        // Lo que no se ha guardado no se cuenta como hecho.
+        setHechos((previos) => new Set([...previos].filter((id) => id !== habit.id)));
+        setError(`No se ha guardado “${habit.name}”: ${r.error}`);
+      }
+      if (ultima) await completeReviewAction(day);
     });
   }
 
+  const repetir = () => {
+    setPreguntas(sinMarcar);
+    setI(0);
+    setPaso('preguntas');
+  };
+
   if (habits.length === 0) {
     return (
-      <div className="card space-y-3 text-center">
-        <p>Aún no tienes hábitos que repasar.</p>
-        <Link href="/today" className="btn-primary">Crear un hábito</Link>
+      <div className="repaso-pantalla">
+        <Barra />
+        <div className="repaso-cuerpo">
+          <h1>Aún no tienes hábitos que repasar</h1>
+        </div>
+        <div className="repaso-botones">
+          <Link href="/today" className="btn amarillo grande">
+            Crear un hábito
+          </Link>
+        </div>
       </div>
     );
   }
 
-  if (showDone) {
-    const yes = habits.filter((h) => answered[h.id] === 'yes').length;
+  if (paso === 'inicio') {
+    const n = preguntas.length;
     return (
-      <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-5xl" aria-hidden>✅</p>
-        <h1 className="text-2xl font-bold">El repaso de hoy ya está hecho</h1>
-        <p className="text-muted">{yes} de {habits.length} cumplidos</p>
-        <Link href="/today" className="btn-primary">Volver</Link>
-        <button type="button" className="btn-ghost" onClick={() => setShowDone(false)}>Repetir repaso</button>
+      <div className="repaso-fondo-negro">
+        <div className="repaso-pantalla">
+          <Barra />
+          <div className="repaso-cuerpo">
+            <p className="antetitulo">{dayLabel}</p>
+            <h1>Es hora del repaso</h1>
+            <p className="desc">
+              Repasa tu día hábito a hábito. {n === 1 ? 'Es 1 pregunta' : `Son ${n} preguntas`} y no llega a un minuto.
+            </p>
+            <ul className="lista-repaso">
+              {preguntas.map((h) => (
+                <li key={h.id}>
+                  <i aria-hidden />
+                  {h.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="repaso-botones">
+            <button type="button" className="btn amarillo grande" onClick={() => setPaso('preguntas')}>
+              Empezar
+            </button>
+            <Link href="/today" className="btn texto">
+              Ahora no
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
-  if (finished) {
-    const yes = habits.filter((h) => (results[h.id] ?? answered[h.id]) === 'yes').length;
+  if (paso === 'fin' || !current) {
+    const si = habits.length - sinMarcar.length;
     return (
-      <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-5xl" aria-hidden>{yes === habits.length ? '🎉' : '🌙'}</p>
-        <h1 className="text-2xl font-bold">{yes} de {habits.length} cumplidos</h1>
-        <p className="text-muted">{yes === habits.length ? '¡Día perfecto!' : 'Mañana es otra oportunidad.'}</p>
-        {error && <p className="error" role="alert">{error}</p>}
-        <Link href="/today" className="btn-primary" aria-disabled={pending}>Volver a hoy</Link>
+      <div className="repaso-pantalla">
+        <Barra />
+        <div className="repaso-cuerpo">
+          <span className="chispa grid size-16 place-items-center rounded-[18px] bg-hecho text-hecho-texto">
+            <Icono nombre="check" grosor={3} className="size-8" />
+          </span>
+          <h1 className="mt-2">El repaso de hoy ya está hecho</h1>
+          <p className="desc">
+            <b className="text-texto">
+              {si} de {habits.length} cumplidos.
+            </b>{' '}
+            {si === habits.length ? '¡Día perfecto!' : 'Mañana es otra oportunidad.'}
+          </p>
+          <ul className="resultado">
+            {habits.map((h) => (
+              <li key={h.id} className={hechos.has(h.id) ? 'si' : ''}>
+                {hechos.has(h.id) && <Icono nombre="check" grosor={3} />}
+                {h.name}
+                <span className="sr-only">{hechos.has(h.id) ? ', cumplido' : ', sin cumplir'}</span>
+              </li>
+            ))}
+          </ul>
+          {error && (
+            <p className="error-campo" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="repaso-botones">
+          <Link href="/today" className="btn amarillo grande">
+            Volver a Hoy
+          </Link>
+          {sinMarcar.length > 0 && (
+            <button type="button" className="btn texto" onClick={repetir}>
+              Repetir el repaso
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-[70dvh] flex-col">
-      <div className="flex items-center justify-between text-sm text-muted">
-        <span className="first-letter:uppercase">{dayLabel}</span>
-        <span>{index + 1} / {queue.length}</span>
+    <div className="repaso-pantalla">
+      <Barra texto={`${i + 1} de ${preguntas.length}`} salir="Salir del repaso" />
+      <div className="segmentos" aria-hidden>
+        {preguntas.map((h, j) => (
+          <i key={h.id} className={j === i ? 'ahora' : j < i && hechos.has(h.id) ? 'si' : ''} />
+        ))}
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
-        <div className="h-full bg-accent transition-all" style={{ width: `${(index / queue.length) * 100}%` }} />
+      <div className="repaso-cuerpo">
+        <p className="antetitulo">¿Has cumplido hoy…?</p>
+        <h1 aria-live="polite">{current.name}</h1>
+        {current.description && <p className="desc">{current.description}</p>}
+        {error && (
+          <p className="error-campo" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-        <p className="text-sm text-muted">¿Has cumplido hoy…?</p>
-        <h1 className="text-3xl font-bold">{current!.name}</h1>
-        {current!.description && <p className="text-muted">{current!.description}</p>}
-      </div>
-      {error && <p className="error mb-3" role="alert">{error}</p>}
       <NeedsConnection texto="El repaso necesita conexión">
-        <div className="grid gap-3">
-          <button type="button" className="btn-primary min-h-14 text-base" onClick={() => answer('yes')}>Sí, cumplido</button>
-          <button type="button" className="btn-ghost min-h-14 text-base" onClick={() => answer('no')}>No</button>
-          <button type="button" className="btn min-h-11 text-muted" onClick={() => answer('skip')}>Saltar</button>
+        <div className="repaso-botones">
+          <button type="button" className="btn amarillo grande" onClick={() => responder('yes')}>
+            Sí, cumplido
+          </button>
+          <button type="button" className="btn suave grande" onClick={() => responder('skip')}>
+            Saltar
+          </button>
         </div>
       </NeedsConnection>
     </div>
+  );
+}
+
+/** La cabecera del repaso: el progreso y salir. */
+function Barra({ texto = '', salir = 'Cerrar' }: { texto?: string; salir?: string }) {
+  return (
+    <header className="cabecera">
+      <span className="fecha">{texto}</span>
+      <Link href="/today" className="icono-btn relleno" aria-label={salir}>
+        <Icono nombre="cerrar" grosor={2.4} />
+      </Link>
+    </header>
   );
 }

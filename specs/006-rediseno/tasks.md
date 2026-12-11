@@ -198,13 +198,13 @@ ya está probado en T007.
 
 ### Pruebas de la historia 5 (escribir primero; deben fallar)
 
-- [ ] T068 [P] [US5] Añadir a `tests/offline-overlay.test.ts` las pruebas de `repasoPendiente(datos, diaRepaso, hechoLocal)`: tarjeta oculta cuando todos los hábitos de Hoy están marcados y el día de Hoy es el día del repaso; no vuelve al desmarcar si `hechoLocal` es ese día; entre las 00:00 y las 04:00 (día de Hoy ≠ día del repaso) marcar todo no la oculta; sin conexión se calcula igual con la cola aplicada
+- [x] T068 [P] [US5] Añadir a `tests/offline-overlay.test.ts` las pruebas de `repasoPendiente(datos, diaRepaso, hechoLocal)`: tarjeta oculta cuando todos los hábitos de Hoy están marcados y el día de Hoy es el día del repaso; no vuelve al desmarcar si `hechoLocal` es ese día; entre las 00:00 y las 04:00 (día de Hoy ≠ día del repaso) marcar todo no la oculta; sin conexión se calcula igual con la cola aplicada
 
 ### Implementación de la historia 5
 
-- [ ] T069 [US5] Añadir `repasoPendiente(datos, diaRepaso, hechoLocal)` a `src/lib/offline/overlay.ts` y usarla en `src/app/(app)/today/today-view.tsx` para la tarjeta «Es hora del repaso», recordando en el componente el día ya hecho mientras el servidor confirma con `reviewCompleted` (research D6, FR-052)
-- [ ] T070 [US5] Rehacer `src/app/(app)/review/review-flow.tsx` a pantalla completa (sin barra ni cabecera común): pregunta solo por los hábitos sin marcar del día del repaso con «N de M»; «Sí, cumplido» (negro) envía `yes` y «Saltar» envía `skip`; sin botón «No»; el resumen final cuenta como hechos los ya marcados; sin hábitos por preguntar muestra el fin directamente (FR-050, FR-051, `30`–`32`)
-- [ ] T071 [US5] Ajustar `src/app/(app)/review/page.tsx` para pasar los hábitos ya marcados del día del repaso (regla de las 04:00, FR-053) y ocultar la barra inferior y la pastilla en `/review` desde el layout, según la ruta (`usePathname` en un componente cliente que monta `src/app/(app)/layout.tsx`); sin reglas CSS globales ni atributos en `<html>`
+- [x] T069 [US5] Añadir `repasoPendiente(datos, diaRepaso, hechoLocal)` a `src/lib/offline/overlay.ts` y usarla en `src/app/(app)/today/today-view.tsx` para la tarjeta «Es hora del repaso», recordando en el componente el día ya hecho mientras el servidor confirma con `reviewCompleted` (research D6, FR-052)
+- [x] T070 [US5] Rehacer `src/app/(app)/review/review-flow.tsx` a pantalla completa (sin barra ni cabecera común): pregunta solo por los hábitos sin marcar del día del repaso con «N de M»; «Sí, cumplido» (negro) envía `yes` y «Saltar» envía `skip`; sin botón «No»; el resumen final cuenta como hechos los ya marcados; sin hábitos por preguntar muestra el fin directamente (FR-050, FR-051, `30`–`32`)
+- [x] T071 [US5] Ajustar `src/app/(app)/review/page.tsx` para pasar los hábitos ya marcados del día del repaso (regla de las 04:00, FR-053) y ocultar la barra inferior y la pastilla en `/review` desde el layout, según la ruta (`usePathname` en un componente cliente que monta `src/app/(app)/layout.tsx`); sin reglas CSS globales ni atributos en `<html>`
 - [ ] T072 [US5] Comprobar con el MCP de Playwright `30`–`32` en las cuatro variantes y quickstart §3.3 (marcar los 6 hábitos sin conexión oculta la tarjeta al momento; tras sincronizar, `GET /api/v1/review?day=<hoy>` da `completed: true`)
 
 **Punto de control**: repaso completo y repaso automático visibles en Hoy.

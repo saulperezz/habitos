@@ -10,9 +10,9 @@ import { Icono } from '@/components/ui/iconos';
 import { useDia, useHora } from '@/components/use-dia';
 import { toggleHabitAction } from '@/features/habits/actions';
 import { isOverdue } from '@/features/tasks/queries';
-import { formatDay } from '@/lib/dates';
+import { addDays, formatDay, type Day } from '@/lib/dates';
 import { escribir } from '@/lib/offline/client';
-import { hoyConPendientes, type DatosHoy, type HabitoHoy } from '@/lib/offline/overlay';
+import { hoyConPendientes, repasoPendiente, todoMarcado, type DatosHoy, type HabitoHoy } from '@/lib/offline/overlay';
 import { falloDe } from './cambios-habito';
 import { FichaHabito } from './ficha-habito';
 import { HabitManager, NuevoHabito } from './habit-manager';
@@ -28,13 +28,20 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
   const hora = useHora(copia.datos.timezone);
   const { cambios, avisar } = useOffline();
   const visto = hoyConPendientes(copia.datos, cambios, dia);
-  const { today, archived, tasks, reviewDue, reviewCompleted } = visto;
+  const { today, archived, tasks, reviewCompleted } = visto;
   const [, startTransition] = useTransition();
   // La fila y el marcador cambian al tocar, sin esperar al servidor (SC-002).
   const [habits, marcarYa] = useOptimistic(visto.habits, (lista, { id, done }: { id: string; done: boolean }) =>
     lista.map((h) => (h.id === id ? { ...h, done } : h)),
   );
   const [hoja, setHoja] = useState<Hoja>(null);
+
+  // Entre las 00:00 y las 04:00 el repaso sigue siendo el del día anterior.
+  const diaRepaso = hora && hora < '04:00' ? addDays(today, -1) : today;
+  const [repasoHecho, setRepasoHecho] = useState<Day | null>(null);
+  const completo = todoMarcado({ ...visto, habits }, diaRepaso);
+  if (completo && repasoHecho !== diaRepaso) setRepasoHecho(diaRepaso);
+  const pendiente = repasoPendiente({ ...visto, habits }, diaRepaso, repasoHecho);
 
   const hechos = habits.filter((h) => h.done).length;
   const total = habits.length;
@@ -102,7 +109,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
             </div>
           </section>
 
-          {reviewDue ? (
+          {pendiente ? (
             <NeedsConnection texto="El repaso necesita conexión" className="mb-[var(--espacio-hueco)]">
               <Link href="/review" className="repaso">
                 <span className="flex-1">
@@ -163,7 +170,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
       <HabitManager hayHabitos={total > 0} archived={archived} onNuevo={() => nuevo()} />
 
-      {total > 0 && !reviewDue && !reviewCompleted && (
+      {total > 0 && !pendiente && !reviewCompleted && !completo && repasoHecho !== diaRepaso && (
         <NeedsConnection texto="El repaso necesita conexión" className="mt-2 text-center">
           <Link href="/review" className="btn texto">
             Hacer el repaso ahora

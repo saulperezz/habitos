@@ -70,6 +70,20 @@ export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
   };
 }
 
+/** Todos los hábitos marcados en el día del repaso: el repaso de ese día queda hecho (FR-052). */
+export function todoMarcado(datos: DatosHoy, diaRepaso: Day): boolean {
+  return datos.today === diaRepaso && datos.habits.length > 0 && datos.habits.every((h) => h.done);
+}
+
+/**
+ * Si se muestra la tarjeta «Es hora del repaso». `hechoLocal` es el día que ya quedó hecho aquí y
+ * que el servidor aún no ha confirmado: desmarcar después no lo deshace.
+ */
+export function repasoPendiente(datos: DatosHoy, diaRepaso: Day, hechoLocal: Day | null): boolean {
+  if (!datos.reviewDue || datos.reviewCompleted || hechoLocal === diaRepaso) return false;
+  return !todoMarcado(datos, diaRepaso);
+}
+
 /** Una copia guardada antes de la 006 no tiene `unfinished`: se lee como `[]`. */
 export type DatosTareas = { today: Day; nowTime: string; pending: Task[]; done: Task[]; unfinished: Task[] };
 

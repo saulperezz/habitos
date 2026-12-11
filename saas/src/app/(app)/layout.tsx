@@ -1,4 +1,5 @@
 import { BottomNav } from '@/components/bottom-nav';
+import { Principal, SalvoEnRepaso } from '@/components/marco-app';
 import { OfflineProvider } from '@/components/offline-provider';
 import { PushSync } from '@/components/push-sync';
 import { TecladoDiario } from '@/components/teclado-diario';
@@ -15,10 +16,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <OfflineProvider key={user.id} userId={user.id}>
       {/* Cada pantalla pone su cabecera (y, bajo ella, el estado de la conexión). */}
-      <div className="franja-sup" aria-hidden />
-      <main className="pantalla">{children}</main>
+      <SalvoEnRepaso>
+        <div className="franja-sup" aria-hidden />
+      </SalvoEnRepaso>
+      <Principal>{children}</Principal>
       <AvisoBreve />
-      <BottomNav />
+      <SalvoEnRepaso>
+        <BottomNav />
+      </SalvoEnRepaso>
       <TecladoDiario />
       {vencidas && (
         <VencidasHoja

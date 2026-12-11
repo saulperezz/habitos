@@ -573,3 +573,9 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   sin fecha).
 - **I19 · Guardar al salir**: la edición en línea guarda cuando el foco sale del formulario entero y
   sigue abierta. «Cancelar» descarta solo lo que no se haya guardado ya. Sin título no se guarda.
+- **I20 · Entrada al repaso**: con preguntas pendientes se abre la pantalla negra de inicio (`30`).
+  Si el repaso ya está hecho se abre el final, venga o no del aviso, con «Repetir el repaso» solo si
+  queda algún hábito sin marcar. Si al entrar ya están todos marcados, se llama a `completeReview`.
+- **I21 · Desmarcar sin conexión**: marcar el último hábito y desmarcarlo antes de que se envíe nada
+  deja la cola sin ese marcado, así que el servidor nunca ve el día completo. La tarjeta sigue
+  oculta mientras Hoy siga abierto, pero puede volver al recargar.
