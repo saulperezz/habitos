@@ -103,6 +103,7 @@ const tarea = (id: string, extra: Partial<Task> = {}): Task => ({
   due_date: null,
   due_time: null,
   done_at: null,
+  unfinished_at: null,
   created_at: '2026-10-01T00:00:00Z',
   updated_at: '2026-10-01T00:00:00Z',
   ...extra,
@@ -113,6 +114,7 @@ const datosTareas = (): DatosTareas => ({
   nowTime: '10:00',
   pending: [tarea('p1', { due_date: '2026-11-05', note: 'nota' })],
   done: [tarea('h1', { done_at: '2026-10-30T00:00:00Z' })],
+  unfinished: [],
 });
 
 describe('aplicarPendientesTareas', () => {
@@ -191,3 +193,45 @@ describe('aplicarPendientesHoy: organizar hábitos', () => {
   });
 });
 
+
+describe('006: aplicarPendientesTareas con «no finalizada»', () => {
+  const editar = (id: string, datos: object) => op({ tipo: 'task.update', entityId: id, datos });
+  const ids = (d: DatosTareas) => ({
+    pending: d.pending.map((t) => t.id),
+    done: d.done.map((t) => t.id),
+    unfinished: d.unfinished.map((t) => t.id),
+  });
+
+  it('mueve entre pendiente, no finalizada y completada', () => {
+    const cerrada = aplicarPendientesTareas(datosTareas(), [editar('p1', { unfinished: true })]);
+    expect(ids(cerrada)).toEqual({ pending: [], done: ['h1'], unfinished: ['p1'] });
+    expect(cerrada.unfinished[0]).toMatchObject({ done_at: null, due_date: '2026-11-05' });
+    expect(cerrada.unfinished[0]!.unfinished_at).not.toBeNull();
+
+    const hecha = aplicarPendientesTareas(cerrada, [editar('p1', { done: true })]);
+    expect(ids(hecha)).toEqual({ pending: [], done: ['p1', 'h1'], unfinished: [] });
+    expect(hecha.done[0]!.unfinished_at).toBeNull();
+
+    const deNuevo = aplicarPendientesTareas(hecha, [editar('p1', { unfinished: true })]);
+    expect(ids(deNuevo)).toEqual({ pending: [], done: ['h1'], unfinished: ['p1'] });
+    expect(deNuevo.unfinished[0]!.done_at).toBeNull();
+
+    expect(ids(aplicarPendientesTareas(cerrada, [editar('p1', { unfinished: false })])))
+      .toEqual({ pending: ['p1'], done: ['h1'], unfinished: [] });
+  });
+
+  it('edita y borra una no finalizada sin cambiarla de lista', () => {
+    const cerrada = aplicarPendientesTareas(datosTareas(), [editar('p1', { unfinished: true })]);
+    const editada = aplicarPendientesTareas(cerrada, [editar('p1', { title: 'Otro' })]);
+    expect(editada.unfinished[0]).toMatchObject({ id: 'p1', title: 'Otro' });
+    expect(ids(aplicarPendientesTareas(cerrada, [op({ tipo: 'task.delete', entityId: 'p1', datos: {} })])).unfinished).toEqual([]);
+  });
+
+  it('una copia antigua sin unfinished se lee como lista vacía', () => {
+    const antigua = datosTareas() as Partial<DatosTareas>;
+    delete antigua.unfinished;
+    expect(aplicarPendientesTareas(antigua as DatosTareas, []).unfinished).toEqual([]);
+    expect(aplicarPendientesTareas(antigua as DatosTareas, [editar('p1', { unfinished: true })]).unfinished.map((t) => t.id))
+      .toEqual(['p1']);
+  });
+});

@@ -39,7 +39,7 @@ const log = (done: boolean, day = '2026-11-01', id = A): CambioNuevo => ({
 });
 const reorder = (ids: string[]): CambioNuevo => ({ tipo: 'habit.reorder', entityId: null, datos: { ids }, etiqueta: 'Orden' });
 const taskCreate = (): CambioNuevo => ({ tipo: 'task.create', entityId: B, datos: { title: 'Pan' }, etiqueta: 'Pan' });
-const taskUpdate = (datos: { title?: string; done?: boolean }): CambioNuevo => ({
+const taskUpdate = (datos: { title?: string; done?: boolean; unfinished?: boolean }): CambioNuevo => ({
   tipo: 'task.update',
   entityId: B,
   datos,
@@ -280,5 +280,38 @@ describe('textoAviso(op, resultado, nMas)', () => {
       'No se ha guardado “Leer”: Has alcanzado el máximo permitido. (y 1 cambio más sobre él)',
     );
     expect(textoAviso(nueva(habitCreate()), rechazo, 3)).toContain('(y 3 cambios más sobre él)');
+  });
+});
+
+describe('006: «no finalizada» en la cola', () => {
+  it('sobre un alta pendiente se envía aparte, como done', () => {
+    const cola = [taskCreate(), taskUpdate({ title: 'Pan integral', unfinished: true })].reduce(anadir, [] as Operacion[]);
+    expect(resumen(cola)).toEqual([
+      ['task.create', B, { title: 'Pan integral' }],
+      ['task.update', B, { unfinished: true }],
+    ]);
+  });
+
+  it('aPeticion lo envía en el PATCH', () => {
+    expect(aPeticion(enCola(1, taskUpdate({ unfinished: true })))).toEqual({
+      method: 'PATCH',
+      url: `/api/v1/tasks/${B}`,
+      body: { unfinished: true },
+    });
+  });
+
+  it('validarCambio lo conserva y rechaza combinarlo con done', () => {
+    const r = validarCambio(taskUpdate({ unfinished: true }));
+    expect(r).toMatchObject({ ok: true, cambio: { datos: { unfinished: true } } });
+    expect(validarCambio(taskUpdate({ done: true, unfinished: true })).ok).toBe(false);
+  });
+});
+
+describe('006: completada y no finalizada seguidas en la cola', () => {
+  it('gana la última y no se envían juntas', () => {
+    const hecha = [taskUpdate({ title: 'X', done: true }), taskUpdate({ unfinished: true })].reduce(anadir, [] as Operacion[]);
+    expect(resumen(hecha)).toEqual([['task.update', B, { title: 'X', unfinished: true }]]);
+    const cerrada = [taskUpdate({ unfinished: true }), taskUpdate({ done: true })].reduce(anadir, [] as Operacion[]);
+    expect(resumen(cerrada)).toEqual([['task.update', B, { done: true }]]);
   });
 });

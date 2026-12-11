@@ -52,7 +52,8 @@ export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
   };
 }
 
-export type DatosTareas = { today: Day; nowTime: string; pending: Task[]; done: Task[] };
+/** Una copia guardada antes de la 006 no tiene `unfinished`: se lee como `[]`. */
+export type DatosTareas = { today: Day; nowTime: string; pending: Task[]; done: Task[]; unfinished: Task[] };
 
 export type DatosDiario = {
   today: Day;
@@ -129,11 +130,15 @@ function ordenPendientes(a: Task, b: Task): number {
 
 export function aplicarPendientesTareas(datos: DatosTareas, cambios: Operacion[]): DatosTareas {
   let { pending, done } = datos;
+  let unfinished = datos.unfinished ?? [];
   let tocado = false;
+  const todas = () => [...pending, ...done, ...unfinished];
+  const lista = (t: Task) => (t.done_at ? 'done' : t.unfinished_at ? 'unfinished' : 'pending');
+  const sin = (l: Task[], id: string | null) => l.filter((t) => t.id !== id);
   for (const op of cambios) {
     const momento = new Date(op.creadaEn).toISOString();
     if (op.tipo === 'task.create') {
-      if ([...pending, ...done].some((t) => t.id === op.entityId)) continue;
+      if (todas().some((t) => t.id === op.entityId)) continue;
       pending = [
         ...pending,
         {
@@ -144,37 +149,49 @@ export function aplicarPendientesTareas(datos: DatosTareas, cambios: Operacion[]
           due_date: op.datos.dueDate ?? null,
           due_time: op.datos.dueTime ?? null,
           done_at: null,
+          unfinished_at: null,
           created_at: momento,
           updated_at: momento,
         },
       ];
     } else if (op.tipo === 'task.delete') {
-      pending = pending.filter((t) => t.id !== op.entityId);
-      done = done.filter((t) => t.id !== op.entityId);
+      pending = sin(pending, op.entityId);
+      done = sin(done, op.entityId);
+      unfinished = sin(unfinished, op.entityId);
     } else if (op.tipo === 'task.update') {
-      const actual = [...pending, ...done].find((t) => t.id === op.entityId);
+      const actual = todas().find((t) => t.id === op.entityId);
       if (!actual) continue;
-      const { title, note, dueDate, dueTime, done: hecha } = op.datos;
+      const { title, note, dueDate, dueTime, done: hecha, unfinished: cerrada } = op.datos;
       const nueva: Task = {
         ...actual,
         title: title ?? actual.title,
         note: note === undefined ? actual.note : note,
         due_date: dueDate === undefined ? actual.due_date : dueDate,
         due_time: dueDate === null ? null : dueTime === undefined ? actual.due_time : dueTime,
-        done_at: hecha === undefined ? actual.done_at : hecha ? (actual.done_at ?? momento) : null,
+        done_at: hecha ? (actual.done_at ?? momento) : hecha === false || cerrada ? null : actual.done_at,
+        unfinished_at: cerrada
+          ? (actual.unfinished_at ?? momento)
+          : cerrada === false || hecha
+            ? null
+            : (actual.unfinished_at ?? null),
       };
-      if (Boolean(nueva.done_at) === Boolean(actual.done_at)) {
-        pending = pending.map((t) => (t.id === nueva.id ? nueva : t));
-        done = done.map((t) => (t.id === nueva.id ? nueva : t));
+      if (lista(nueva) === lista(actual)) {
+        const cambiar = (l: Task[]) => l.map((t) => (t.id === nueva.id ? nueva : t));
+        pending = cambiar(pending);
+        done = cambiar(done);
+        unfinished = cambiar(unfinished);
       } else {
-        pending = pending.filter((t) => t.id !== nueva.id);
-        done = done.filter((t) => t.id !== nueva.id);
+        pending = sin(pending, nueva.id);
+        done = sin(done, nueva.id);
+        unfinished = sin(unfinished, nueva.id);
         if (nueva.done_at) done = [nueva, ...done];
+        else if (nueva.unfinished_at) unfinished = [nueva, ...unfinished];
         else pending = [...pending, nueva];
       }
     } else continue;
     tocado = true;
   }
-  return tocado ? { ...datos, pending: [...pending].sort(ordenPendientes), done } : datos;
+  if (tocado) return { ...datos, pending: [...pending].sort(ordenPendientes), done, unfinished };
+  return datos.unfinished ? datos : { ...datos, unfinished };
 }
 

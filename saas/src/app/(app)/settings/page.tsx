@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requireSession } from '@/lib/server/session';
 import { SignOutButton } from '@/components/sign-out-button';
+import { PastillaEstado } from '@/components/ui/pastilla-estado';
 import { hasAnyData, needsBackupReminder } from '@/features/profile/queries';
 import { BACKUP_MAX_BYTES } from '@/lib/validation';
 import { ProfileForm } from './profile-form';
@@ -23,6 +24,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Ajustes</h1>
+      <PastillaEstado />
 
       <section className="card space-y-1">
         <p className="label">Cuenta</p>

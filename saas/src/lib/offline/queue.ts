@@ -12,7 +12,14 @@ export type DatosPorTipo = {
   'habit.log': { day: string; done: boolean };
   'habit.reorder': { ids: string[] };
   'task.create': { title: string; note?: string | null; dueDate?: string | null; dueTime?: string | null };
-  'task.update': { title?: string; note?: string | null; dueDate?: string | null; dueTime?: string | null; done?: boolean };
+  'task.update': {
+    title?: string;
+    note?: string | null;
+    dueDate?: string | null;
+    dueTime?: string | null;
+    done?: boolean;
+    unfinished?: boolean;
+  };
   'task.delete': SinDatos;
 };
 
@@ -63,16 +70,20 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
       if (!anterior || anterior.enviando) return tal;
       // Regla 3: ediciones seguidas = una.
       if (anterior.tipo === nueva.tipo) {
-        return { borrar: [], actualizar: [conDatos(anterior, { ...anterior.datos, ...nueva.datos })], anadir: [] };
+        return { borrar: [], actualizar: [conDatos(anterior, unirEdiciones(anterior.datos, nueva.datos))], anadir: [] };
       }
-      // Regla 4: edición sobre un alta pendiente. `done` y `archived` no forman parte del alta.
+      // Regla 4: edición sobre un alta pendiente. `done`, `unfinished` y `archived` no forman parte del alta.
       if (anterior.tipo === 'habit.create' && nueva.tipo === 'habit.update') {
         const { archived, ...delAlta } = nueva.datos;
         return fusionarEnAlta(anterior, nueva, delAlta, archived === undefined ? null : { archived });
       }
       if (anterior.tipo === 'task.create' && nueva.tipo === 'task.update') {
-        const { done, ...delAlta } = nueva.datos;
-        return fusionarEnAlta(anterior, nueva, delAlta, done === undefined ? null : { done });
+        const { done, unfinished, ...delAlta } = nueva.datos;
+        const estado = {
+          ...(done === undefined ? {} : { done }),
+          ...(unfinished === undefined ? {} : { unfinished }),
+        };
+        return fusionarEnAlta(anterior, nueva, delAlta, Object.keys(estado).length > 0 ? estado : null);
       }
       return tal;
     }
@@ -92,6 +103,18 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
     default:
       return tal;
   }
+}
+
+/**
+ * Dos ediciones en una. Completada y no finalizada se excluyen: gana la última y la otra se quita,
+ * porque juntas el servidor rechazaría el cambio entero y se perdería también el resto.
+ */
+function unirEdiciones(anterior: object, nueva: object): object {
+  const unida: { done?: boolean; unfinished?: boolean } = { ...anterior, ...nueva };
+  const { done, unfinished } = nueva as { done?: boolean; unfinished?: boolean };
+  if (done) delete unida.unfinished;
+  if (unfinished) delete unida.done;
+  return unida;
 }
 
 /** Quita un elemento que no llegará a existir de los reordenamientos sin enviar. */

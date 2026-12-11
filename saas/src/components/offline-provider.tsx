@@ -10,7 +10,7 @@ import { elegirCopia, type Copia } from '@/lib/offline/overlay';
 import type { Operacion } from '@/lib/offline/queue';
 import { iniciarDisparadores, sincronizar, suscribirEventos } from '@/lib/offline/sync';
 
-export type Aviso = { id: number; texto: string };
+export type Aviso = { id: number; texto: string; accion?: { texto: string; alPulsar: () => void } };
 
 type Contexto = {
   userId: string;
@@ -22,6 +22,8 @@ type Contexto = {
   sincronizando: boolean;
   enPausaPorSesion: boolean;
   avisos: Aviso[];
+  /** Muestra un aviso breve; se cierra solo. */
+  avisar: (aviso: Omit<Aviso, 'id'>) => void;
   cerrarAviso: (id: number) => void;
 };
 
@@ -54,6 +56,14 @@ export function OfflineProvider({ userId, children }: { userId: string; children
   const ultimoAviso = useRef(0);
   const [, startRefresh] = useTransition();
   const cerrarAviso = useCallback((id: number) => setAvisos((previos) => previos.filter((a) => a.id !== id)), []);
+  const avisar = useCallback(
+    (aviso: Omit<Aviso, 'id'>) => {
+      const id = ++ultimoAviso.current;
+      setAvisos((previos) => [...previos, { ...aviso, id }]);
+      setTimeout(() => cerrarAviso(id), AVISO_MS);
+    },
+    [cerrarAviso],
+  );
 
   useEffect(() => {
     // Siempre, no solo al activar los avisos; no afecta a las suscripciones push (004).
@@ -92,9 +102,7 @@ export function OfflineProvider({ userId, children }: { userId: string; children
         if (evento.op.userId === userId) setConfirmadas((previas) => [...previas, evento.op]);
       } else if (evento.tipo === 'aviso') {
         if (evento.userId !== userId) return;
-        const id = ++ultimoAviso.current;
-        setAvisos((previos) => [...previos, { id, texto: evento.texto }]);
-        setTimeout(() => cerrarAviso(id), AVISO_MS);
+        avisar({ texto: evento.texto });
       } else {
         // 'vaciada' o 'descartado': la pantalla vuelve a los datos del servidor (FR-019, FR-024).
         // En la misma transición: lo confirmado se quita cuando ya se ven los datos nuevos.
@@ -111,7 +119,7 @@ export function OfflineProvider({ userId, children }: { userId: string; children
       quitarEventos();
       quitarDisparadores();
     };
-  }, [userId, router, cerrarAviso]);
+  }, [userId, router, avisar]);
 
   const cambios = useMemo(() => {
     const enCola = new Set(cola.map((o) => o.seq));
@@ -119,8 +127,19 @@ export function OfflineProvider({ userId, children }: { userId: string; children
   }, [confirmadas, cola]);
 
   const valor = useMemo(
-    () => ({ userId, conexion, pendientes: cola.length + notas, cola, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso }),
-    [userId, conexion, cola, notas, cambios, sincronizando, enPausaPorSesion, avisos, cerrarAviso],
+    () => ({
+      userId,
+      conexion,
+      pendientes: cola.length + notas,
+      cola,
+      cambios,
+      sincronizando,
+      enPausaPorSesion,
+      avisos,
+      avisar,
+      cerrarAviso,
+    }),
+    [userId, conexion, cola, notas, cambios, sincronizando, enPausaPorSesion, avisos, avisar, cerrarAviso],
   );
 
   return <OfflineContext.Provider value={valor}>{children}</OfflineContext.Provider>;

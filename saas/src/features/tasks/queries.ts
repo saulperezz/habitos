@@ -6,14 +6,18 @@ import type { z } from 'zod';
 import type { taskCreate, taskUpdate } from '@/lib/validation';
 
 /** Tarea vencida: pendiente con fecha pasada, u hoy con hora ya pasada. */
-export function isOverdue(t: Pick<Task, 'done_at' | 'due_date' | 'due_time'>, today: Day, nowTime: string): boolean {
-  if (t.done_at || !t.due_date) return false;
+export function isOverdue(
+  t: Pick<Task, 'done_at' | 'due_date' | 'due_time'> & { unfinished_at?: string | null },
+  today: Day,
+  nowTime: string,
+): boolean {
+  if (t.done_at || t.unfinished_at || !t.due_date) return false;
   return t.due_date < today || (t.due_date === today && !!t.due_time && t.due_time.slice(0, 5) < nowTime);
 }
 
-/** Cursor opaco para paginar completadas por done_at desc (keyset, sin OFFSET). */
-function encodeCursor(t: Task) {
-  return Buffer.from(JSON.stringify([t.done_at, t.id])).toString('base64url');
+/** Cursor opaco para paginar las cerradas por su fecha de cierre desc (keyset, sin OFFSET). */
+function encodeCursor(closedAt: string | null, id: string) {
+  return Buffer.from(JSON.stringify([closedAt, id])).toString('base64url');
 }
 function decodeCursor(cursor: string): [string, string] {
   try {
@@ -30,6 +34,7 @@ export async function listPendingTasks(db: DB, limit = 500): Promise<Task[]> {
       .from('tasks')
       .select('*')
       .is('done_at', null)
+      .is('unfinished_at', null)
       .order('due_date', { ascending: true, nullsFirst: false })
       .order('due_time', { ascending: true, nullsFirst: true })
       .order('created_at')
@@ -37,17 +42,41 @@ export async function listPendingTasks(db: DB, limit = 500): Promise<Task[]> {
   );
 }
 
-export async function listDoneTasks(db: DB, limit = 50, cursor?: string): Promise<{ items: Task[]; nextCursor: string | null }> {
-  let q = db.from('tasks').select('*').not('done_at', 'is', null);
+/** Pendientes con fecha hasta hoy: de ellas salen las vencidas (con `isOverdue`). */
+export async function listOverdueCandidates(db: DB, today: Day, limit = 500): Promise<Task[]> {
+  return check(
+    await db
+      .from('tasks')
+      .select('*')
+      .is('done_at', null)
+      .is('unfinished_at', null)
+      .lte('due_date', today)
+      .order('due_date', { ascending: true })
+      .order('due_time', { ascending: true, nullsFirst: true })
+      .order('created_at')
+      .limit(limit),
+  );
+}
+
+export type Pagina = { items: Task[]; nextCursor: string | null };
+
+async function listClosedTasks(db: DB, columna: 'done_at' | 'unfinished_at', limit: number, cursor?: string): Promise<Pagina> {
+  let q = db.from('tasks').select('*').not(columna, 'is', null);
   if (cursor) {
-    const [doneAt, id] = decodeCursor(cursor);
-    q = q.or(`done_at.lt.${doneAt},and(done_at.eq.${doneAt},id.lt.${id})`);
+    const [closedAt, id] = decodeCursor(cursor);
+    q = q.or(`${columna}.lt.${closedAt},and(${columna}.eq.${closedAt},id.lt.${id})`);
   }
-  const items = check(await q.order('done_at', { ascending: false }).order('id', { ascending: false }).limit(limit + 1));
+  const items = check(await q.order(columna, { ascending: false }).order('id', { ascending: false }).limit(limit + 1));
   const hasMore = items.length > limit;
   const page = hasMore ? items.slice(0, limit) : items;
-  return { items: page, nextCursor: hasMore ? encodeCursor(page[page.length - 1]!) : null };
+  const ultima = page[page.length - 1];
+  return { items: page, nextCursor: hasMore ? encodeCursor(ultima![columna], ultima!.id) : null };
 }
+
+export const listDoneTasks = (db: DB, limit = 50, cursor?: string) => listClosedTasks(db, 'done_at', limit, cursor);
+
+export const listUnfinishedTasks = (db: DB, limit = 20, cursor?: string) =>
+  listClosedTasks(db, 'unfinished_at', limit, cursor);
 
 export async function listTasksInRange(db: DB, from: Day, to: Day): Promise<Task[]> {
   return check(
@@ -82,6 +111,10 @@ export async function createTask(db: DB, input: z.infer<typeof taskCreate>): Pro
 
 export async function updateTask(db: DB, id: string, input: z.infer<typeof taskUpdate>): Promise<Task> {
   const clearsDate = input.dueDate === null;
+  const ahora = new Date().toISOString();
+  // Completada y no finalizada se excluyen: activar una borra la otra en la misma sentencia.
+  const doneAt = input.done ? ahora : input.done === false || input.unfinished ? null : undefined;
+  const unfinishedAt = input.unfinished ? ahora : input.unfinished === false || input.done ? null : undefined;
   return check(
     await db
       .from('tasks')
@@ -90,7 +123,8 @@ export async function updateTask(db: DB, id: string, input: z.infer<typeof taskU
         note: input.note,
         due_date: input.dueDate,
         due_time: clearsDate ? null : input.dueTime,
-        done_at: input.done === undefined ? undefined : input.done ? new Date().toISOString() : null,
+        done_at: doneAt,
+        unfinished_at: unfinishedAt,
       })
       .eq('id', id)
       .select('*')

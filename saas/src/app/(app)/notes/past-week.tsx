@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { visibleDaysPastWeek } from '@/features/notes/weeks';
 import type { Note } from '@/lib/db/types';
 import { formatDay, formatDayShort, type Day } from '@/lib/dates';
+import { PastillaEstado } from '@/components/ui/pastilla-estado';
 import { NoteField } from './note-field';
 import { ConflictMessage, SaveStatus } from './save-status';
 import { useNoteSaver } from './use-note-saver';
@@ -39,6 +40,7 @@ export function PastWeek({
 
   return (
     <div className="space-y-4">
+      <PastillaEstado />
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <Link href="/notes?vista=anteriores" className="btn-ghost">
           ← Notas anteriores

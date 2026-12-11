@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { WeekSummary } from '@/features/notes/weeks';
 import { formatDayShort } from '@/lib/dates';
+import { PastillaEstado } from '@/components/ui/pastilla-estado';
 
 /** Lista de semanas anteriores con notas, de la más reciente a la más antigua (FR-016 a FR-019). */
 export function PastWeeksList({ weeks }: { weeks: WeekSummary[] }) {
   return (
     <div className="space-y-4">
+      <PastillaEstado />
       <div className="flex min-h-11 items-center">
         <Link href="/notes" className="btn-ghost">
           ← Esta semana

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useCopia } from '@/components/offline-provider';
 import { useDia } from '@/components/use-dia';
+import { Cabecera } from '@/components/ui/cabecera';
 import { visibleDaysCurrentWeek } from '@/features/notes/weeks';
 import type { Note } from '@/lib/db/types';
 import { formatDay, formatDayShort, startOfWeek, type Day } from '@/lib/dates';
@@ -73,6 +74,7 @@ export function CurrentWeek({
 
   return (
     <div className="space-y-4">
+      <Cabecera titulo="Diario" />
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <Link href="/notes?vista=anteriores" className="btn-ghost">
           Ver notas anteriores

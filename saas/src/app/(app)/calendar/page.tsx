@@ -8,6 +8,7 @@ import { formatDay, formatMonth, isValidDay, monthGrid, shiftMonth } from '@/lib
 import { HabitChecklist } from '@/components/habit-checklist';
 import { TaskForm } from '@/components/task-form';
 import { TaskItem } from '@/components/task-item';
+import { Cabecera } from '@/components/ui/cabecera';
 
 export const metadata: Metadata = { title: 'Calendario' };
 
@@ -38,9 +39,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
+      <Cabecera titulo="Calendario" />
       <div className="flex items-center justify-between">
         <Link href={`/calendar?m=${shiftMonth(month, -1)}`} className="btn-ghost size-11 px-0" aria-label="Mes anterior">‹</Link>
-        <h1 className="text-xl font-bold first-letter:uppercase">{formatMonth(month)}</h1>
+        <h2 className="text-xl font-bold first-letter:uppercase">{formatMonth(month)}</h2>
         <Link href={`/calendar?m=${shiftMonth(month, 1)}`} className="btn-ghost size-11 px-0" aria-label="Mes siguiente">›</Link>
       </div>
 

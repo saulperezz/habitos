@@ -4,6 +4,7 @@ import { HabitChecklist } from '@/components/habit-checklist';
 import { NeedsConnection } from '@/components/needs-connection';
 import { useCopia, useOffline } from '@/components/offline-provider';
 import { useDia } from '@/components/use-dia';
+import { Cabecera } from '@/components/ui/cabecera';
 import { formatDay } from '@/lib/dates';
 import { hoyConPendientes, type DatosHoy } from '@/lib/offline/overlay';
 import { HabitManager } from './habit-manager';
@@ -18,8 +19,8 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
   return (
     <div className="space-y-6">
+      <Cabecera fecha={formatDay(today).replace(',', '')} />
       <section>
-        <p className="text-sm text-muted first-letter:uppercase">{formatDay(today)}</p>
         <h1 className="text-2xl font-bold">
           {habits.length === 0 ? 'Empieza con un hábito' : doneCount === habits.length ? '¡Día completo! 🎉' : `${doneCount} de ${habits.length} hechos`}
         </h1>

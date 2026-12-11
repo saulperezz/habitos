@@ -518,3 +518,25 @@ quickstart §3.6 comprueba que el aviso de prueba sigue llegando y ya muestra «
 **Alternativa descartada**: añadir `@playwright/test` con comparación de píxeles. Sería una
 dependencia nueva, y los datos de las capturas no son los de la app (se admiten diferencias de
 datos), así que la comparación tiene que ser visual.
+
+---
+
+## Decisiones tomadas durante la implementación
+
+Cada una es una **Decisión de implementación, pendiente de revisar**.
+
+- **I1 · Estilos como clases en `src/app/tablero.css`** (capa `components`), pasadas de
+  `mockups/app/app.css` con sus mismos nombres (`.btn amarillo`, `.fila`, `.hoja`…), en lugar de
+  `@utility` de Tailwind. Así la comparación con el prototipo es directa.
+- **I2 · Ajustes en el Diario**: el engranaje está en la vista de semana; la vista de día lleva ‹ y
+  la fecha, como la captura `60`.
+- **I3 · Hoja de vencidas**: el botón dice siempre «Ahora no, decidiré luego», también cuando solo
+  hay una tarea (el prototipo ponía «Ahora no» en ese caso).
+- **I4 · Estado de red**: `PastillaEstado` se monta desde `Cabecera` (y en las pantallas sin ella),
+  no desde el layout, para que quede debajo de la cabecera como en las capturas `14` y `15`. Con
+  conexión solo cuenta la cola, no el texto del Diario que se está escribiendo.
+- **I5 · Cola sin conexión**: si dos ediciones seguidas de una tarea dicen «completada» y «no
+  finalizada», gana la última y la otra se quita; enviadas juntas el servidor rechazaría el cambio
+  entero y se perdería también el texto editado.
+- **I6 · Barra inferior sin conexión**: «Necesita conexión» de Calendario queda solo para el lector
+  de pantalla; a la vista se muestra apagado, como en el prototipo.

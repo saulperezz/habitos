@@ -1,6 +1,7 @@
 'use client';
 import { TaskForm } from '@/components/task-form';
 import { TaskItem } from '@/components/task-item';
+import { Cabecera } from '@/components/ui/cabecera';
 import { useCopia, useOffline } from '@/components/offline-provider';
 import { isOverdue } from '@/features/tasks/queries';
 import { aplicarPendientesTareas, type DatosTareas } from '@/lib/offline/overlay';
@@ -13,7 +14,7 @@ export function TasksView({ datos, generadoEn }: { datos: DatosTareas; generadoE
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Tareas</h1>
+      <Cabecera titulo="Tareas" />
       <TaskForm />
       <section className="space-y-2">
         <h2 className="label">Pendientes · {pending.length}</h2>

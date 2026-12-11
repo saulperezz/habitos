@@ -15,7 +15,7 @@ export function NeedsConnection({
   children,
   texto = 'Necesita conexión',
   className = '',
-  textoClassName = 'mt-1 text-center text-xs font-semibold text-muted',
+  textoClassName = 'necesita',
 }: {
   children: ReactElement<{ 'aria-disabled'?: boolean }>;
   texto?: string;
@@ -24,10 +24,8 @@ export function NeedsConnection({
 }) {
   const sin = useOffline().conexion === 'sin-conexion';
   return (
-    <div
-      className={`${className} ${sin ? '[&>[aria-disabled=true]]:opacity-50' : ''}`}
-      onClickCapture={sin ? bloquear : undefined}
-    >
+    // El aspecto apagado lo pone el CSS de `[aria-disabled=true]`.
+    <div className={className} onClickCapture={sin ? bloquear : undefined}>
       {sin ? cloneElement(children, { 'aria-disabled': true }) : children}
       {sin && <p className={textoClassName}>{texto}</p>}
     </div>
