@@ -101,7 +101,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 ))}
               </ul>
             )}
-            <TaskForm key={selected} fixedDate={selected} />
+            <TaskForm key={selected} today={today} fixedDate={selected} />
           </div>
           <div className="space-y-2">
             <h3 className="label">Diario</h3>

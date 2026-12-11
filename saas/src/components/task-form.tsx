@@ -2,70 +2,78 @@
 import { useState, useTransition } from 'react';
 import { createTaskAction } from '@/features/tasks/actions';
 import { randomId } from '@/features/notes/pending-store';
+import type { Day } from '@/lib/dates';
 import { escribir } from '@/lib/offline/client';
+import { CamposTarea, type ValoresTarea } from './campos-tarea';
+import { Icono } from './ui/iconos';
 
-/** Alta de tarea. Con `fixedDate` (desde el calendario) la fecha viene dada. */
-export function TaskForm({ fixedDate }: { fixedDate?: string }) {
-  const [pending, start] = useTransition();
-  const [title, setTitle] = useState('');
-  const [note, setNote] = useState('');
-  const [dueDate, setDueDate] = useState(fixedDate ?? '');
-  const [dueTime, setDueTime] = useState('');
-  const [more, setMore] = useState(false);
+/** Alta de tarea: una barra que se despliega. Con `fixedDate` (calendario) la fecha viene dada. */
+export function TaskForm({ today, fixedDate }: { today: Day; fixedDate?: Day }) {
+  const vacia = (): ValoresTarea => ({ title: '', note: '', dueDate: fixedDate ?? today, dueTime: '' });
+  const [abierto, setAbierto] = useState(false);
+  const [valores, setValores] = useState<ValoresTarea>(vacia);
   const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const abrir = () => {
+    setValores(vacia());
+    setError(null);
+    setAbierto(true);
+  };
+
+  if (!abierto) {
+    return (
+      <div className="nueva-tarea">
+        <input readOnly placeholder="Añadir tarea…" aria-label="Nueva tarea" onClick={abrir} onKeyDown={(e) => e.key === 'Enter' && abrir()} />
+        <button type="button" className="btn amarillo compacto" onClick={abrir}>
+          <Icono nombre="mas" grosor={2.6} />
+          Añadir
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form
-      className="card space-y-3"
+      className="formulario en-linea mt-3"
+      aria-label="Nueva tarea"
       onSubmit={(e) => {
         e.preventDefault();
         // El id lo pone el dispositivo: reenviar el alta no la duplica (research D2).
         const id = randomId();
-        const datos = { title, note, dueDate, dueTime: dueDate ? dueTime : '' };
+        const { title, note, dueDate } = valores;
+        const datos = { title, note, dueDate, dueTime: dueDate ? valores.dueTime : '' };
         start(async () => {
           const r = await escribir({
             op: { tipo: 'task.create', entityId: id, datos, etiqueta: title.trim() },
             accion: () => createTaskAction({ id, ...datos }),
           });
           const fallo = r.estado === 'error' ? r.mensaje : r.estado === 'enviado' && r.resultado?.ok === false ? r.resultado.error : null;
-          if (!fallo) {
-            setTitle('');
-            setNote('');
-            setDueTime('');
-            if (!fixedDate) setDueDate('');
-          }
-          setError(fallo);
+          // Con un error el formulario sigue abierto: no se pierde lo escrito.
+          if (fallo) setError(fallo);
+          else setAbierto(false);
         });
       }}
     >
-      <div className="flex gap-2">
-        <label htmlFor={`task-title-${fixedDate ?? 'x'}`} className="sr-only">Nueva tarea</label>
-        <input id={`task-title-${fixedDate ?? 'x'}`} className="input" placeholder="Nueva tarea" maxLength={80} required value={title} onChange={(e) => setTitle(e.target.value)} />
-        <button className="btn-primary shrink-0" disabled={pending || !title.trim()}>Añadir</button>
-      </div>
-      {more ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {!fixedDate && (
-            <div>
-              <label className="label" htmlFor="task-date">Fecha</label>
-              <input id="task-date" type="date" className="input" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-            </div>
-          )}
-          <div>
-            <label className="label" htmlFor={`task-time-${fixedDate ?? 'x'}`}>Hora (opcional)</label>
-            <input id={`task-time-${fixedDate ?? 'x'}`} type="time" className="input" disabled={!dueDate} value={dueTime} onChange={(e) => setDueTime(e.target.value)} />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor={`task-note-${fixedDate ?? 'x'}`}>Nota</label>
-            <input id={`task-note-${fixedDate ?? 'x'}`} className="input" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="text-sm font-semibold text-muted hover:text-text" onClick={() => setMore(true)}>
-          + {fixedDate ? 'Hora y nota' : 'Fecha, hora y nota'}
-        </button>
+      <CamposTarea
+        valores={valores}
+        onCambio={(c) => setValores((v) => ({ ...v, ...c }))}
+        today={today}
+        fechaFija={Boolean(fixedDate)}
+      />
+      {error && (
+        <p className="error-campo" role="alert">
+          {error}
+        </p>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      <div className="acciones-form">
+        <button className="btn amarillo" disabled={pending || !valores.title.trim()}>
+          Añadir tarea
+        </button>
+        <button type="button" className="btn suave" onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </div>
     </form>
   );
 }

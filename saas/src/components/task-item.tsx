@@ -1,5 +1,5 @@
 'use client';
-import { useOptimistic, useState, useTransition } from 'react';
+import { useOptimistic, useRef, useState, useTransition } from 'react';
 import { createTaskAction, deleteTaskAction, updateTaskAction } from '@/features/tasks/actions';
 import { randomId } from '@/features/notes/pending-store';
 import type { Task } from '@/lib/db/types';
@@ -37,6 +37,28 @@ async function recuperarTarea(task: Task): Promise<string | null> {
   return falloDe(await editarTarea({ ...task, id }, estado));
 }
 
+async function borrarTarea(task: Task, avisar: ReturnType<typeof useOffline>['avisar']): Promise<string | null> {
+  const fallo = falloDe(
+    await escribir({
+      op: { tipo: 'task.delete', entityId: task.id, datos: {}, etiqueta: task.title },
+      accion: () => deleteTaskAction(task.id),
+    }),
+  );
+  if (!fallo) {
+    avisar({
+      texto: 'Tarea eliminada.',
+      accion: {
+        texto: 'Deshacer',
+        alPulsar: () =>
+          void recuperarTarea(task).then((otro) => {
+            if (otro) avisar({ texto: otro });
+          }),
+      },
+    });
+  }
+  return fallo;
+}
+
 export function TaskItem({
   task,
   today,
@@ -51,6 +73,7 @@ export function TaskItem({
   showNote?: boolean;
 }) {
   const [, start] = useTransition();
+  const { avisar } = useOffline();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useOptimistic(Boolean(task.done_at));
   const [editando, setEditando] = useState(false);
@@ -58,6 +81,15 @@ export function TaskItem({
   const toggle = () =>
     start(async () => {
       setError(falloDe(await editarTarea(task, { done: !done }, () => setDone(!done))));
+    });
+
+  const reabrir = () =>
+    start(async () => {
+      setError(falloDe(await editarTarea(task, { unfinished: false })));
+    });
+  const borrar = () =>
+    start(async () => {
+      setError(await borrarTarea(task, avisar));
     });
 
   if (editando) {
@@ -109,6 +141,16 @@ export function TaskItem({
           </span>
         )}
       </button>
+      {task.unfinished_at && !done && (
+        <span className="tarea-fin flex items-center gap-1">
+          <button type="button" className="btn suave compacto" aria-label={`Reabrir «${task.title}»`} onClick={reabrir}>
+            Reabrir
+          </button>
+          <button type="button" className="icono-btn text-peligro" aria-label={`Eliminar «${task.title}»`} onClick={borrar}>
+            <Icono nombre="papelera" />
+          </button>
+        </span>
+      )}
     </li>
   );
 }
@@ -126,25 +168,40 @@ function EditarTarea({ task, today, cerrar }: { task: Task; today: Day; cerrar: 
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // Lo último enviado: al salir del formulario y al pulsar «Guardar» solo va lo que falte.
+  const enviado = useRef(antes);
+
   const borrar = () =>
     start(async () => {
-      const r = await escribir({
-        op: { tipo: 'task.delete', entityId: task.id, datos: {}, etiqueta: task.title },
-        accion: () => deleteTaskAction(task.id),
-      });
-      const fallo = falloDe(r);
-      if (fallo) return setError(fallo);
-      avisar({
-        texto: 'Tarea eliminada.',
-        accion: {
-          texto: 'Deshacer',
-          alPulsar: () =>
-            void recuperarTarea(task).then((otro) => {
-              if (otro) avisar({ texto: otro });
-            }),
-        },
-      });
+      const fallo = await borrarTarea(task, avisar);
+      if (fallo) setError(fallo);
     });
+
+  /** Envía lo cambiado; `alTerminar` solo si se ha guardado. */
+  const guardar = (alTerminar?: () => void) => {
+    // Sin título no se puede guardar: el formulario sigue abierto con lo escrito.
+    if (!valores.title.trim()) return;
+    const previo = enviado.current;
+    const cambios = camposCambiadosTarea(previo, valores);
+    if (Object.keys(cambios).length === 0) return alTerminar?.();
+    enviado.current = {
+      title: valores.title.trim(),
+      note: valores.note,
+      dueDate: valores.dueDate || null,
+      dueTime: valores.dueTime || null,
+    };
+    start(async () => {
+      const fallo = falloDe(await editarTarea(task, cambios));
+      // Con un error la edición sigue abierta: no se pierde lo escrito.
+      if (fallo) {
+        enviado.current = previo;
+        setError(fallo);
+      } else {
+        setError(null);
+        alTerminar?.();
+      }
+    });
+  };
 
   return (
     <form
@@ -152,14 +209,15 @@ function EditarTarea({ task, today, cerrar }: { task: Task; today: Day; cerrar: 
       aria-label="Editar tarea"
       onSubmit={(e) => {
         e.preventDefault();
-        const cambios = camposCambiadosTarea(antes, valores);
-        if (Object.keys(cambios).length === 0) return cerrar();
-        start(async () => {
-          const fallo = falloDe(await editarTarea(task, cambios));
-          // Con un error la edición sigue abierta: no se pierde lo escrito.
-          if (fallo) setError(fallo);
-          else cerrar();
-        });
+        guardar(cerrar);
+      }}
+      // Salir del formulario también guarda. Moverse entre sus campos, no.
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) guardar();
+      }}
+      // Los botones no roban el foco: en iOS, tocar «Cancelar» contaría como salir y guardaría.
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).closest('button')) e.preventDefault();
       }}
     >
       <CamposTarea valores={valores} onCambio={(c) => setValores((v) => ({ ...v, ...c }))} today={today} />

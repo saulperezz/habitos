@@ -178,10 +178,10 @@ finalizadas» y «Completadas recientemente».
 
 ### Implementación de la historia 4
 
-- [ ] T063 [US4] Pedir en `src/app/(app)/tasks/page.tsx` las no finalizadas con `listUnfinishedTasks(db, 20)` junto a las 20 completadas y pasarlas en `DatosTareas.unfinished`
-- [ ] T064 [US4] Rehacer `src/app/(app)/tasks/tasks-view.tsx`: `Cabecera` «Tareas» con el botón de Ajustes (FR-007); barra «Nueva tarea» que despliega título, nota, fecha y hora (FR-041); pendientes con fecha y hora en el orden actual y vencidas destacadas (FR-040); plegables «No finalizadas» y «Completadas recientemente» (20 más recientes cada una, FR-043); vacío «Nada pendiente. ¡Bien hecho!» (FR-045)
-- [ ] T065 [P] [US4] Reestilar `src/components/task-item.tsx`: tocar el título edita en línea título, nota, fecha y hora, y guarda al pulsar «Guardar» y al salir del campo por `escribir()` (FR-042); en las no finalizadas, «Reabrir» (`task.update { unfinished: false }`) y borrar (FR-044)
-- [ ] T066 [P] [US4] Reestilar `src/components/task-form.tsx` con `.campo` y los botones nuevos, sin cambiar la validación
+- [x] T063 [US4] Pedir en `src/app/(app)/tasks/page.tsx` las no finalizadas con `listUnfinishedTasks(db, 20)` junto a las 20 completadas y pasarlas en `DatosTareas.unfinished`
+- [x] T064 [US4] Rehacer `src/app/(app)/tasks/tasks-view.tsx`: `Cabecera` «Tareas» con el botón de Ajustes (FR-007); barra «Nueva tarea» que despliega título, nota, fecha y hora (FR-041); pendientes con fecha y hora en el orden actual y vencidas destacadas (FR-040); plegables «No finalizadas» y «Completadas recientemente» (20 más recientes cada una, FR-043); vacío «Nada pendiente. ¡Bien hecho!» (FR-045)
+- [x] T065 [P] [US4] Reestilar `src/components/task-item.tsx`: tocar el título edita en línea título, nota, fecha y hora, y guarda al pulsar «Guardar» y al salir del campo por `escribir()` (FR-042); en las no finalizadas, «Reabrir» (`task.update { unfinished: false }`) y borrar (FR-044)
+- [x] T066 [P] [US4] Reestilar `src/components/task-form.tsx` con `.campo` y los botones nuevos, sin cambiar la validación
 - [ ] T067 [US4] Comprobar con el MCP de Playwright `40`–`44` en las cuatro variantes y quickstart §3.1 («No la terminé» sin conexión pasa al momento a «No finalizadas» y sigue así tras sincronizar y recargar)
 
 **Punto de control**: Tareas funciona sola; junto con la historia 3, el ciclo vencida → no finalizada → reabrir está completo.

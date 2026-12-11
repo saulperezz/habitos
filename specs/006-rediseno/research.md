@@ -566,3 +566,10 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   sustituye a la anterior.
 - **I16 · Hoja de vencidas y Diario**: si toca preguntar mientras se escribe, se pregunta al salir
   de `/notes`. «Vencía hoy a las HH:MM» para las de hoy con la hora ya pasada.
+- **I17 · Tareas sin fecha**: el prototipo agrupa en Vencidas, Hoy y Próximos días, y todas sus
+  tareas tienen fecha. Las que no la tienen van en un cuarto grupo, «Sin fecha», para que no
+  desaparezcan.
+- **I18 · Alta de tarea**: como en el prototipo, el formulario sale con «Hoy» elegido (antes salía
+  sin fecha).
+- **I19 · Guardar al salir**: la edición en línea guarda cuando el foco sale del formulario entero y
+  sigue abierta. «Cancelar» descarta solo lo que no se haya guardado ya. Sin título no se guarda.
