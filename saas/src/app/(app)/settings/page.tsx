@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { requireSession } from '@/lib/server/session';
 import { SignOutButton } from '@/components/sign-out-button';
+import { Icono } from '@/components/ui/iconos';
 import { PastillaEstado } from '@/components/ui/pastilla-estado';
 import { hasAnyData, needsBackupReminder } from '@/features/profile/queries';
 import { BACKUP_MAX_BYTES } from '@/lib/validation';
@@ -22,13 +24,19 @@ export default async function SettingsPage() {
   ]);
   const showReminder = needsBackupReminder(profile.last_exported_at, hasData, new Date());
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Ajustes</h1>
+    <div>
+      <header className="cabecera">
+        <Link href="/today" className="volver">
+          <Icono nombre="atras" grosor={2.4} />
+          Hoy
+        </Link>
+      </header>
+      <h1 className="titulo-pantalla">Ajustes</h1>
       <PastillaEstado />
 
-      <section className="card space-y-1">
-        <p className="label">Cuenta</p>
-        <p className="font-semibold break-all">{user.email}</p>
+      <section className="tarjeta" aria-labelledby="cuenta-titulo">
+        <h2 id="cuenta-titulo">Cuenta</h2>
+        <p className="correo">{user.email}</p>
         <SignOutButton />
       </section>
 
@@ -40,14 +48,17 @@ export default async function SettingsPage() {
         timezone={profile.timezone}
         vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
       />
-      <ExportBackup
-        userId={user.id}
-        maxBytes={BACKUP_MAX_BYTES}
-        lastExportedAt={profile.last_exported_at}
-        showReminder={showReminder}
-        timezone={profile.timezone}
-      />
-      <ImportBackup />
+      <section className="tarjeta" aria-labelledby="copia-titulo">
+        <h2 id="copia-titulo">Copia de seguridad</h2>
+        <ExportBackup
+          userId={user.id}
+          maxBytes={BACKUP_MAX_BYTES}
+          lastExportedAt={profile.last_exported_at}
+          showReminder={showReminder}
+          timezone={profile.timezone}
+        />
+        <ImportBackup />
+      </section>
       <DeleteAccount />
     </div>
   );

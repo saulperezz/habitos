@@ -1,5 +1,6 @@
 'use client';
 import { NeedsConnection } from '@/components/needs-connection';
+import { Icono } from '@/components/ui/iconos';
 import { useState } from 'react';
 import { markBackupExportedAction } from '@/features/profile/actions';
 import { saveNoteAction } from '@/features/notes/actions';
@@ -101,37 +102,39 @@ export function ExportBackup({ userId, maxBytes, lastExportedAt, showReminder, t
   }
 
   return (
-    <section className="card space-y-3">
-      <p className="label">Copia de seguridad</p>
-      <p className="text-sm text-muted">
-        {lastDate ? `Última copia: ${lastDate}` : 'Aún no has hecho ninguna copia'}
-      </p>
+    <>
       {showReminder && (
-        <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm text-text">
+        <div className="recordatorio">
+          <Icono nombre="aviso" />
           {lastDate
             ? 'Hace más de un mes de tu última copia. Te recomendamos hacer una nueva.'
             : 'Te recomendamos hacer una copia de tus datos.'}
-        </p>
+        </div>
       )}
+      <p>
+        {lastDate ? `Última copia: ${lastDate}.` : 'Aún no has hecho ninguna copia.'} Se descarga un archivo que puedes
+        guardar en Archivos o iCloud.
+      </p>
       <NeedsConnection>
-        <button type="button" className="btn-primary w-full" disabled={busy} onClick={exportBackup}>
-          {busy ? 'Exportando…' : 'Exportar copia de seguridad'}
+        <button type="button" className="btn negro ancho" disabled={busy} onClick={exportBackup}>
+          <Icono nombre="descarga" />
+          {busy ? 'Exportando…' : 'Exportar copia'}
         </button>
       </NeedsConnection>
       {msg &&
         (msg.ok ? (
-          <div role="status" className="space-y-1 text-sm">
+          <div role="status">
             {msg.lines.map((line, i) => (
-              <p key={line} className={i === 0 ? 'text-accent' : 'text-warn'}>
+              <p key={line} className={i === 0 ? 'estado-ok' : ''}>
                 {line}
               </p>
             ))}
           </div>
         ) : (
-          <p role="alert" className="error">
+          <p role="alert" className="error-campo">
             {msg.lines[0]}
           </p>
         ))}
-    </section>
+    </>
   );
 }

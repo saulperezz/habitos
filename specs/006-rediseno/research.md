@@ -579,3 +579,10 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
 - **I21 · Desmarcar sin conexión**: marcar el último hábito y desmarcarlo antes de que se envíe nada
   deja la cola sin ese marcado, así que el servidor nunca ve el día completo. La tarjeta sigue
   oculta mientras Hoy siga abierto, pero puede volver al recargar.
+- **I22 · Calendario**: las marcas de cada día cuentan solo las pendientes; la lista del día enseña
+  las pendientes y las no finalizadas, no las completadas (antes salían todas).
+- **I23 · Ajustes**: el repaso y la zona horaria conservan su botón «Guardar» (el prototipo no lo
+  tiene, pero la lógica no cambia). «Cerrar sesión» con cambios sin enviar confirma en una hoja.
+- **I24 · `sin-conexion.html`**: el texto ya no cita los ajustes entre lo que necesita conexión.
+- **I25 · Pruebas del service worker**: las cachés esperadas pasan a `v2`, se precargan cuatro
+  pantallas y el caso «sección sin copia» usa `/calendar`, porque `/settings` ahora se guarda.

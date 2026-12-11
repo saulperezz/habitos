@@ -1,5 +1,6 @@
 'use client';
 import { NeedsConnection } from '@/components/needs-connection';
+import { Icono } from '@/components/ui/iconos';
 import { useEffect, useState, useTransition } from 'react';
 import { registerPushAction, sendTestPushAction, unregisterPushAction } from '@/features/push/actions';
 import { nowTimeIn } from '@/lib/dates';
@@ -139,34 +140,31 @@ export function PushSettings(props: {
   }
 
   return (
-    <section className="card space-y-3" aria-labelledby="avisos-titulo">
-      <p id="avisos-titulo" className="label">Avisos</p>
+    <section className="tarjeta" aria-labelledby="avisos-titulo">
+      <h2 id="avisos-titulo">Avisos</h2>
 
-      {state === 'checking' && <p className="text-sm text-muted">Comprobando avisos…</p>}
+      {state === 'checking' && <p>Comprobando avisos…</p>}
 
       {state === 'unsupported-ios' && (
-        <p className="text-sm">
-          Para recibir avisos en iPhone, añade la app a la pantalla de inicio: Compartir › Añadir a pantalla de inicio.
-        </p>
+        <p>Para recibir avisos en iPhone, añade la app a la pantalla de inicio: Compartir › Añadir a pantalla de inicio.</p>
       )}
 
-      {state === 'unconfigured' && <p className="text-sm">Los avisos todavía no están disponibles en esta versión de la app.</p>}
+      {state === 'unconfigured' && <p>Los avisos todavía no están disponibles en esta versión de la app.</p>}
 
-      {state === 'unsupported' && <p className="text-sm">Este navegador no permite avisos.</p>}
+      {state === 'unsupported' && <p>Este navegador no permite avisos.</p>}
 
-      {state === 'blocked' && (
-        <p className="text-sm">Has bloqueado los avisos. Actívalos en los ajustes del navegador o del móvil.</p>
-      )}
+      {state === 'blocked' && <p>Has bloqueado los avisos. Actívalos en los ajustes del navegador o del móvil.</p>}
 
       {state === 'off' && (
         <>
-          <p className="text-sm">
+          <p>
             {props.reviewEnabled
               ? `Recibe un aviso a las ${props.reviewTime} si aún no has hecho el repaso.`
               : 'Los avisos solo llegan con el repaso diario activado.'}
           </p>
           <NeedsConnection>
-            <button type="button" className="btn-primary" disabled={pending} onClick={activate}>
+            <button type="button" className="btn amarillo ancho" disabled={pending} onClick={activate}>
+              <Icono nombre="campana" />
               {pending ? 'Activando…' : 'Activar avisos'}
             </button>
           </NeedsConnection>
@@ -175,13 +173,17 @@ export function PushSettings(props: {
 
       {state === 'on' && (
         <>
-          <p className="text-sm font-semibold">Avisos activados en este dispositivo ✓</p>
+          <p className="estado-ok">
+            <Icono nombre="ok" />
+            Avisos activados en este dispositivo
+          </p>
           <NeedsConnection>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" className="btn-primary" disabled={pending} onClick={sendTest}>
+            <div>
+              <button type="button" className="btn suave ancho" disabled={pending} onClick={sendTest}>
+                <Icono nombre="campana" />
                 {pending ? 'Enviando…' : 'Enviar aviso de prueba'}
               </button>
-              <button type="button" className="btn-ghost" disabled={pending} onClick={deactivate}>
+              <button type="button" className="btn texto !mt-0.5 !pl-0" disabled={pending} onClick={deactivate}>
                 Desactivar avisos
               </button>
             </div>
@@ -190,7 +192,7 @@ export function PushSettings(props: {
       )}
 
       {msg && (
-        <p className={`text-sm ${msg.ok ? 'text-accent' : 'text-danger'}`} role={msg.ok ? 'status' : 'alert'}>
+        <p className={msg.ok ? 'estado-ok' : 'error-campo'} role={msg.ok ? 'status' : 'alert'}>
           {msg.text}
         </p>
       )}

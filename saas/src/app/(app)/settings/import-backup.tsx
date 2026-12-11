@@ -1,5 +1,6 @@
 'use client';
 import { NeedsConnection } from '@/components/needs-connection';
+import { Icono } from '@/components/ui/iconos';
 import { useState, useTransition } from 'react';
 import { importBackupAction } from '@/features/profile/actions';
 import type { ImportResult } from '@/features/profile/import';
@@ -22,15 +23,11 @@ export function ImportBackup() {
   const [msg, setMsg] = useState<Message | null>(null);
 
   return (
-    <section className="card space-y-3">
-      <p className="label">Traer datos</p>
-      <p className="text-sm text-muted">
-        Elige un archivo <code>mis-habitos-….json</code> exportado aquí o desde la app original. Se añadirá a lo que ya
-        tengas sin duplicar nada.
-      </p>
+    <>
       <NeedsConnection>
-        <label className={`btn-ghost w-full cursor-pointer ${pending ? 'opacity-50' : ''}`}>
-          {pending ? 'Importando…' : 'Elegir archivo'}
+        <label className="btn suave ancho cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-foco">
+          <Icono nombre="subida" />
+          {pending ? 'Importando…' : 'Traer datos'}
           <input
             type="file"
             accept="application/json,.json"
@@ -49,13 +46,19 @@ export function ImportBackup() {
           />
         </label>
       </NeedsConnection>
+      <p>
+        Elige un archivo <code>mis-habitos-….json</code> exportado aquí o desde la app original. Solo añade lo que falte;
+        no borra nada.
+      </p>
       {msg && (
-        <div className={msg.ok ? 'space-y-1 text-sm text-accent' : 'error'} role="status">
+        <div role="status">
           {msg.lines.map((line) => (
-            <p key={line}>{line}</p>
+            <p key={line} className={msg.ok ? 'estado-ok' : 'error-campo'}>
+              {line}
+            </p>
           ))}
         </div>
       )}
-    </section>
+    </>
   );
 }

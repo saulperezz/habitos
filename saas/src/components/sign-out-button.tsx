@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { signOutAction } from '@/features/profile/actions';
 import { unregisterPushAction } from '@/features/push/actions';
 import { estadoConexion } from '@/lib/offline/connectivity';
@@ -8,6 +8,8 @@ import { claveAplazada, clavePreguntadas } from '@/lib/offline/overlay';
 import { PUSH_FLAG, PUSH_SYNC_FLAG, currentSubscription, safeStorage } from '@/lib/push-client';
 import { NeedsConnection } from './needs-connection';
 import { useOffline } from './offline-provider';
+import { HojaInferior } from './ui/hoja-inferior';
+import { Icono } from './ui/iconos';
 
 /** Da de baja los avisos de ESTE dispositivo (FR-005) y cierra sesión. Lo primero nunca bloquea lo segundo. */
 async function forgetThisDevice(): Promise<void> {
@@ -27,7 +29,7 @@ const conLimite = (tarea: Promise<unknown>) =>
 export function SignOutButton() {
   const [pending, start] = useTransition();
   const { userId, pendientes } = useOffline();
-  const dialogo = useRef<HTMLDialogElement>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   const salir = () =>
     start(async () => {
@@ -47,31 +49,40 @@ export function SignOutButton() {
 
   return (
     <>
-      <NeedsConnection className="mt-2">
+      <NeedsConnection>
         <button
           type="button"
-          className="btn-ghost"
+          className="btn suave ancho"
           disabled={pending}
-          onClick={() => (pendientes > 0 ? dialogo.current?.showModal() : salir())}
+          onClick={() => (pendientes > 0 ? setConfirmando(true) : salir())}
         >
+          <Icono nombre="salir" />
           {pending ? 'Cerrando sesión…' : 'Cerrar sesión'}
         </button>
       </NeedsConnection>
-      <dialog
-        ref={dialogo}
-        aria-labelledby="salir-titulo"
-        aria-describedby="salir-texto"
-        className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-card border border-border bg-surface p-4 text-text backdrop:bg-black/50"
-      >
-        <h2 id="salir-titulo" className="text-lg font-bold">¿Cerrar sesión?</h2>
-        <p id="salir-texto" className="mt-2 text-sm">
-          Tienes {cambios} sin enviar. Se enviarán cuando vuelvas a entrar con esta cuenta en este dispositivo.
-        </p>
-        <form method="dialog" className="mt-4 flex flex-wrap justify-end gap-2">
-          <button className="btn-ghost">Cancelar</button>
-          <button className="btn-primary" onClick={salir}>Cerrar sesión</button>
-        </form>
-      </dialog>
+      {confirmando && (
+        <HojaInferior titulo="¿Cerrar sesión?" onCerrar={() => setConfirmando(false)}>
+          <div className="mt-3 rounded-control bg-hecho p-3 text-sm text-hecho-texto">
+            <p className="font-bold !text-hecho-texto">Tienes {cambios} sin enviar.</p>
+            <p className="mt-1 !text-hecho-texto">Se enviarán cuando vuelvas a entrar con esta cuenta en este dispositivo.</p>
+          </div>
+          <div className="repaso-botones mt-3.5">
+            <button
+              type="button"
+              className="btn negro grande"
+              onClick={() => {
+                setConfirmando(false);
+                salir();
+              }}
+            >
+              Cerrar sesión
+            </button>
+            <button type="button" className="btn suave grande" onClick={() => setConfirmando(false)}>
+              Cancelar
+            </button>
+          </div>
+        </HojaInferior>
+      )}
     </>
   );
 }

@@ -1,14 +1,14 @@
-// Service worker de Habitos: avisos push (spec 004) y uso sin conexión (spec 005).
+// Service worker de Mis Hábitos: avisos push (spec 004) y uso sin conexión (spec 005).
 // La carga de un aviso es {"t":"review"} o {"t":"test"}; nunca lleva datos del usuario.
 
 const URL_REPASO = '/review?desde=aviso';
 const ICONO = '/icons/icono-192.png';
 
-const ESTATICOS = 'habitos-estaticos-v1';
-const PAGINAS = 'habitos-paginas-v1';
-const RESPALDO = 'habitos-respaldo-v1';
+const ESTATICOS = 'habitos-estaticos-v2';
+const PAGINAS = 'habitos-paginas-v2';
+const RESPALDO = 'habitos-respaldo-v2';
 const CACHES = [ESTATICOS, PAGINAS, RESPALDO];
-const PANTALLAS = ['/today', '/tasks', '/notes'];
+const PANTALLAS = ['/today', '/tasks', '/notes', '/settings'];
 const PAGINA_RESPALDO = '/sin-conexion.html';
 const PRECARGA = [PAGINA_RESPALDO, ICONO, '/icons/icono-512.png', '/icons/apple-touch-icon.png', '/manifest.webmanifest'];
 const ESPERA_RED_MS = 4000;
@@ -176,7 +176,7 @@ self.addEventListener('push', (event) => {
       : { body: '¿Qué tal hoy? Haz el repaso de tus hábitos', tag: 'repaso-diario', renotify: false };
   // userVisibleOnly: siempre hay que mostrar una notificación.
   event.waitUntil(
-    self.registration.showNotification('Habitos', {
+    self.registration.showNotification('Mis Hábitos', {
       ...opciones,
       icon: ICONO,
       badge: ICONO,
