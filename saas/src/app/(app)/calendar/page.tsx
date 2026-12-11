@@ -30,8 +30,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const noteDays = new Set(notes.filter((n) => n.body.trim() !== '').map((n) => n.day));
 
   const selectedInMonth = selected.startsWith(month);
-  // Del día elegido: lo pendiente y lo que se dio por no terminado.
-  const dayTasks = selectedInMonth ? tasks.filter((t) => t.due_date === selected && !t.done_at) : [];
+  // Del día elegido, todas: las completadas salen con su estilo de hecho.
+  const dayTasks = selectedInMonth ? tasks.filter((t) => t.due_date === selected) : [];
   const note = notes.find((n) => n.day === selected);
 
   return (

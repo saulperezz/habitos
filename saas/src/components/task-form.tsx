@@ -9,7 +9,7 @@ import { Icono } from './ui/iconos';
 
 /** Alta de tarea: una barra que se despliega. Con `fixedDate` (calendario) la fecha viene dada. */
 export function TaskForm({ today, fixedDate }: { today: Day; fixedDate?: Day }) {
-  const vacia = (): ValoresTarea => ({ title: '', note: '', dueDate: fixedDate ?? today, dueTime: '' });
+  const vacia = (): ValoresTarea => ({ title: '', note: '', dueDate: fixedDate ?? '', dueTime: '' });
   const [abierto, setAbierto] = useState(false);
   const [valores, setValores] = useState<ValoresTarea>(vacia);
   const [error, setError] = useState<string | null>(null);

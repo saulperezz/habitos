@@ -48,7 +48,44 @@ export function HoyDiario({
   return <EditorDia key={today} day={today} today={today} saver={saver} />;
 }
 
-/** `/notes?d=<día>`: un día concreto, ya pasado o el de hoy. */
+/**
+ * `?d=` de la semana en curso. Como la vista de semana, usa la copia del dispositivo: abierto sin
+ * conexión enseña lo último guardado, no lo que tenía la página al guardarse.
+ */
+export function DiaDeLaSemana({
+  userId,
+  day,
+  timezone,
+  today,
+  monday,
+  notes: notesProp,
+  generadoEn,
+}: {
+  userId: string;
+  day: Day;
+  timezone: string;
+  today: Day;
+  monday: Day;
+  notes: Note[];
+  generadoEn: string;
+}) {
+  const datos = useMemo(
+    () => ({
+      today,
+      monday,
+      timezone,
+      notes: notesProp.map(({ day, body, updated_at }) => ({ day, body, updated_at })),
+    }),
+    [today, monday, timezone, notesProp],
+  );
+  const copia = useCopia('diario', datos, generadoEn).datos;
+  // Una copia de una semana posterior ya no trae este día.
+  const vigente = day >= copia.monday ? copia : datos;
+  const saver = useNoteSaver(userId, vigente.notes);
+  return <EditorDia day={day} today={vigente.today} saver={saver} />;
+}
+
+/** `/notes?d=<día>` de una semana anterior. */
 export function DiaFijo({ userId, day, today, notes }: { userId: string; day: Day; today: Day; notes: Note[] }) {
   const saver = useNoteSaver(userId, notes);
   return <EditorDia day={day} today={today} saver={saver} />;

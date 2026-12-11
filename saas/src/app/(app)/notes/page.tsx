@@ -3,7 +3,7 @@ import { requireSession } from '@/lib/server/session';
 import { listNotes, listNotesBefore } from '@/features/notes/queries';
 import { groupWeeks } from '@/features/notes/weeks';
 import { addDays, isValidDay, startOfWeek } from '@/lib/dates';
-import { DiaFijo, DiaFuturo, HoyDiario } from './dia-diario';
+import { DiaDeLaSemana, DiaFijo, DiaFuturo, HoyDiario } from './dia-diario';
 import { PastWeeksList } from './past-weeks-list';
 import { SemanaActual, SemanaPasada } from './semana-texto';
 
@@ -26,9 +26,10 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
     return <PastWeeksList weeks={weeks} />;
   }
 
-  if (d && isValidDay(d)) {
-    if (d > today) return <DiaFuturo day={d} today={today} />;
-    return <DiaFijo key={d} userId={user.id} day={d} today={today} notes={await listNotes(db, d, d)} />;
+  const dia = d && isValidDay(d) ? d : null;
+  if (dia && dia > today) return <DiaFuturo day={dia} today={today} />;
+  if (dia && dia < currentMonday) {
+    return <DiaFijo key={dia} userId={user.id} day={dia} today={today} notes={await listNotes(db, dia, dia)} />;
   }
 
   const pedida = w && isValidDay(w) ? startOfWeek(w) : null;
@@ -47,5 +48,6 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
     notes: await listNotes(db, currentMonday, today),
     generadoEn,
   };
+  if (dia) return <DiaDeLaSemana key={dia} day={dia} {...datos} />;
   return vista === 'semana' || pedida ? <SemanaActual {...datos} /> : <HoyDiario {...datos} />;
 }
