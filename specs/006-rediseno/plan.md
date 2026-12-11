@@ -173,6 +173,7 @@ saas/
 │   │   │   └── settings/                  # tarjetas; NeedsConnection en lo que necesita red
 │   │   └── (auth)/login/                  # Entrar (80, 81)
 │   ├── components/
+│   │   ├── ui/cabecera.tsx                # NUEVO: fecha o título + Ajustes (FR-007)
 │   │   ├── ui/fila.tsx                    # NUEVO
 │   │   ├── ui/hoja-inferior.tsx           # NUEVO (<dialog>)
 │   │   ├── ui/aviso-breve.tsx             # NUEVO (sustituye la pila de offline-banner)

@@ -8,7 +8,8 @@ corresponde a cada captura, y el comportamiento que no se ve en una imagen.
 ## 1. Estructura común
 
 - **Sin cabecera global.** Cada pantalla lleva su `.cabecera` (46 px = `--cabecera-h`): la fecha o
-  el título, y el botón de Ajustes (44×44) envuelto en `NeedsConnection`. Arriba hay una franja fija
+  el título, y el botón de Ajustes (44×44) envuelto en `NeedsConnection` (FR-007: Hoy, Tareas,
+  Calendario y la semana del Diario; la vista de día lleva ‹ y la fecha). Arriba hay una franja fija
   del color del fondo de alto `env(safe-area-inset-top)` (`.franja-sup`), para que el contenido no
   pase bajo la isla dinámica.
 - **Barra inferior** (`bottom-nav.tsx`):
@@ -42,7 +43,7 @@ corresponde a cada captura, y el comportamiento que no se ve en una imagen.
 | `24` | Nuevo hábito (hoja) | Nombre (40) y descripción (120) |
 | `30`–`32` | `/review` | Pantalla completa sin barra: inicio, pregunta («Sí, cumplido» / «Saltar», «N de M»), fin con resumen |
 | `40`–`44` | `/tasks` | Lista, crear, edición en línea, plegables «No finalizadas» y «Completadas recientemente», vacía («Nada pendiente. ¡Bien hecho!») |
-| `50`–`52` | `/calendar` | Mes con marcas de tareas y nota, día seleccionado, bloqueo sin conexión |
+| `50`–`52` | `/calendar` | Mes con marcas de tareas y nota, día seleccionado (pendientes y no finalizadas), bloqueo sin conexión |
 | `60` | `/notes` | Hoy en vista de día |
 | `61` | `/notes?vista=semana` | Semana como texto corrido |
 | `62`, `63` | `/notes` con teclado abierto, nota larga | Barra oculta, cursor con 2 líneas de margen |
@@ -67,6 +68,7 @@ Ver research D8.
   - «Todavía no», que despliega Hoy, Mañana y Otro día;
   - «Ahora no, decidiré luego».
 - Tras cada respuesta pasa a la siguiente, y tras la última se cierra sin aplazar.
+- Nunca se abre mientras el editor del Diario tiene el foco; espera a que se salga del Diario.
 - **Cierre a medias**: cualquier cierre sin haber respondido todas aplaza la hoja (FR-033).
   - Cuenta también ocultar la página con la hoja abierta.
 - **Zonas táctiles**: todos los botones miden al menos 44 px de alto. Una respuesta es un toque, y
@@ -119,7 +121,8 @@ Ver research D10 y `mockups/diario-implementacion.md`.
 
 ## 7. Repaso
 
-- Pantalla completa, sin barra inferior ni cabecera común.
+- Pantalla completa, sin barra inferior ni cabecera común. La barra y la pastilla se ocultan según
+  la ruta, desde el layout.
 - Pregunta **solo** por los hábitos sin marcar del día del repaso: «N de M», con los botones «Sí,
   cumplido» (negro) y «Saltar».
 - **Fin**: el resumen cuenta los marcados de antes como hechos (FR-051).

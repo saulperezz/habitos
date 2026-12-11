@@ -151,7 +151,7 @@ con las capturas `01`…`03`.
    Mañana la tarea pasa a esa fecha conservando su hora; con «Otro día» se abre el selector de fecha
    del sistema y la tarea pasa a la fecha elegida.
 6. **Cuando** respondo la última, **entonces** la hoja se cierra.
-7. **Cuando** pulso «Ahora no» (o «Ahora no, decidiré luego»), **entonces** la hoja se cierra y no
+7. **Cuando** pulso «Ahora no, decidiré luego» («Ahora no»), **entonces** la hoja se cierra y no
    vuelve a aparecer en ningún dispositivo de la cuenta hasta el día siguiente, aunque vuelva a abrir la app; las
    tareas siguen vencidas y destacadas en Tareas. Cerrar la hoja deslizándola, tocando fuera o
    cerrando la app tiene el mismo efecto.
@@ -299,6 +299,9 @@ sin conexión.
   fusión del diario (002 y 005), la exportación e importación (003) y los avisos (004).
 - **FR-006**: Todo elemento interactivo DEBE tener una zona táctil de al menos 44×44 px y ser un
   botón o campo real o tener rol y etiqueta accesibles.
+- **FR-007**: Las pantallas con barra inferior (Hoy, Tareas, Calendario y Diario) DEBEN llevar en su
+  cabecera el botón de Ajustes, como en los mockups. En el Diario va en la cabecera de la vista de
+  semana; la vista de un día sigue el prototipo (‹ y la fecha).
 
 **Hoy**
 
@@ -338,7 +341,8 @@ sin conexión.
   vencidas y la hoja no se ha aplazado ya ese día en la cuenta (FR-033), DEBE aparecer una hoja
   inferior que pregunte por ellas una a una, de la más antigua a la más reciente, con «¿La
   terminaste?», el título, cuándo vencía y el progreso «N de M» (o «Tienes una tarea vencida» si es
-  una sola).
+  una sola). La hoja NO DEBE abrirse mientras el editor del Diario tenga el foco: espera a que se
+  salga del Diario.
 - **FR-032**: Las respuestas DEBEN ser: «Sí» (la tarea queda completada), «No la terminé» (la tarea
   pasa a «No finalizadas») y «Todavía no» (ofrece Hoy, Mañana y Otro día; Otro día abre el selector
   de fecha del sistema y no permite fechas pasadas; la tarea conserva su hora).
@@ -384,7 +388,9 @@ sin conexión.
 
 - **FR-060**: El calendario NO DEBE mostrar información de hábitos; cada día DEBE indicar solo si
   tiene tareas y si tiene nota en el diario.
-- **FR-061**: Al tocar un día DEBEN mostrarse sus tareas y un acceso a su nota del diario.
+- **FR-061**: Al tocar un día DEBEN mostrarse sus tareas y un acceso a su nota del diario. Entre las
+  tareas aparecen también las no finalizadas de ese día, con su estilo de «No finalizada», como en
+  Tareas.
 
 **Diario**
 
