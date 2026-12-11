@@ -38,6 +38,7 @@ const datosHoy = (): DatosHoy => ({
     { id: 'b', name: 'Correr', description: null, position: 1, done: false, streakBefore: 5 },
   ],
   archived: [],
+  tasks: [],
   reviewDue: true,
   reviewCompleted: true,
 });
@@ -233,5 +234,58 @@ describe('006: aplicarPendientesTareas con «no finalizada»', () => {
     expect(aplicarPendientesTareas(antigua as DatosTareas, []).unfinished).toEqual([]);
     expect(aplicarPendientesTareas(antigua as DatosTareas, [editar('p1', { unfinished: true })]).unfinished.map((t) => t.id))
       .toEqual(['p1']);
+  });
+});
+
+describe('006: Hoy con las tareas de hoy', () => {
+  const conTareas = (): DatosHoy => ({
+    ...datosHoy(),
+    tasks: [tarea('vencida', { due_date: '2026-10-28' }), tarea('de-hoy', { due_date: '2026-11-01' })],
+  });
+  const ids = (d: DatosHoy) => d.tasks.map((t) => t.id);
+
+  it('una copia antigua sin tasks se lee como lista vacía', () => {
+    const antigua = datosHoy() as Partial<DatosHoy>;
+    delete antigua.tasks;
+    expect(hoyConPendientes(antigua as DatosHoy, [], '2026-11-01').tasks).toEqual([]);
+  });
+
+  it('una tarea creada sin conexión para hoy aparece; una futura o sin fecha, no', () => {
+    const cola = [
+      op({ tipo: 'task.create', entityId: 'n1', datos: { title: 'Hoy', dueDate: '2026-11-01' } }),
+      op({ tipo: 'task.create', entityId: 'n2', datos: { title: 'Mañana', dueDate: '2026-11-02' } }),
+      op({ tipo: 'task.create', entityId: 'n3', datos: { title: 'Algún día' } }),
+    ];
+    expect(ids(hoyConPendientes(conTareas(), cola, '2026-11-01'))).toEqual(['vencida', 'de-hoy', 'n1']);
+    // Al pasar de día, la de mañana ya toca.
+    expect(ids(hoyConPendientes(conTareas(), cola, '2026-11-02'))).toEqual(['vencida', 'de-hoy', 'n1', 'n2']);
+  });
+
+  it('completar, cerrar, reprogramar o borrar sin conexión la quita al momento', () => {
+    const editar = (datos: object) => op({ tipo: 'task.update', entityId: 'de-hoy', datos });
+    for (const cambio of [{ done: true }, { unfinished: true }, { dueDate: '2026-11-09' }]) {
+      expect(ids(hoyConPendientes(conTareas(), [editar(cambio)], '2026-11-01'))).toEqual(['vencida']);
+    }
+    const borrada = op({ tipo: 'task.delete', entityId: 'vencida', datos: {} });
+    expect(ids(hoyConPendientes(conTareas(), [borrada], '2026-11-01'))).toEqual(['de-hoy']);
+  });
+});
+
+describe('006: historial de la ficha al cambiar de día', () => {
+  const con = (): DatosHoy => {
+    const d = datosHoy();
+    return { ...d, habits: d.habits.map((h) => ({ ...h, recientes: ['2026-10-19', '2026-10-31'], mejorAntes: 3 })) };
+  };
+
+  it('añade el día hecho, descarta lo anterior a 13 días y actualiza la mejor racha', () => {
+    const [leer, correr] = avanzarDia(con(), '2026-11-02').habits;
+    expect(leer).toMatchObject({ recientes: ['2026-10-31', '2026-11-01'], mejorAntes: 4 });
+    expect(correr).toMatchObject({ recientes: ['2026-10-31'], mejorAntes: 3 });
+  });
+
+  it('sin esos datos (copia antigua) no se inventan', () => {
+    const [leer] = avanzarDia(datosHoy(), '2026-11-02').habits;
+    expect(leer).not.toHaveProperty('recientes');
+    expect(leer).not.toHaveProperty('mejorAntes');
   });
 });

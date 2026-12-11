@@ -23,7 +23,7 @@ export function TasksView({ datos, generadoEn }: { datos: DatosTareas; generadoE
         ) : (
           <ul className="space-y-2">
             {pending.map((t) => (
-              <TaskItem key={t.id} task={t} overdue={isOverdue(t, today, nowTime)} />
+              <TaskItem key={t.id} task={t} today={today} overdue={isOverdue(t, today, nowTime)} />
             ))}
           </ul>
         )}
@@ -33,7 +33,7 @@ export function TasksView({ datos, generadoEn }: { datos: DatosTareas; generadoE
           <h2 className="label">Completadas recientemente</h2>
           <ul className="space-y-2">
             {done.map((t) => (
-              <TaskItem key={t.id} task={t} />
+              <TaskItem key={t.id} task={t} today={today} />
             ))}
           </ul>
         </section>

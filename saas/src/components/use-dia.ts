@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { comprobarConexion } from '@/lib/offline/connectivity';
-import { todayIn, type Day } from '@/lib/dates';
+import { nowTimeIn, todayIn, type Day } from '@/lib/dates';
 
 const CADA_MS = 60_000;
 
@@ -54,4 +54,22 @@ export function useDia(timezone: string, hoyConocido: Day, puedeCambiar?: () => 
   }, [hoyConocido, timezone, router]);
 
   return calculado > hoyConocido ? calculado : hoyConocido;
+}
+
+function cadaMinuto(oyente: () => void): () => void {
+  const intervalo = setInterval(oyente, 15_000);
+  document.addEventListener('visibilitychange', oyente);
+  return () => {
+    clearInterval(intervalo);
+    document.removeEventListener('visibilitychange', oyente);
+  };
+}
+
+/** Hora actual (`HH:MM`) en la zona del usuario. En el servidor es `''`: nada vence por hora. */
+export function useHora(timezone: string): string {
+  return useSyncExternalStore(
+    cadaMinuto,
+    () => nowTimeIn(timezone, new Date()),
+    () => '',
+  );
 }

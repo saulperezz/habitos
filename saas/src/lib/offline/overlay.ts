@@ -18,6 +18,10 @@ export type HabitoHoy = {
   done: boolean;
   /** Racha que termina el día anterior a `today`. */
   streakBefore: number;
+  /** Días hechos de los 13 anteriores a `today` (ficha). No está en las copias anteriores a la 006. */
+  recientes?: Day[];
+  /** La racha más larga antes de `today`, dentro del último año (ficha). */
+  mejorAntes?: number;
 };
 
 /** `done` y `streakBefore` solo los tiene un hábito archivado aquí y aún sin confirmar. */
@@ -28,6 +32,9 @@ export type HabitoArchivado = {
   position: number;
   done?: boolean;
   streakBefore?: number;
+  recientes?: Day[];
+  mejorAntes?: number;
+  archivedAt?: string | null;
 };
 
 export type DatosHoy = {
@@ -35,6 +42,8 @@ export type DatosHoy = {
   timezone: string;
   habits: HabitoHoy[];
   archived: HabitoArchivado[];
+  /** Pendientes con fecha hasta hoy. Una copia anterior a la 006 no las tiene: se lee como `[]`. */
+  tasks: Task[];
   reviewDue: boolean;
   reviewCompleted: boolean;
 };
@@ -46,7 +55,15 @@ export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
   return {
     ...datos,
     today: dia,
-    habits: datos.habits.map((h) => ({ ...h, done: false, streakBefore: seguido && h.done ? h.streakBefore + 1 : 0 })),
+    habits: datos.habits.map((h) => ({
+      ...h,
+      done: false,
+      streakBefore: seguido && h.done ? h.streakBefore + 1 : 0,
+      ...(h.recientes && {
+        recientes: [...h.recientes, ...(h.done ? [datos.today] : [])].filter((d) => d >= addDays(dia, -13)),
+      }),
+      ...(h.mejorAntes !== undefined && { mejorAntes: Math.max(h.mejorAntes, h.done ? h.streakBefore + 1 : 0) }),
+    })),
     reviewDue: false,
     reviewCompleted: false,
   };
@@ -115,7 +132,16 @@ export function aplicarPendientesHoy(datos: DatosHoy, cambios: Operacion[]): Dat
 export function hoyConPendientes(datos: DatosHoy, cambios: Operacion[], dia: Day): DatosHoy {
   let visto = aplicarPendientesHoy(datos, cambios);
   while (visto.today < dia) visto = aplicarPendientesHoy(avanzarDia(visto, addDays(visto.today, 1)), cambios);
-  return visto;
+  return { ...visto, tasks: tareasDeHoy(datos.tasks ?? [], cambios, visto.today) };
+}
+
+/**
+ * Las tareas que enseña Hoy, con la cola aplicada. Se aplica sobre todas las conocidas y se filtra
+ * al final: una tarea creada para mañana aparece en cuanto cambia el día.
+ */
+function tareasDeHoy(tareas: Task[], cambios: Operacion[], hoy: Day): Task[] {
+  const base: DatosTareas = { today: hoy, nowTime: '', pending: tareas, done: [], unfinished: [] };
+  return aplicarPendientesTareas(base, cambios).pending.filter((t) => t.due_date !== null && t.due_date <= hoy);
 }
 
 /** El orden de `listPendingTasks`: fecha (sin fecha al final), sin hora antes, y creación. */

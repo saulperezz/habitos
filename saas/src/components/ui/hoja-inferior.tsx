@@ -45,7 +45,13 @@ export function HojaInferior({
       }}
       // El navegador puede cerrarlo sin pasar por `cancel` (segundo Esc seguido).
       onClose={(e) => {
-        if (e.target === hoja.current && !hoja.current.open) onCerrar('escape');
+        if (e.target !== hoja.current || hoja.current.open) return;
+        onCerrar('escape');
+        // Si quien la usa decide no cerrarla (hay algo escrito), vuelve a abrirse.
+        setTimeout(() => {
+          const dialogo = hoja.current;
+          if (dialogo?.isConnected && !dialogo.open) dialogo.showModal();
+        }, 0);
       }}
       onPointerDown={(e) => {
         // El velo es parte del <dialog>: fuera de su caja = tocar fuera.

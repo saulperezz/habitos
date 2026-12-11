@@ -540,3 +540,16 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   entero y se perdería también el texto editado.
 - **I6 · Barra inferior sin conexión**: «Necesita conexión» de Calendario queda solo para el lector
   de pantalla; a la vista se muestra apagado, como en el prototipo.
+- **I7 · Ficha del hábito**: «tu mejor racha» se calcula sobre el último año, que es lo que Hoy ya
+  pide. En una copia sin conexión anterior a la 006 no se muestran ni la mejor racha ni los 14 días,
+  en vez de enseñar ceros.
+- **I8 · Reordenar hábitos**: el prototipo no lo tiene; para no perder la función, «Subir» y «Bajar»
+  están en la edición de la ficha.
+- **I9 · Repaso fuera de hora**: se conserva el enlace «Hacer el repaso ahora» al final de Hoy
+  cuando aún no toca y no está hecho.
+- **I10 · Borrar un hábito archivado**: cada fila de «Archivados» tiene una papelera con
+  confirmación, además de «Recuperar».
+- **I11 · Formularios con texto sin guardar**: en las hojas de nuevo hábito y de edición, tocar
+  fuera, deslizar o Esc no cierran si hay algo escrito; hace falta «Cerrar» o «Cancelar».
+- **I12 · Deshacer al eliminar una tarea**: vuelve a crearla (con otro identificador) con su título,
+  nota, fecha, hora y estado.

@@ -50,6 +50,7 @@
   .marcador { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 16px; padding: 0 4px 10px; }
   .marcador p { font-size: var(--text-sm); font-weight: var(--font-weight-medio); line-height: 1.2; }
   .marcador p.cifra { font-size: var(--text-cifra); line-height: var(--text-cifra--line-height); font-weight: var(--font-weight-cifra); font-stretch: var(--font-stretch-cifra); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .marcador .cifra b { font-weight: inherit; }
   .marcador .cifra span { color: var(--color-texto-2); font-weight: var(--font-weight-normal); }
   .segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 8px; }
   .segmentos i { height: 10px; border-radius: 3px; background: var(--color-linea); }
@@ -157,7 +158,7 @@
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { min-height: 40px; min-width: 44px; padding: 0 14px; border-radius: var(--radius-pastilla); background: var(--color-superficie-2); font-weight: var(--font-weight-medio); font-size: var(--text-sm); position: relative; }
   .chip::after { content: ''; position: absolute; inset: -2px 0; } /* zona táctil 44 px */
-  .chip[aria-pressed='true'] { background: var(--color-texto); color: var(--color-fondo); }
+  .chip[aria-pressed='true'], .chip[data-activo] { background: var(--color-texto); color: var(--color-fondo); }
   /* El selector de fecha del sistema ocupa todo el botón «Otro día». */
   .chip input[type='date'] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; min-height: 0; opacity: 0; padding: 0; border: 0; }
   label.chip { display: inline-grid; place-items: center; cursor: pointer; }

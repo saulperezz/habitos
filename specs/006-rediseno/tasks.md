@@ -98,18 +98,18 @@ y oscuro, comparar con `10`, `12`–`17` y `20`–`24`, marcar y desmarcar y rec
 
 ### Pruebas de la historia 1
 
-- [ ] T032 [P] [US1] Añadir a `tests/offline-overlay.test.ts`: `DatosHoy.tasks` se lee como `[]` en una copia antigua; Hoy aplica la cola de tareas (`aplicarPendientesTareas`) a `tasks` (una tarea creada o completada sin conexión aparece o desaparece al momento)
+- [x] T032 [P] [US1] Añadir a `tests/offline-overlay.test.ts`: `DatosHoy.tasks` se lee como `[]` en una copia antigua; Hoy aplica la cola de tareas (`aplicarPendientesTareas`) a `tasks` (una tarea creada o completada sin conexión aparece o desaparece al momento)
 
 ### Implementación de la historia 1
 
-- [ ] T033 [US1] Ampliar `DatosHoy` en `src/lib/offline/overlay.ts` con `tasks: Task[]` (`[]` si la copia es anterior) y aplicarle la cola de tareas en `hoyConPendientes`
-- [ ] T034 [US1] Pedir en `src/app/(app)/today/page.tsx` las tareas de hoy con `listOverdueCandidates(db, today)` en el mismo `Promise.all` y pasarlas a `TodayView` dentro de `DatosHoy` (research D9)
-- [ ] T035 [US1] Rehacer `src/app/(app)/today/today-view.tsx` con la estética nueva: `Cabecera` con la fecha y el botón de Ajustes (FR-007), marcador «N/M» en `text-cifra` con barra de progreso proporcional, tarjeta negra «Es hora del repaso» si toca, hábitos con `Fila` (sin descripción), sección «Tareas de hoy» con las vencidas destacadas (`isOverdue`, etiqueta en peligro), cuadro de 26 px en zona de 56 px que completa con `task.update { done }` por `escribir()`, y «Ver todas» hacia `/tasks` (FR-010–FR-013)
-- [ ] T036 [US1] Añadir a `src/app/(app)/today/today-view.tsx` los estados «todo hecho» (`12`) y «sin hábitos» con sugerencias y «Nuevo hábito» (`13`), y la sección «Tareas de hoy» vacía del prototipo (FR-015)
-- [ ] T037 [US1] Rehacer `src/app/(app)/today/habit-manager.tsx`: «Nuevo hábito» como fila con borde discontinuo que abre `HojaInferior` con nombre (40) y descripción (120) (`24`); «Archivados» plegable con recuperar y borrar (`17`) (FR-014)
-- [ ] T038 [US1] Crear la ficha del hábito en `src/app/(app)/today/ficha-habito.tsx` dentro de `HojaInferior`: nombre, descripción, racha y últimos 14 días (hecho / no hecho); editar nombre y descripción con la validación actual (`21`); tocar el nombre en `Fila` la abre sin marcar ni desmarcar (FR-020, FR-021)
-- [ ] T039 [US1] Archivar desde la ficha en `src/app/(app)/today/ficha-habito.tsx`: el hábito sale de Hoy y aparece `AvisoBreve` «Hábito archivado · Deshacer» que lo devuelve con su historial; cada aviso deshace solo su propio archivado; sin conexión va por la cola como cualquier cambio (FR-022, `23`)
-- [ ] T040 [US1] Borrar desde la ficha en `src/app/(app)/today/ficha-habito.tsx` con confirmación que avisa de que se pierde el historial y ofrece «Archivar» como alternativa (`22`, FR-023)
+- [x] T033 [US1] Ampliar `DatosHoy` en `src/lib/offline/overlay.ts` con `tasks: Task[]` (`[]` si la copia es anterior) y aplicarle la cola de tareas en `hoyConPendientes`
+- [x] T034 [US1] Pedir en `src/app/(app)/today/page.tsx` las tareas de hoy con `listOverdueCandidates(db, today)` en el mismo `Promise.all` y pasarlas a `TodayView` dentro de `DatosHoy` (research D9)
+- [x] T035 [US1] Rehacer `src/app/(app)/today/today-view.tsx` con la estética nueva: `Cabecera` con la fecha y el botón de Ajustes (FR-007), marcador «N/M» en `text-cifra` con barra de progreso proporcional, tarjeta negra «Es hora del repaso» si toca, hábitos con `Fila` (sin descripción), sección «Tareas de hoy» con las vencidas destacadas (`isOverdue`, etiqueta en peligro), cuadro de 26 px en zona de 56 px que completa con `task.update { done }` por `escribir()`, y «Ver todas» hacia `/tasks` (FR-010–FR-013)
+- [x] T036 [US1] Añadir a `src/app/(app)/today/today-view.tsx` los estados «todo hecho» (`12`) y «sin hábitos» con sugerencias y «Nuevo hábito» (`13`), y la sección «Tareas de hoy» vacía del prototipo (FR-015)
+- [x] T037 [US1] Rehacer `src/app/(app)/today/habit-manager.tsx`: «Nuevo hábito» como fila con borde discontinuo que abre `HojaInferior` con nombre (40) y descripción (120) (`24`); «Archivados» plegable con recuperar y borrar (`17`) (FR-014)
+- [x] T038 [US1] Crear la ficha del hábito en `src/app/(app)/today/ficha-habito.tsx` dentro de `HojaInferior`: nombre, descripción, racha y últimos 14 días (hecho / no hecho); editar nombre y descripción con la validación actual (`21`); tocar el nombre en `Fila` la abre sin marcar ni desmarcar (FR-020, FR-021)
+- [x] T039 [US1] Archivar desde la ficha en `src/app/(app)/today/ficha-habito.tsx`: el hábito sale de Hoy y aparece `AvisoBreve` «Hábito archivado · Deshacer» que lo devuelve con su historial; cada aviso deshace solo su propio archivado; sin conexión va por la cola como cualquier cambio (FR-022, `23`)
+- [x] T040 [US1] Borrar desde la ficha en `src/app/(app)/today/ficha-habito.tsx` con confirmación que avisa de que se pierde el historial y ofrece «Archivar» como alternativa (`22`, FR-023)
 - [ ] T041 [US1] Comprobar con `npm run build && npm start` y el MCP de Playwright las capturas `10`, `12`–`17` y `20`–`24` a 390×844 y 360×780 en claro y oscuro, y SC-003 (`getBoundingClientRect().top` del título de la primera tarea < `innerHeight − alto de la barra` con 6 hábitos); guardar en `.playwright-mcp/006/` y corregir diferencias (quickstart §5)
 
 **Punto de control**: Hoy y la ficha funcionan solos, con y sin conexión.

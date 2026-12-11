@@ -97,7 +97,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             {dayTasks.length > 0 && (
               <ul className="space-y-2">
                 {dayTasks.map((t) => (
-                  <TaskItem key={t.id} task={t} showDate={false} overdue={isOverdue(t, today, nowTime)} />
+                  <TaskItem key={t.id} task={t} today={today} showDate={false} overdue={isOverdue(t, today, nowTime)} />
                 ))}
               </ul>
             )}

@@ -101,6 +101,18 @@ export function currentStreak(done: ReadonlySet<Day>, today: Day): number {
   return streak;
 }
 
+/** La racha más larga que hay en esos días. */
+export function longestStreak(done: ReadonlySet<Day>): number {
+  let mejor = 0;
+  for (const day of done) {
+    if (done.has(addDays(day, -1))) continue; // no es el principio de una racha
+    let largo = 1;
+    while (done.has(addDays(day, largo))) largo++;
+    mejor = Math.max(mejor, largo);
+  }
+  return mejor;
+}
+
 export function formatDay(day: Day, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }): string {
   return new Intl.DateTimeFormat('es-ES', { ...opts, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 }
