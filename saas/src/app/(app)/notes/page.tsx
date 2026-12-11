@@ -2,19 +2,18 @@ import type { Metadata } from 'next';
 import { requireSession } from '@/lib/server/session';
 import { listNotes, listNotesBefore } from '@/features/notes/queries';
 import { groupWeeks } from '@/features/notes/weeks';
-import { addDays, isValidDay, startOfWeek, type Day } from '@/lib/dates';
-import { CurrentWeek } from './current-week';
-import { PastWeek } from './past-week';
+import { addDays, isValidDay, startOfWeek } from '@/lib/dates';
+import { DiaFijo, DiaFuturo, HoyDiario } from './dia-diario';
 import { PastWeeksList } from './past-weeks-list';
+import { SemanaActual, SemanaPasada } from './semana-texto';
 
 export const metadata: Metadata = { title: 'Diario' };
 
 type Search = { d?: string; w?: string; vista?: string };
 
 /**
- * Diario semanal. La vista depende de la URL (contracts/diario-ui.md):
- * `/notes` semana actual · `?vista=anteriores` lista · `?w=<día>` semana pasada · `?d=<día>` desde el calendario.
- * Entrar desde la barra inferior (sin parámetros) abre siempre la semana actual (FR-032).
+ * Diario (spec 006, research D10): `/notes` hoy en vista de día · `?d=<día>` un día ·
+ * `?vista=semana` la semana en curso · `?w=<día>` otra semana · `?vista=anteriores` la lista.
  */
 export default async function NotesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { db, user, profile, today } = await requireSession();
@@ -27,32 +26,26 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
     return <PastWeeksList weeks={weeks} />;
   }
 
-  let pastMonday: Day | null = null;
-  let focusDay: Day | undefined;
-  if (w && isValidDay(w)) {
-    const monday = startOfWeek(w);
-    if (monday < currentMonday) pastMonday = monday;
-  } else if (d && isValidDay(d) && d <= today) {
-    if (d < currentMonday) pastMonday = startOfWeek(d);
-    else focusDay = d;
+  if (d && isValidDay(d)) {
+    if (d > today) return <DiaFuturo day={d} today={today} />;
+    return <DiaFijo key={d} userId={user.id} day={d} today={today} notes={await listNotes(db, d, d)} />;
   }
 
-  if (pastMonday) {
-    const notes = await listNotes(db, pastMonday, addDays(pastMonday, 6));
-    return <PastWeek key={pastMonday} userId={user.id} monday={pastMonday} currentMonday={currentMonday} notes={notes} />;
+  const pedida = w && isValidDay(w) ? startOfWeek(w) : null;
+  if (pedida && pedida < currentMonday) {
+    const notes = await listNotes(db, pedida, addDays(pedida, 6));
+    return (
+      <SemanaPasada key={pedida} userId={user.id} monday={pedida} currentMonday={currentMonday} today={today} notes={notes} />
+    );
   }
 
-  const notes = await listNotes(db, currentMonday, today);
-  return (
-    <CurrentWeek
-      key={focusDay ?? 'actual'}
-      userId={user.id}
-      timezone={profile.timezone}
-      today={today}
-      monday={currentMonday}
-      notes={notes}
-      generadoEn={generadoEn}
-      focusDay={focusDay}
-    />
-  );
+  const datos = {
+    userId: user.id,
+    timezone: profile.timezone,
+    today,
+    monday: currentMonday,
+    notes: await listNotes(db, currentMonday, today),
+    generadoEn,
+  };
+  return vista === 'semana' || pedida ? <SemanaActual {...datos} /> : <HoyDiario {...datos} />;
 }

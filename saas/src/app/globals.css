@@ -178,3 +178,14 @@
     border-radius: 8px;
   }
 }
+
+/* Escribiendo en el Diario (research D10): con el teclado abierto no se ve nada fijo abajo y hay
+   sitio para subir la última línea por encima del teclado. */
+html[data-escribiendo] .barra,
+html[data-escribiendo] .avisos,
+html[data-escribiendo] [data-estado-red] {
+  visibility: hidden;
+}
+html[data-escribiendo] main {
+  padding-bottom: calc(var(--teclado) + 4rem);
+}

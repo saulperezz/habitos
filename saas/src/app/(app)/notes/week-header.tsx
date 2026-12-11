@@ -1,31 +1,34 @@
 import Link from 'next/link';
-import { addDays, formatDayShort, type Day } from '@/lib/dates';
+import { Icono } from '@/components/ui/iconos';
+import { addDays, type Day } from '@/lib/dates';
+import { rangoSemana, semanaDel } from './fechas';
 
-const ARROW = 'grid size-11 shrink-0 place-items-center rounded-full text-2xl leading-none';
-
-/** «‹ SEMANA dd/mm/aaaa ›». La flecha › está desactivada en la semana actual (FR-023, FR-024). */
+/** «‹ Esta semana ›». La flecha › está desactivada en la semana actual. */
 export function WeekHeader({ monday, currentMonday }: { monday: Day; currentMonday: Day }) {
   const prev = addDays(monday, -7);
   const next = addDays(monday, 7);
   const isCurrent = monday >= currentMonday;
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <Link href={`/notes?w=${prev}`} aria-label="Semana anterior" className={`${ARROW} text-muted hover:bg-surface-2`}>
-        ‹
+    <div className="semana-cabeza">
+      <Link href={`/notes?w=${prev}`} aria-label="Semana anterior" className="icono-btn relleno">
+        <Icono nombre="atras" grosor={2.4} />
       </Link>
-      <h1 className="text-center text-lg font-bold tracking-wider">SEMANA {formatDayShort(monday)}</h1>
+      <p>
+        {isCurrent ? 'Esta semana' : semanaDel(monday)}
+        <small>{rangoSemana(monday)}</small>
+      </p>
       {isCurrent ? (
-        <span role="link" aria-label="Semana siguiente" aria-disabled="true" className={`${ARROW} text-muted opacity-30`}>
-          ›
+        <span role="link" aria-label="Semana siguiente" aria-disabled="true" className="icono-btn relleno">
+          <Icono nombre="adelante" grosor={2.4} />
         </span>
       ) : (
         <Link
-          href={next >= currentMonday ? '/notes' : `/notes?w=${next}`}
+          href={next >= currentMonday ? '/notes?vista=semana' : `/notes?w=${next}`}
           aria-label="Semana siguiente"
-          className={`${ARROW} text-muted hover:bg-surface-2`}
+          className="icono-btn relleno"
         >
-          ›
+          <Icono nombre="adelante" grosor={2.4} />
         </Link>
       )}
     </div>

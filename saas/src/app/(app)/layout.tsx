@@ -1,6 +1,7 @@
 import { BottomNav } from '@/components/bottom-nav';
 import { OfflineProvider } from '@/components/offline-provider';
 import { PushSync } from '@/components/push-sync';
+import { TecladoDiario } from '@/components/teclado-diario';
 import { AvisoBreve } from '@/components/ui/aviso-breve';
 import { requireSession } from '@/lib/server/session';
 
@@ -13,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="pantalla">{children}</main>
       <AvisoBreve />
       <BottomNav />
+      <TecladoDiario />
       <PushSync vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
     </OfflineProvider>
   );

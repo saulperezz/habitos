@@ -553,3 +553,10 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   fuera, deslizar o Esc no cierran si hay algo escrito; hace falta «Cerrar» o «Cancelar».
 - **I12 · Deshacer al eliminar una tarea**: vuelve a crearla (con otro identificador) con su título,
   nota, fecha, hora y estado.
+- **I13 · Diario sin conexión**: el service worker guarda `/notes` sin query, que ahora es la vista de
+  día de hoy. Sin conexión, `?vista=semana`, `?w=` y `?d=` muestran esa copia (la fecha de la
+  cabecera dice que es hoy). Antes la copia era la semana en curso, así que sin conexión ya no se
+  pueden releer los días anteriores de la semana. No se amplía `sw.js`, que en esta funcionalidad
+  solo cambia título, rutas guardadas y versión de caché.
+- **I14 · Estado de guardado en la semana**: en la vista de semana, «Guardando…» / «Sin guardar»
+  sale junto a «Ver notas anteriores».
