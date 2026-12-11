@@ -4,6 +4,7 @@ import { signOutAction } from '@/features/profile/actions';
 import { unregisterPushAction } from '@/features/push/actions';
 import { estadoConexion } from '@/lib/offline/connectivity';
 import { borrarCopias } from '@/lib/offline/idb';
+import { claveAplazada, clavePreguntadas } from '@/lib/offline/overlay';
 import { PUSH_FLAG, PUSH_SYNC_FLAG, currentSubscription, safeStorage } from '@/lib/push-client';
 import { NeedsConnection } from './needs-connection';
 import { useOffline } from './offline-provider';
@@ -36,6 +37,8 @@ export function SignOutButton() {
       safeStorage.remove('localStorage', PUSH_FLAG);
       safeStorage.remove('sessionStorage', PUSH_SYNC_FLAG);
       await conLimite(borrarCopias(userId));
+      safeStorage.remove('localStorage', claveAplazada(userId));
+      safeStorage.remove('localStorage', clavePreguntadas(userId));
       navigator.serviceWorker?.controller?.postMessage({ t: 'olvidar-paginas' });
       await signOutAction();
     });

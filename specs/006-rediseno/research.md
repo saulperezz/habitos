@@ -560,3 +560,9 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
   solo cambia título, rutas guardadas y versión de caché.
 - **I14 · Estado de guardado en la semana**: en la vista de semana, «Guardando…» / «Sin guardar»
   sale junto a «Ver notas anteriores».
+- **I15 · Hoja de vencidas con datos de otro dispositivo**: al volver a primer plano se evalúa con lo
+  último que sabe este dispositivo, sin pedirlo antes al servidor. Si la tarea se respondió en otro
+  dispositivo y la app no se ha vuelto a cargar, puede preguntarse otra vez, y la respuesta nueva
+  sustituye a la anterior.
+- **I16 · Hoja de vencidas y Diario**: si toca preguntar mientras se escribe, se pregunta al salir
+  de `/notes`. «Vencía hoy a las HH:MM» para las de hoy con la hora ya pasada.

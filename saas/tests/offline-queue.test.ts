@@ -315,3 +315,44 @@ describe('006: completada y no finalizada seguidas en la cola', () => {
     expect(resumen(cerrada)).toEqual([['task.update', B, { done: true }]]);
   });
 });
+
+describe('006: overdue.snooze', () => {
+  const aplazar = (day: string): CambioNuevo => ({ tipo: 'overdue.snooze', entityId: null, datos: { day }, etiqueta: 'Tareas vencidas' });
+
+  it('se queda solo la última sin enviar', () => {
+    const cola = [aplazar('2026-12-09'), taskCreate(), aplazar('2026-12-10')].reduce(anadir, [] as Operacion[]);
+    expect(resumen(cola)).toEqual([
+      ['task.create', B, { title: 'Pan' }],
+      ['overdue.snooze', null, { day: '2026-12-10' }],
+    ]);
+    const enviando = [enCola(1, aplazar('2026-12-09'), true)];
+    expect(compactar(enviando, nueva(aplazar('2026-12-10'))).borrar).toEqual([]);
+  });
+
+  it('es un PATCH a /api/v1/me', () => {
+    expect(aPeticion(enCola(1, aplazar('2026-12-10')))).toEqual({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      body: { overdueSnoozedDay: '2026-12-10' },
+    });
+  });
+
+  it('validarCambio no pide identificador y rechaza un día mal formado', () => {
+    expect(validarCambio(aplazar('2026-12-10')).ok).toBe(true);
+    expect(validarCambio(aplazar('10/12/2026')).ok).toBe(false);
+  });
+
+  it('un rechazo se descarta con el aviso genérico, nunca como «borrado en otro dispositivo»', () => {
+    const operacion = enCola(1, aplazar('2026-12-10'));
+    for (const status of [400, 404]) {
+      expect(clasificar(operacion, { status, mensaje: 'Fecha inválida' })).toEqual({
+        accion: 'descartar',
+        motivo: 'rechazo',
+        mensaje: 'Fecha inválida',
+      });
+    }
+    expect(textoAviso(operacion, { motivo: 'rechazo', mensaje: 'Fecha inválida' }, 0)).toBe(
+      'No se ha guardado “Tareas vencidas”: Fecha inválida.',
+    );
+  });
+});

@@ -21,11 +21,13 @@ export type DatosPorTipo = {
     unfinished?: boolean;
   };
   'task.delete': SinDatos;
+  /** «Ahora no» en las tareas vencidas: el día en que se aplazó (spec 006). */
+  'overdue.snooze': { day: string };
 };
 
 export type TipoOperacion = keyof DatosPorTipo;
 
-/** Lo que la interfaz quiere cambiar. `entityId` es `null` solo en `habit.reorder`. */
+/** Lo que la interfaz quiere cambiar. `entityId` es `null` en `habit.reorder` y `overdue.snooze`. */
 export type CambioNuevo = {
   [T in TipoOperacion]: { tipo: T; entityId: string | null; datos: DatosPorTipo[T]; etiqueta: string };
 }[TipoOperacion];
@@ -97,8 +99,9 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
     }
 
     case 'habit.reorder':
-      // Regla 6: el último contiene el orden completo.
-      return { ...tal, borrar: libres.filter((o) => o.tipo === 'habit.reorder').map((o) => o.seq) };
+    case 'overdue.snooze':
+      // Regla 6: el último contiene el orden completo (o el último día aplazado).
+      return { ...tal, borrar: libres.filter((o) => o.tipo === nueva.tipo).map((o) => o.seq) };
 
     default:
       return tal;
@@ -161,6 +164,8 @@ export function aPeticion(op: NuevaOperacion): Peticion {
       return { method: 'PATCH', url: tarea, body: op.datos };
     case 'task.delete':
       return { method: 'DELETE', url: tarea };
+    case 'overdue.snooze':
+      return { method: 'PATCH', url: '/api/v1/me', body: { overdueSnoozedDay: op.datos.day } };
   }
 }
 
@@ -182,7 +187,8 @@ export function clasificar(op: NuevaOperacion, respuesta: Respuesta | Error): Cl
   const { status, mensaje } = respuesta;
   if (status >= 200 && status < 300) return { accion: 'confirmar' };
   if (status === 401) return { accion: 'pausar' };
-  if (status === 404 && !op.tipo.endsWith('.create')) return { accion: 'descartar', motivo: 'borrado' };
+  // Un alta no puede estar «borrada», y el perfil (`overdue.snooze`) existe siempre.
+  if (status === 404 && !op.tipo.endsWith('.create') && op.tipo !== 'overdue.snooze') return { accion: 'descartar', motivo: 'borrado' };
   if ([400, 404, 409, 413, 422].includes(status)) {
     return { accion: 'descartar', motivo: 'rechazo', mensaje: mensaje ?? 'El servidor no lo ha aceptado' };
   }

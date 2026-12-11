@@ -1,6 +1,7 @@
 /** Datos de las vistas: copia o *props* (research D7) y cambio de día (D11). Módulo puro. */
 import { addDays, type Day } from '@/lib/dates';
 import type { Task } from '@/lib/db/types';
+import { isOverdue } from '@/features/tasks/queries';
 import type { Operacion } from './queue';
 
 export type Copia<T> = { datos: T; generadoEn: string };
@@ -78,6 +79,43 @@ export type DatosDiario = {
   timezone: string;
   notes: { day: Day; body: string; updated_at: string }[];
 };
+
+/** Lo que necesita la hoja de tareas vencidas (spec 006). */
+export type DatosVencidas = {
+  today: Day;
+  timezone: string;
+  /** Pendientes con fecha hasta hoy. */
+  tareas: Task[];
+  /** El día en que se pulsó «Ahora no» en la cuenta. */
+  aplazadaEl: Day | null;
+};
+
+/** Las ya preguntadas un día con «Todavía no», en este dispositivo. */
+export type Preguntadas = { dia: Day; ids: string[] };
+
+/** Claves de `localStorage` de la hoja, por cuenta. Se borran al cerrar sesión. */
+export const claveAplazada = (userId: string) => `habitos:vencidas-aplazadas:${userId}`;
+export const clavePreguntadas = (userId: string) => `habitos:vencidas-preguntadas:${userId}`;
+
+/** Las vencidas por las que toca preguntar, de la más antigua a la más reciente. */
+export function vencidasParaPreguntar(
+  datos: DatosVencidas,
+  cambios: Operacion[],
+  ahora: { today: Day; time: string },
+  preguntadas: Preguntadas | null,
+): Task[] {
+  const base: DatosTareas = { today: ahora.today, nowTime: ahora.time, pending: datos.tareas, done: [], unfinished: [] };
+  const yaPreguntadas = new Set(preguntadas?.dia === ahora.today ? preguntadas.ids : []);
+  return [...aplicarPendientesTareas(base, cambios).pending]
+    .sort(ordenPendientes)
+    .filter((t) => isOverdue(t, ahora.today, ahora.time) && !yaPreguntadas.has(t.id));
+}
+
+/** `false` si «Ahora no» ya se pulsó hoy: en la cuenta, aún en la cola o en este dispositivo. */
+export function debePreguntar(datos: DatosVencidas, cambios: Operacion[], marcaLocal: string | null, hoy: Day): boolean {
+  if (datos.aplazadaEl === hoy || marcaLocal === hoy) return false;
+  return !cambios.some((op) => op.tipo === 'overdue.snooze' && op.datos.day === hoy);
+}
 
 // ===== Cambios sin confirmar encima de los datos (FR-002) =====
 

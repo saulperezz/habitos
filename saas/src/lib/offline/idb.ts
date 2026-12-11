@@ -8,7 +8,7 @@ import { elegirCopia, type Copia } from './overlay';
 const BASE = 'habitos-sin-conexion';
 const VERSION = 1;
 
-export type Vista = 'hoy' | 'tareas' | 'diario';
+export type Vista = 'hoy' | 'tareas' | 'diario' | 'vencidas';
 
 let conexion: Promise<IDBDatabase> | null = null;
 
