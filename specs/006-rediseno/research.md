@@ -586,3 +586,23 @@ Cada una es una **Decisión de implementación, pendiente de revisar**.
 - **I24 · `sin-conexion.html`**: el texto ya no cita los ajustes entre lo que necesita conexión.
 - **I25 · Pruebas del service worker**: las cachés esperadas pasan a `v2`, se precargan cuatro
   pantallas y el caso «sección sin copia» usa `/calendar`, porque `/settings` ahora se guarda.
+- **I26 · Engranaje sin conexión**: el botón de Ajustes deja de desactivarse sin conexión, porque
+  Ajustes ya se abre desde la caché (FR-081).
+- **I27 · Borrar hábito**: la confirmación pone «Borrar hábito» en una fila y «Archivar» y
+  «Cancelar» debajo (el prototipo no tiene «Archivar», pero FR-023 lo pide).
+
+## Resultados de la comprobación con sesión (2026-12-11, build de producción local)
+
+- **SC-002 (C3)**: 10 toques en el círculo de un hábito; la fila cambia de color entre 10 y 35 ms
+  (objetivo < 100 ms). Medido en el navegador de escritorio, no en el iPhone.
+- **SC-003**: con 6 hábitos, el título de la primera tarea queda a 610 px (límite: 784 px a
+  390×844 y 720 px a 360×780).
+- Sin desplazamiento horizontal ni zonas táctiles menores de 44×44 en Hoy, Tareas, Calendario,
+  Diario (hoy, semana y anteriores), Ajustes y Repaso.
+- Quickstart §3.1–§3.5 y §4: correctos. «Otra ventana» se simuló borrando la marca local, y el
+  «esta noche» de §3.3 cambiando la zona horaria de la cuenta de pruebas.
+- **Diferencias con el prototipo que se mantienen**: botón «Guardar» en el repaso diario (I23);
+  texto del aviso de cambio descartado (el de la 005); «Cerrar sesión» sin conexión se desactiva
+  (005); orden de tareas del mismo día.
+- **Sin comprobar**: `71` (en local no hay clave de avisos), `81` (haría falta escribir una
+  contraseña) y `82` (no hay forma de provocar el error sin cambiar código).

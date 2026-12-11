@@ -110,7 +110,7 @@ y oscuro, comparar con `10`, `12`–`17` y `20`–`24`, marcar y desmarcar y rec
 - [x] T038 [US1] Crear la ficha del hábito en `src/app/(app)/today/ficha-habito.tsx` dentro de `HojaInferior`: nombre, descripción, racha y últimos 14 días (hecho / no hecho); editar nombre y descripción con la validación actual (`21`); tocar el nombre en `Fila` la abre sin marcar ni desmarcar (FR-020, FR-021)
 - [x] T039 [US1] Archivar desde la ficha en `src/app/(app)/today/ficha-habito.tsx`: el hábito sale de Hoy y aparece `AvisoBreve` «Hábito archivado · Deshacer» que lo devuelve con su historial; cada aviso deshace solo su propio archivado; sin conexión va por la cola como cualquier cambio (FR-022, `23`)
 - [x] T040 [US1] Borrar desde la ficha en `src/app/(app)/today/ficha-habito.tsx` con confirmación que avisa de que se pierde el historial y ofrece «Archivar» como alternativa (`22`, FR-023)
-- [ ] T041 [US1] Comprobar con `npm run build && npm start` y el MCP de Playwright las capturas `10`, `12`–`17` y `20`–`24` a 390×844 y 360×780 en claro y oscuro, y SC-003 (`getBoundingClientRect().top` del título de la primera tarea < `innerHeight − alto de la barra` con 6 hábitos); guardar en `.playwright-mcp/006/` y corregir diferencias (quickstart §5)
+- [x] T041 [US1] Comprobar con `npm run build && npm start` y el MCP de Playwright las capturas `10`, `12`–`17` y `20`–`24` a 390×844 y 360×780 en claro y oscuro, y SC-003 (`getBoundingClientRect().top` del título de la primera tarea < `innerHeight − alto de la barra` con 6 hábitos); guardar en `.playwright-mcp/006/` y corregir diferencias (quickstart §5)
 
 **Punto de control**: Hoy y la ficha funcionan solos, con y sin conexión.
 
@@ -136,7 +136,7 @@ siempre visible, sin perder texto.
 - [x] T049 [US2] Quitar «Editar/Hecho» de `src/app/(app)/notes/past-week.tsx` (o sustituirlo por `SemanaTexto`) y borrar `src/app/(app)/notes/current-week.tsx` si deja de usarse (FR-074)
 - [x] T050 [P] [US2] Reestilar `src/app/(app)/notes/week-header.tsx`, `src/app/(app)/notes/past-weeks-list.tsx` y `src/app/(app)/notes/save-status.tsx` con los tokens y los estados de la 005 (FR-071)
 - [x] T051 [US2] Actualizar en `tests/notes-weeks.test.ts` y `tests/offline-diary.test.ts` solo lo que cambie a propósito por las rutas nuevas y la ausencia de «Editar/Hecho» (SC-005), sin tocar las pruebas del guardado
-- [ ] T052 [US2] Comprobar con el MCP de Playwright `60`–`66` en las cuatro variantes y quickstart §5.4 (tocar el hueco deja el cursor al final; con foco, `html[data-escribiendo]` puesto y barra con `visibility: hidden`; al quitar el foco, la barra vuelve)
+- [x] T052 [US2] Comprobar con el MCP de Playwright `60`–`66` en las cuatro variantes y quickstart §5.4 (tocar el hueco deja el cursor al final; con foco, `html[data-escribiendo]` puesto y barra con `visibility: hidden`; al quitar el foco, la barra vuelve)
 
 **Punto de control**: Diario completo en escritorio; queda la validación en iPhone (fase final).
 
@@ -163,7 +163,7 @@ la cuenta y funcionamiento sin conexión.
 - [x] T059 [US3] En `src/app/(app)/vencidas-hoja.tsx`, `aplazar()`: cualquier cierre que no sea responder la última («Ahora no, decidiré luego», deslizar, tocar fuera, Esc, y `pagehide`/`visibilitychange → hidden` con la hoja abierta) guarda el día natural (`todayIn(timezone)`, no el corte de las 04:00) en `localStorage` `habitos:vencidas-aplazadas:<userId>` y luego `escribir({ op: 'overdue.snooze', accion: snoozeOverdueAction })` (FR-033)
 - [x] T060 [US3] Montar `VencidasHoja` en `src/app/(app)/layout.tsx` dentro de `OfflineProvider`, pidiendo `listOverdueCandidates(db, today)` y pasando `{ tareas, today, timezone, aplazadaEl: profile.overdue_snoozed_day, generadoEn }`
 - [x] T061 [P] [US3] Borrar `habitos:vencidas-aplazadas:<userId>` y `habitos:vencidas-preguntadas:<userId>` al cerrar sesión en `src/components/sign-out-button.tsx`, junto a lo que ya borra (data-model §3.3)
-- [ ] T062 [US3] Comprobar con el MCP de Playwright `01`–`03` en las cuatro variantes y recorrer quickstart §4 y §3.2 (sin conexión, «Ahora no» no vuelve al recargar ni en otra ventana privada tras sincronizar)
+- [x] T062 [US3] Comprobar con el MCP de Playwright `01`–`03` en las cuatro variantes y recorrer quickstart §4 y §3.2 (sin conexión, «Ahora no» no vuelve al recargar ni en otra ventana privada tras sincronizar)
 
 **Punto de control**: la hoja de vencidas funciona sola, con y sin conexión.
 
@@ -182,7 +182,7 @@ finalizadas» y «Completadas recientemente».
 - [x] T064 [US4] Rehacer `src/app/(app)/tasks/tasks-view.tsx`: `Cabecera` «Tareas» con el botón de Ajustes (FR-007); barra «Nueva tarea» que despliega título, nota, fecha y hora (FR-041); pendientes con fecha y hora en el orden actual y vencidas destacadas (FR-040); plegables «No finalizadas» y «Completadas recientemente» (20 más recientes cada una, FR-043); vacío «Nada pendiente. ¡Bien hecho!» (FR-045)
 - [x] T065 [P] [US4] Reestilar `src/components/task-item.tsx`: tocar el título edita en línea título, nota, fecha y hora, y guarda al pulsar «Guardar» y al salir del campo por `escribir()` (FR-042); en las no finalizadas, «Reabrir» (`task.update { unfinished: false }`) y borrar (FR-044)
 - [x] T066 [P] [US4] Reestilar `src/components/task-form.tsx` con `.campo` y los botones nuevos, sin cambiar la validación
-- [ ] T067 [US4] Comprobar con el MCP de Playwright `40`–`44` en las cuatro variantes y quickstart §3.1 («No la terminé» sin conexión pasa al momento a «No finalizadas» y sigue así tras sincronizar y recargar)
+- [x] T067 [US4] Comprobar con el MCP de Playwright `40`–`44` en las cuatro variantes y quickstart §3.1 («No la terminé» sin conexión pasa al momento a «No finalizadas» y sigue así tras sincronizar y recargar)
 
 **Punto de control**: Tareas funciona sola; junto con la historia 3, el ciclo vencida → no finalizada → reabrir está completo.
 
@@ -205,7 +205,7 @@ ya está probado en T007.
 - [x] T069 [US5] Añadir `repasoPendiente(datos, diaRepaso, hechoLocal)` a `src/lib/offline/overlay.ts` y usarla en `src/app/(app)/today/today-view.tsx` para la tarjeta «Es hora del repaso», recordando en el componente el día ya hecho mientras el servidor confirma con `reviewCompleted` (research D6, FR-052)
 - [x] T070 [US5] Rehacer `src/app/(app)/review/review-flow.tsx` a pantalla completa (sin barra ni cabecera común): pregunta solo por los hábitos sin marcar del día del repaso con «N de M»; «Sí, cumplido» (negro) envía `yes` y «Saltar» envía `skip`; sin botón «No»; el resumen final cuenta como hechos los ya marcados; sin hábitos por preguntar muestra el fin directamente (FR-050, FR-051, `30`–`32`)
 - [x] T071 [US5] Ajustar `src/app/(app)/review/page.tsx` para pasar los hábitos ya marcados del día del repaso (regla de las 04:00, FR-053) y ocultar la barra inferior y la pastilla en `/review` desde el layout, según la ruta (`usePathname` en un componente cliente que monta `src/app/(app)/layout.tsx`); sin reglas CSS globales ni atributos en `<html>`
-- [ ] T072 [US5] Comprobar con el MCP de Playwright `30`–`32` en las cuatro variantes y quickstart §3.3 (marcar los 6 hábitos sin conexión oculta la tarjeta al momento; tras sincronizar, `GET /api/v1/review?day=<hoy>` da `completed: true`)
+- [x] T072 [US5] Comprobar con el MCP de Playwright `30`–`32` en las cuatro variantes y quickstart §3.3 (marcar los 6 hábitos sin conexión oculta la tarjeta al momento; tras sincronizar, `GET /api/v1/review?day=<hoy>` da `completed: true`)
 
 **Punto de control**: repaso completo y repaso automático visibles en Hoy.
 
@@ -231,7 +231,7 @@ conexión.
 - [x] T078 [P] [US6] Reestilar `src/app/(app)/settings/push-settings.tsx`, `src/app/(app)/settings/export-backup.tsx`, `src/app/(app)/settings/import-backup.tsx`, `src/app/(app)/settings/profile-form.tsx`, `src/app/(app)/settings/delete-account.tsx` y `src/components/sign-out-button.tsx` con los botones y campos nuevos, sin cambiar su lógica
 - [x] T079 [P] [US6] Rehacer `src/app/(auth)/login/page.tsx` y `src/app/(auth)/login/login-form.tsx` con «Mis Hábitos» y la estética del prototipo, con los errores en `.error-campo` (`80`, `81`)
 - [x] T080 [P] [US6] Rehacer `src/app/(app)/error.tsx` (`82`), `src/app/not-found.tsx` y `src/app/page.tsx` con la estética nueva y «Mis Hábitos» (FR-082, SC-008)
-- [ ] T081 [US6] Comprobar con el MCP de Playwright `50`–`52`, `70`–`73` y `80`–`82` en las cuatro variantes y recorrer quickstart §3.4 y §3.5 (Ajustes desde la caché sin conexión; cachés `v2` en *Cache Storage*, sin `v1`; Archivo en `/_next/static/media/`)
+- [ ] T081 [US6] Comprobar con el MCP de Playwright `50`–`52`, `70`–`73` y `80`–`82` en las cuatro variantes y recorrer quickstart §3.4 y §3.5 (Ajustes desde la caché sin conexión; cachés `v2` en *Cache Storage*, sin `v1`; Archivo en `/_next/static/media/`) (pendiente: comprobadas `50`–`52`, `70`, `72`, `73`, `80` y quickstart §3.4–§3.5; faltan `71` con la clave de avisos, `81`, `82` y las cuatro variantes de `80`)
 
 **Punto de control**: todas las historias funcionan por separado.
 
@@ -244,7 +244,7 @@ conexión.
 - [x] T082 [P] Buscar en `src/` y `public/` textos visibles con «Habitos» sin «Mis» (sin contar `X-Habitos-Usuario`, las claves `habitos:` ni los nombres de caché) y corregirlos (SC-008)
 - [x] T083 [P] Buscar en `src/` restos de la paleta y utilidades antiguas (`--bg`, `--accent`, `text-accent`, `btn-primary`…) y sustituirlos por los tokens nuevos
 - [x] T084 Ejecutar `npm run lint && npm run typecheck && npm test && npm run build` y dejarlo todo en verde (quickstart §1, SC-005)
-- [ ] T085 Recorrer quickstart §5 completo con el MCP de Playwright: todas las filas de `contracts/interfaz.md` §2 (salvo `11`, variante B no implementada) a 390×844 y 360×780 en claro y oscuro, y las medidas de §5.3 (sin desplazamiento horizontal, SC-003, zonas táctiles ≥ 44×44, SC-008); medir en el build de producción local el tiempo entre tocar el círculo de un hábito y que la fila se ponga amarilla (objetivo < 100 ms, SC-002) y anotar el resultado en `research.md`
+- [ ] T085 Recorrer quickstart §5 completo con el MCP de Playwright: todas las filas de `contracts/interfaz.md` §2 (salvo `11`, variante B no implementada) a 390×844 y 360×780 en claro y oscuro, y las medidas de §5.3 (sin desplazamiento horizontal, SC-003, zonas táctiles ≥ 44×44, SC-008); medir en el build de producción local el tiempo entre tocar el círculo de un hábito y que la fila se ponga amarilla (objetivo < 100 ms, SC-002) y anotar el resultado en `research.md` (pendiente: hechas todas las medidas, C3 y las capturas salvo `71`, `81`, `82` y las cuatro variantes de `80`)
 - [ ] T086 Validar el Diario en un iPhone real con la vista previa de Vercel (quickstart §6, SC-004, SC-007); si hay tirones o el cursor queda tapado, aplicar el plan B de research D10 detrás de `mantenerCursor` en `src/components/teclado-diario.tsx` y repetir §6 (pendiente: validación en móvil: probar en un iPhone, con la vista previa de Vercel, que el teclado no tapa el cursor y la barra no aparece sobre él (quickstart §6, SC-004, SC-007))
 - [ ] T087 Confirmar quickstart §3.6 en un dispositivo: el aviso de prueba sigue llegando, su título es «Mis Hábitos», al tocarlo se abre la app como antes y `git diff master -- saas/public/sw.js` solo cambia, dentro de `push`, la línea del título (pendiente: validación en móvil: enviar el aviso de prueba al dispositivo, ver el título «Mis Hábitos» y que al tocarlo abre la app; el diff de sw.js ya está comprobado: en `push` solo cambia la línea del título)
 - [ ] T088 Recorrer quickstart §7 (escenarios de aceptación de las historias 1–6 en la vista previa de Vercel y «Comprobación de Constitución» del plan) antes de abrir el PR a `master` (pendiente: validación en móvil: recorrer en el móvil, con la vista previa de Vercel, los escenarios de las historias 1–6 (quickstart §7))

@@ -24,8 +24,14 @@ export function TaskForm({ today, fixedDate }: { today: Day; fixedDate?: Day }) 
   if (!abierto) {
     return (
       <div className="nueva-tarea">
-        <input readOnly placeholder="Añadir tarea…" aria-label="Nueva tarea" onClick={abrir} onKeyDown={(e) => e.key === 'Enter' && abrir()} />
-        <button type="button" className="btn amarillo compacto" onClick={abrir}>
+        <input
+          readOnly
+          placeholder={fixedDate ? 'Añadir tarea para este día…' : 'Añadir tarea…'}
+          aria-label={fixedDate ? 'Nueva tarea para este día' : 'Nueva tarea'}
+          onClick={abrir}
+          onKeyDown={(e) => e.key === 'Enter' && abrir()}
+        />
+        <button type="button" className={`btn compacto ${fixedDate ? 'suave' : 'amarillo'}`} onClick={abrir}>
           <Icono nombre="mas" grosor={2.6} />
           Añadir
         </button>

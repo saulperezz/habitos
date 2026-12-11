@@ -63,8 +63,11 @@ export function SignOutButton() {
       {confirmando && (
         <HojaInferior titulo="¿Cerrar sesión?" onCerrar={() => setConfirmando(false)}>
           <div className="mt-3 rounded-control bg-hecho p-3 text-sm text-hecho-texto">
-            <p className="font-bold !text-hecho-texto">Tienes {cambios} sin enviar.</p>
-            <p className="mt-1 !text-hecho-texto">Se enviarán cuando vuelvas a entrar con esta cuenta en este dispositivo.</p>
+            <p className="font-bold !text-hecho-texto">Hay {cambios} sin enviar.</p>
+            <p className="mt-1 !text-hecho-texto">
+              {pendientes === 1 ? 'Se queda guardado en este dispositivo y se enviará' : 'Se quedan guardados en este dispositivo y se enviarán'}{' '}
+              cuando vuelvas a entrar con esta misma cuenta. Con otra cuenta no se mezclan.
+            </p>
           </div>
           <div className="repaso-botones mt-3.5">
             <button

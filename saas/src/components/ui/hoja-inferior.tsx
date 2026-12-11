@@ -30,6 +30,7 @@ export function HojaInferior({
   useEffect(() => {
     const dialogo = hoja.current!;
     if (!dialogo.open) dialogo.showModal();
+    if (document.activeElement instanceof HTMLButtonElement) dialogo.focus();
     return () => dialogo.close();
   }, []);
 
@@ -37,6 +38,7 @@ export function HojaInferior({
     <dialog
       ref={hoja}
       className="hoja"
+      tabIndex={-1}
       aria-labelledby={titulo ? idTitulo : undefined}
       aria-label={titulo ? undefined : etiqueta}
       onCancel={(e) => {

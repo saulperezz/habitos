@@ -91,7 +91,7 @@ export function ReviewFlow({
     return (
       <div className="repaso-fondo-negro">
         <div className="repaso-pantalla">
-          <Barra />
+          <Barra sobreNegro />
           <div className="repaso-cuerpo">
             <p className="antetitulo">{dayLabel}</p>
             <h1>Es hora del repaso</h1>
@@ -127,7 +127,7 @@ export function ReviewFlow({
         <Barra />
         <div className="repaso-cuerpo">
           <span className="chispa grid size-16 place-items-center rounded-[18px] bg-hecho text-hecho-texto">
-            <Icono nombre="check" grosor={3} className="size-8" />
+            <Icono nombre="check" grosor={3} className="size-16" />
           </span>
           <h1 className="mt-2">El repaso de hoy ya está hecho</h1>
           <p className="desc">
@@ -198,11 +198,11 @@ export function ReviewFlow({
 }
 
 /** La cabecera del repaso: el progreso y salir. */
-function Barra({ texto = '', salir = 'Cerrar' }: { texto?: string; salir?: string }) {
+function Barra({ texto = '', salir = 'Cerrar', sobreNegro = false }: { texto?: string; salir?: string; sobreNegro?: boolean }) {
   return (
     <header className="cabecera">
       <span className="fecha">{texto}</span>
-      <Link href="/today" className="icono-btn relleno" aria-label={salir}>
+      <Link href="/today" className={`icono-btn ${sobreNegro ? '' : 'relleno'}`} aria-label={salir}>
         <Icono nombre="cerrar" grosor={2.4} />
       </Link>
     </header>

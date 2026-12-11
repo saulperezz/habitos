@@ -3,7 +3,7 @@ import { useOptimistic, useRef, useState, useTransition } from 'react';
 import { createTaskAction, deleteTaskAction, updateTaskAction } from '@/features/tasks/actions';
 import { randomId } from '@/features/notes/pending-store';
 import type { Task } from '@/lib/db/types';
-import type { Day } from '@/lib/dates';
+import { addDays, type Day } from '@/lib/dates';
 import { escribir, type Escritura } from '@/lib/offline/client';
 import { camposCambiadosTarea } from '@/lib/offline/diff';
 import type { DatosPorTipo } from '@/lib/offline/queue';
@@ -12,6 +12,13 @@ import { useOffline } from './offline-provider';
 import { Icono } from './ui/iconos';
 
 type Resultado = { ok: true } | { ok: false; error: string };
+
+function diaDeFila(day: Day, today: Day): string {
+  if (day === today) return 'Hoy';
+  if (day === addDays(today, 1)) return 'Mañana';
+  if (day === addDays(today, -1)) return 'Ayer';
+  return fechaCorta(day);
+}
 
 const falloDe = (r: Escritura<Resultado>) =>
   r.estado === 'error' ? r.mensaje : r.estado === 'enviado' && r.resultado?.ok === false ? r.resultado.error : null;
@@ -102,7 +109,7 @@ export function TaskItem({
 
   const hora = task.due_time?.slice(0, 5);
   const conFecha = task.due_date && (showDate || overdue);
-  const cuando = conFecha ? `${fechaCorta(task.due_date!)}${hora ? `, ${hora}` : ''}` : hora;
+  const cuando = conFecha ? `${diaDeFila(task.due_date!, today)}${hora ? `, ${hora}` : ''}` : hora;
 
   return (
     <li className={`tarea ${done ? 'hecha' : ''} ${overdue && !done ? 'vencida' : ''}`}>

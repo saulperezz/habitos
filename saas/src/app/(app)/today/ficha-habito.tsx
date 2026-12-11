@@ -102,14 +102,14 @@ export function FichaHabito({
             Se borra con todo su historial{racha > 0 ? ` y su racha de ${racha} ${dias(racha)}` : ''}. No se puede deshacer.
           </p>
           <p>Si solo quieres dejarlo por un tiempo, archívalo: podrás recuperarlo.</p>
-          <div className="acciones-form">
-            <button type="button" className="btn peligro-lleno flex-1" onClick={borrar}>
+          <div className="acciones-form flex-wrap">
+            <button type="button" className="btn peligro-lleno basis-full" onClick={borrar}>
               Borrar hábito
             </button>
-            <button type="button" className="btn suave" onClick={archivar}>
+            <button type="button" className="btn suave flex-1" onClick={archivar}>
               Archivar
             </button>
-            <button type="button" className="btn texto" onClick={volver}>
+            <button type="button" className="btn suave flex-1" onClick={volver}>
               Cancelar
             </button>
           </div>
