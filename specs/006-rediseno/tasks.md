@@ -241,13 +241,13 @@ conexión.
 
 **Propósito**: controles de la CI, comprobación visual completa y validación en iPhone.
 
-- [ ] T082 [P] Buscar en `src/` y `public/` textos visibles con «Habitos» sin «Mis» (sin contar `X-Habitos-Usuario`, las claves `habitos:` ni los nombres de caché) y corregirlos (SC-008)
-- [ ] T083 [P] Buscar en `src/` restos de la paleta y utilidades antiguas (`--bg`, `--accent`, `text-accent`, `btn-primary`…) y sustituirlos por los tokens nuevos
-- [ ] T084 Ejecutar `npm run lint && npm run typecheck && npm test && npm run build` y dejarlo todo en verde (quickstart §1, SC-005)
+- [x] T082 [P] Buscar en `src/` y `public/` textos visibles con «Habitos» sin «Mis» (sin contar `X-Habitos-Usuario`, las claves `habitos:` ni los nombres de caché) y corregirlos (SC-008)
+- [x] T083 [P] Buscar en `src/` restos de la paleta y utilidades antiguas (`--bg`, `--accent`, `text-accent`, `btn-primary`…) y sustituirlos por los tokens nuevos
+- [x] T084 Ejecutar `npm run lint && npm run typecheck && npm test && npm run build` y dejarlo todo en verde (quickstart §1, SC-005)
 - [ ] T085 Recorrer quickstart §5 completo con el MCP de Playwright: todas las filas de `contracts/interfaz.md` §2 (salvo `11`, variante B no implementada) a 390×844 y 360×780 en claro y oscuro, y las medidas de §5.3 (sin desplazamiento horizontal, SC-003, zonas táctiles ≥ 44×44, SC-008); medir en el build de producción local el tiempo entre tocar el círculo de un hábito y que la fila se ponga amarilla (objetivo < 100 ms, SC-002) y anotar el resultado en `research.md`
-- [ ] T086 Validar el Diario en un iPhone real con la vista previa de Vercel (quickstart §6, SC-004, SC-007); si hay tirones o el cursor queda tapado, aplicar el plan B de research D10 detrás de `mantenerCursor` en `src/components/teclado-diario.tsx` y repetir §6
-- [ ] T087 Confirmar quickstart §3.6 en un dispositivo: el aviso de prueba sigue llegando, su título es «Mis Hábitos», al tocarlo se abre la app como antes y `git diff master -- saas/public/sw.js` solo cambia, dentro de `push`, la línea del título
-- [ ] T088 Recorrer quickstart §7 (escenarios de aceptación de las historias 1–6 en la vista previa de Vercel y «Comprobación de Constitución» del plan) antes de abrir el PR a `master`
+- [ ] T086 Validar el Diario en un iPhone real con la vista previa de Vercel (quickstart §6, SC-004, SC-007); si hay tirones o el cursor queda tapado, aplicar el plan B de research D10 detrás de `mantenerCursor` en `src/components/teclado-diario.tsx` y repetir §6 (pendiente: validación en móvil: probar en un iPhone, con la vista previa de Vercel, que el teclado no tapa el cursor y la barra no aparece sobre él (quickstart §6, SC-004, SC-007))
+- [ ] T087 Confirmar quickstart §3.6 en un dispositivo: el aviso de prueba sigue llegando, su título es «Mis Hábitos», al tocarlo se abre la app como antes y `git diff master -- saas/public/sw.js` solo cambia, dentro de `push`, la línea del título (pendiente: validación en móvil: enviar el aviso de prueba al dispositivo, ver el título «Mis Hábitos» y que al tocarlo abre la app; el diff de sw.js ya está comprobado: en `push` solo cambia la línea del título)
+- [ ] T088 Recorrer quickstart §7 (escenarios de aceptación de las historias 1–6 en la vista previa de Vercel y «Comprobación de Constitución» del plan) antes de abrir el PR a `master` (pendiente: validación en móvil: recorrer en el móvil, con la vista previa de Vercel, los escenarios de las historias 1–6 (quickstart §7))
 
 ---
 
