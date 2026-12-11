@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dirección Cuaderno · Hoy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   TOKENS — Dirección «Cuaderno»
+   Libreta de papel rayado: tinta azul de bolígrafo, margen rojo, pósit.
+   En Next.js: --font-mano y --font-texto vendrían de next/font/google
+   (Kalam y Figtree) y estas variables irían a globals.css + @theme.
+   ===================================================================== */
+:root {
+  /* Color — claro */
+  --papel: #f8fafd;          /* fondo: papel blanco frío, no crema */
+  --papel-2: #eef2f8;        /* superficies hundidas (barra, hoja) */
+  --raya: #d9e1ec;           /* renglones */
+  --margen: #e5888c;         /* línea roja del margen (decorativa) */
+  --tinta: #2140b8;          /* acento: bolígrafo azul — 7,9:1 sobre papel */
+  --tinta-suave: #e3e9fb;
+  --tinta-sobre: #ffffff;
+  --texto: #1a2030;
+  --texto-2: #545d72;        /* 6,3:1 */
+  --peligro: #b8262e;        /* 6,1:1 */
+  --postit: #ffe57f;
+  --postit-texto: #3d3000;
+  --casilla: #7b8398;        /* borde de casilla vacía — 3,8:1 (no texto) */
+
+  /* Tipografía */
+  --font-mano: 'Kalam', 'Comic Sans MS', cursive;
+  --font-texto: 'Figtree', system-ui, sans-serif;
+  --t-xs: 0.8125rem;   /* 13 */
+  --t-sm: 0.9375rem;   /* 15 */
+  --t-md: 1.0625rem;   /* 17 */
+  --t-lg: 1.5rem;      /* 24 */
+  --t-xl: 2.75rem;     /* 44 */
+
+  /* Radios: irregulares, como dibujados a mano */
+  --r-casilla: 4px 7px 5px 8px;
+  --r-boton: 10px 14px 12px 10px;
+  --r-hoja: 22px;
+
+  /* Espaciado (base 4) */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-8: 32px;
+  --margen-x: 56px;          /* columna del margen donde van las casillas */
+
+  /* Sombras: casi planas, papel sobre papel */
+  --sombra-postit: 0 1px 0 rgba(60, 48, 0, .12), 0 6px 14px -6px rgba(60, 48, 0, .35);
+  --sombra-hoja: 0 -10px 30px rgba(20, 30, 60, .18);
+
+  /* Alturas */
+  --barra-h: 58px;
+  --objetivo: 44px;
+
+  /* Zonas seguras. En la app: env(safe-area-inset-*). Aquí se simulan
+     las de un iPhone con isla dinámica para comprobar que nada choca. */
+  --sat: 47px;
+  --sab: 34px;
+}
+:root[data-tema="oscuro"] {
+  --papel: #121826;
+  --papel-2: #1a2233;
+  --raya: #263049;
+  --margen: #6e3540;
+  --tinta: #9db1ff;          /* 8,4:1 sobre papel oscuro */
+  --tinta-suave: #1f2a4a;
+  --tinta-sobre: #0e1530;
+  --texto: #e8ecf5;
+  --texto-2: #a2abc0;
+  --peligro: #ff9196;
+  --postit: #c9b357;         /* el pósit sigue siendo amarillo, apagado */
+  --postit-texto: #2a2100;
+  --casilla: #7d87a0;
+  --sombra-postit: 0 6px 16px -6px rgba(0, 0, 0, .6);
+  --sombra-hoja: 0 -10px 30px rgba(0, 0, 0, .55);
+}
+
+/* ===================== Base ===================== */
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+body {
+  font-family: var(--font-texto);
+  font-size: var(--t-md);
+  line-height: 1.4;
+  color: var(--texto);
+  background: var(--papel);
+  min-height: 100dvh;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; border-radius: 6px; }
+.app { max-width: 430px; margin: 0 auto; padding: calc(var(--sat) + var(--e-2)) 0 calc(var(--barra-h) + var(--sab) + var(--e-8)); }
+
+/* ===================== Cabecera ===================== */
+.cabecera { display: flex; align-items: flex-start; justify-content: space-between; padding: 0 var(--e-2) 0 var(--e-5); }
+.fecha { font-size: var(--t-sm); font-weight: 600; color: var(--texto-2); padding-top: var(--e-3); }
+.icono-btn { display: grid; place-items: center; width: var(--objetivo); height: var(--objetivo); border-radius: 50%; color: var(--texto-2); }
+.icono-btn svg { width: 24px; height: 24px; }
+
+.resumen { display: flex; align-items: center; gap: var(--e-4); padding: 0 var(--e-5); margin-top: -2px; }
+.resumen h1 { font-family: var(--font-mano); font-weight: 700; font-size: var(--t-xl); line-height: 1; color: var(--tinta); letter-spacing: -.01em; }
+.resumen h1 small { font-size: var(--t-lg); color: var(--texto); font-weight: 400; }
+.palotes { height: 44px; width: auto; flex-shrink: 0; margin-left: auto; }
+.palotes line { stroke-linecap: round; stroke-width: 3; }
+.palotes .si { stroke: var(--tinta); }
+.palotes .no { stroke: var(--casilla); opacity: .35; }
+.resumen-nota { padding: var(--e-1) var(--e-5) 0; font-size: var(--t-sm); color: var(--texto-2); }
+
+/* ===================== Pósit del repaso ===================== */
+.postit {
+  position: relative; margin: var(--e-5) var(--e-5) var(--e-2);
+  background: var(--postit); color: var(--postit-texto);
+  padding: var(--e-4) var(--e-4) var(--e-4) var(--e-4);
+  border-radius: 2px 2px 14px 2px;
+  box-shadow: var(--sombra-postit);
+  transform: rotate(-1.2deg);
+  display: flex; align-items: center; gap: var(--e-3);
+}
+.postit::before { /* cinta adhesiva */
+  content: ''; position: absolute; top: -9px; left: 50%; width: 72px; height: 18px; translate: -50% 0; rotate: 3deg;
+  background: color-mix(in srgb, var(--papel) 55%, transparent); border: 1px solid color-mix(in srgb, var(--texto) 8%, transparent);
+}
+.postit strong { display: block; font-family: var(--font-mano); font-weight: 700; font-size: 1.375rem; line-height: 1.1; }
+.postit p { font-size: var(--t-sm); line-height: 1.3; margin-top: 2px; }
+.btn-tinta {
+  min-height: var(--objetivo); padding: 0 var(--e-4); border-radius: var(--r-boton);
+  background: var(--tinta); color: var(--tinta-sobre); font-weight: 700; font-size: var(--t-sm); flex-shrink: 0;
+}
+.postit .btn-tinta { background: var(--postit-texto); color: var(--postit); }
+
+/* ===================== Secciones con renglones ===================== */
+.seccion { margin-top: var(--e-6); }
+.seccion h2 {
+  font-family: var(--font-mano); font-weight: 700; font-size: var(--t-lg); line-height: 1;
+  padding: 0 var(--e-5) var(--e-2) var(--margen-x); color: var(--texto);
+}
+.renglones { list-style: none; padding: 0; position: relative; border-top: 1px solid var(--raya); }
+.renglones::before { /* línea de margen roja */
+  content: ''; position: absolute; top: -40px; bottom: 0; left: calc(var(--margen-x) - 8px); width: 1.5px; background: var(--margen);
+}
+.renglon { display: flex; align-items: stretch; min-height: 60px; border-bottom: 1px solid var(--raya); }
+
+.casilla-btn { width: calc(var(--margen-x) - 8px); min-height: 60px; display: grid; place-items: center; flex-shrink: 0; }
+.casilla {
+  width: 28px; height: 28px; border: 2px solid var(--casilla); border-radius: var(--r-casilla); position: relative; background: var(--papel);
+}
+.casilla svg { position: absolute; left: -2px; top: -9px; width: 36px; height: 36px; overflow: visible; }
+.casilla path { fill: none; stroke: var(--tinta); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; opacity: 0; }
+[aria-pressed="true"] .casilla { border-color: var(--tinta); }
+[aria-pressed="true"] .casilla path { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .28s ease-out; }
+
+.renglon-cuerpo { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-5) var(--e-2) var(--e-4); text-align: left; }
+.renglon-texto { flex: 1; min-width: 0; }
+.renglon-nombre { display: block; font-weight: 600; font-size: var(--t-md); }
+.renglon-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-xs); color: var(--texto-2); margin-top: 1px; line-height: 1.35; }
+.racha { flex-shrink: 0; text-align: right; font-family: var(--font-mano); line-height: 1; color: var(--tinta); min-width: 40px; }
+.racha b { display: block; font-size: 1.375rem; font-weight: 700; }
+.racha span { font-size: var(--t-xs); color: var(--texto-2); }
+.racha.cero b { color: var(--texto-2); font-weight: 400; }
+.hecho .renglon-nombre { color: var(--texto-2); }
+
+/* Tareas */
+.tarea-cuando { font-size: var(--t-xs); font-weight: 600; color: var(--texto-2); margin-top: 2px; }
+.tarea.vencida .tarea-cuando { color: var(--peligro); }
+.tarea .casilla { border-radius: 50% 46% 52% 48%; }
+.tarea[data-hecha="true"] .renglon-nombre { text-decoration: line-through; text-decoration-color: var(--tinta); text-decoration-thickness: 2px; color: var(--texto-2); }
+
+/* ===================== Barra inferior ===================== */
+.barra {
+  position: fixed; inset: auto 0 0 0; z-index: 20;
+  background: var(--papel-2); border-top: 1.5px solid var(--raya);
+  padding-bottom: var(--sab);
+}
+.barra ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 430px; margin: 0 auto; }
+.barra a { min-height: var(--barra-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; color: var(--texto-2); font-size: 12px; font-weight: 600; position: relative; }
+.barra svg { width: 24px; height: 24px; }
+.barra a[aria-current] { color: var(--tinta); }
+.barra a[aria-current]::after { /* subrayado a bolígrafo */
+  content: ''; position: absolute; bottom: 6px; width: 34px; height: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 6'%3E%3Cpath d='M1 4 C 9 1, 18 5, 33 2' fill='none' stroke='%232140b8' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+[data-tema="oscuro"] .barra a[aria-current]::after { filter: invert(.75) brightness(1.4) hue-rotate(180deg); }
+
+/* ===================== Hoja (ficha del hábito) ===================== */
+.velo { position: fixed; inset: 0; z-index: 30; background: rgba(10, 16, 32, .42); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.hoja {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 430px; margin: 0 auto;
+  background: var(--papel); border-radius: var(--r-hoja) var(--r-hoja) 0 0; box-shadow: var(--sombra-hoja);
+  padding: var(--e-2) var(--e-5) calc(var(--sab) + var(--e-4));
+  max-height: calc(100dvh - var(--sat) - 24px); overflow-y: auto;
+  transform: translateY(105%); transition: transform .3s cubic-bezier(.2, .9, .3, 1);
+}
+.abierta .velo { opacity: 1; pointer-events: auto; }
+.abierta .hoja { transform: none; }
+.hoja-asa { width: 40px; height: 5px; border-radius: 3px; background: var(--raya); margin: 0 auto var(--e-2); }
+.hoja-cabeza .icono-btn { flex-shrink: 0; margin-right: -10px; }
+.hoja-cabeza { padding-bottom: var(--e-3); border-bottom: 1px solid var(--raya); display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 48px; }
+.hoja h2 { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
+.hoja-desc { margin-top: var(--e-4); color: var(--texto-2); font-size: var(--t-sm); line-height: 1.5; }
+.hoja-racha { display: flex; align-items: baseline; gap: var(--e-3); margin-top: var(--e-5); }
+.hoja-racha b { font-family: var(--font-mano); font-size: 3rem; line-height: .9; color: var(--tinta); }
+.hoja-racha span { font-family: var(--font-mano); font-size: 1.25rem; }
+.hoja-racha small { display: block; font-family: var(--font-texto); font-size: var(--t-xs); color: var(--texto-2); }
+.hoja h3 { font-size: var(--t-xs); font-weight: 700; color: var(--texto-2); margin-top: var(--e-6); }
+.dias { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: var(--e-2); }
+.dia { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--texto-2); font-weight: 600; }
+.dia i { width: 100%; max-width: 20px; aspect-ratio: 1; border: 1.5px solid var(--casilla); border-radius: 3px 5px 4px 5px; position: relative; }
+.dia.si i { background: var(--tinta); border-color: var(--tinta); }
+.dia.no i::after { content: ''; position: absolute; inset: 3px; background: linear-gradient(to top right, transparent 45%, var(--peligro) 45% 58%, transparent 58%); }
+.dia.hoy i { border-style: dashed; border-color: var(--tinta); }
+.dia.hoy { color: var(--tinta); }
+.leyenda { font-size: var(--t-xs); color: var(--texto-2); margin-top: var(--e-2); }
+.acciones { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--e-2); margin-top: var(--e-6); }
+.btn-linea { min-height: 48px; border: 1.5px solid var(--casilla); border-radius: var(--r-boton); font-weight: 600; font-size: var(--t-sm); }
+.btn-linea.peligro { color: var(--peligro); border-color: color-mix(in srgb, var(--peligro) 55%, transparent); }
+
+/* ===================== Simulación del iPhone (no forma parte del diseño) ===================== */
+.sim-estado { position: fixed; top: 0; left: 0; right: 0; height: var(--sat); z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 36px; font: 600 16px -apple-system, system-ui, sans-serif; color: var(--texto); pointer-events: none; }
+.sim-estado .isla { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; translate: -50% 0; background: #000; border-radius: 20px; }
+.sim-estado .bat { width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; opacity: .8; position: relative; }
+.sim-estado .bat::after { content: ''; position: absolute; inset: 1.5px; right: 5px; background: currentColor; border-radius: 1.5px; }
+.sim-inicio { position: fixed; bottom: 8px; left: 50%; width: 134px; height: 5px; translate: -50% 0; border-radius: 3px; background: var(--texto); z-index: 100; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sim-estado" aria-hidden="true"><span>9:41</span><i class="isla"></i><span class="bat"></span></div>
+<div class="sim-inicio" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="cabecera">
+    <p class="fecha">Jueves, 10 de diciembre</p>
+    <button class="icono-btn" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="resumen" aria-live="polite">
+    <h1 id="progreso"></h1>
+    <svg class="palotes" id="palotes" role="img"></svg>
+  </section>
+  <p class="resumen-nota" id="nota"></p>
+
+  <a class="postit" href="#repaso" style="text-decoration:none">
+    <span style="flex:1">
+      <strong>Es hora del repaso</strong>
+      <p>Repasa tu día hábito a hábito en menos de un minuto.</p>
+    </span>
+    <span class="btn-tinta" style="display:grid;place-items:center">Empezar</span>
+  </a>
+
+  <section class="seccion">
+    <h2>Hábitos</h2>
+    <ul class="renglones" id="habitos"></ul>
+  </section>
+
+  <section class="seccion">
+    <h2>Tareas de hoy</h2>
+    <ul class="renglones" id="tareas"></ul>
+  </section>
+</div>
+
+<nav class="barra" aria-label="Principal">
+  <ul>
+    <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>Hoy</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Tareas</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM4 11h16M9 3v4M15 3v4"/></svg>Calendario</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>Diario</a></li>
+  </ul>
+</nav>
+
+<div class="velo" id="velo"></div>
+<section class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo"></section>
+
+<script>
+/* ---------- Datos de ejemplo (jueves 10 de diciembre de 2026) ---------- */
+const HABITOS = [
+  { id: 'agua',     nombre: 'Beber 2 L de agua',        desc: '', hecho: true,  racha: 23, mejor: 31, dias: '11111111111111' },
+  { id: 'caminar',  nombre: 'Caminar 8.000 pasos',      desc: '', hecho: true,  racha: 41, mejor: 41, dias: '11111111111111' },
+  { id: 'leer',     nombre: 'Leer 20 minutos',          desc: 'Novela o ensayo, en papel.', hecho: true, racha: 8, mejor: 15, dias: '11100011111111' },
+  { id: 'meditar',  nombre: 'Meditar 10 minutos',       desc: '', hecho: false, racha: 0, mejor: 6, dias: '1101101100100p' },
+  { id: 'ingles',   nombre: 'Practicar inglés',         desc: 'Una lección de la app y diez minutos de pódcast.', hecho: false, racha: 3, mejor: 9, dias: '0111011100111p' },
+  { id: 'pantallas',nombre: 'Sin pantallas tras las 23:00', desc: 'Dejar el móvil cargando fuera del dormitorio y, hasta dormir, leer en papel o escuchar algo tranquilo. Si hay que contestar algo urgente, se hace antes de las once.', hecho: false, racha: 12, mejor: 19, dias: '0111111111111p' },
+];
+const TAREAS = [
+  { titulo: 'Pagar la factura del gas', cuando: 'Vencida: lunes 7 de dic.', vencida: true },
+  { titulo: 'Llamar al dentista para cambiar la cita', cuando: 'Hoy a las 10:30' },
+  { titulo: 'Comprar pilas para el mando', cuando: 'Hoy' },
+];
+const INICIALES = ['V','S','D','L','M','X','J','V','S','D','L','M','X','J']; // 27 nov → 10 dic
+
+const tick = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 19 L14 27 C 19 17, 25 10, 33 4"/></svg>';
+const $ = (s) => document.querySelector(s);
+const racha = (h) => h.racha; // ya incluye hoy si está marcado
+
+function pintar() {
+  const hechos = HABITOS.filter((h) => h.hecho).length, total = HABITOS.length;
+  $('#progreso').innerHTML = hechos === total ? '¡Día completo!' : `${hechos} <small>de ${total}</small>`;
+  $('#nota').textContent = hechos === total ? 'Todos los hábitos marcados.' : hechos === 0 ? 'Aún no has marcado nada hoy.' : `Te ${total - hechos === 1 ? 'queda' : 'quedan'} ${total - hechos} por marcar.`;
+  // Palotes: grupos de cinco con la quinta raya cruzada
+  let x = 4, out = '';
+  HABITOS.forEach((h, i) => {
+    const c = i < hechos ? 'si' : 'no';
+    if (i % 5 === 4) out += `<line class="${c}" x1="${x - 34}" y1="30" x2="${x + 2}" y2="8"/>`, x += 14;
+    else out += `<line class="${c}" x1="${x}" y1="${5 + (i % 3)}" x2="${x + (i % 2 ? 1 : -1)}" y2="35"/>`, x += 9;
+  });
+  const p = $('#palotes'); p.setAttribute('viewBox', `0 0 ${x} 40`); p.setAttribute('width', x); p.innerHTML = out;
+  p.setAttribute('aria-label', `${hechos} de ${total} hábitos hechos`);
+
+  $('#habitos').innerHTML = HABITOS.map((h) => `
+    <li class="renglon ${h.hecho ? 'hecho' : ''}">
+      <button class="casilla-btn" aria-pressed="${h.hecho}" aria-label="Marcar ${h.nombre}" data-marcar="${h.id}"><span class="casilla">${tick}</span></button>
+      <button class="renglon-cuerpo" data-ficha="${h.id}" aria-haspopup="dialog">
+        <span class="renglon-texto">
+          <span class="renglon-nombre">${h.nombre}</span>
+          ${h.desc ? `<span class="renglon-desc">${h.desc}</span>` : ''}
+        </span>
+        <span class="racha ${racha(h) ? '' : 'cero'}" title="Días seguidos">
+          <b>${racha(h) || '—'}</b><span>${racha(h) === 1 ? 'día' : racha(h) ? 'días' : 'sin racha'}</span>
+        </span>
+      </button>
+    </li>`).join('');
+
+  $('#tareas').innerHTML = TAREAS.map((t, i) => `
+    <li class="renglon tarea ${t.vencida ? 'vencida' : ''}" data-hecha="${!!t.hecha}">
+      <button class="casilla-btn" aria-pressed="${!!t.hecha}" aria-label="Marcar ${t.titulo} como hecha" data-tarea="${i}"><span class="casilla">${tick}</span></button>
+      <div class="renglon-cuerpo"><span class="renglon-texto">
+        <span class="renglon-nombre">${t.titulo}</span>
+        <span class="tarea-cuando">${t.cuando}</span>
+      </span></div>
+    </li>`).join('');
+}
+
+function abrirFicha(id) {
+  const h = HABITOS.find((x) => x.id === id);
+  const dias = [...h.dias].map((d, i) => {
+    const hoy = i === 13, estado = hoy ? (h.hecho ? 'si hoy' : 'hoy') : d === '1' ? 'si' : 'no';
+    return `<span class="dia ${estado}" title="${hoy ? 'Hoy' : ''}"><i></i>${INICIALES[i]}</span>`;
+  }).join('');
+  $('#hoja').innerHTML = `
+    <div class="hoja-asa"></div>
+    <div class="hoja-cabeza">
+      <h2 id="hoja-titulo">${h.nombre}</h2>
+      <button class="icono-btn" aria-label="Cerrar" data-cerrar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    ${h.desc ? `<p class="hoja-desc">${h.desc}</p>` : ''}
+    <div class="hoja-racha"><b>${h.racha}</b><span>${h.racha === 1 ? 'día seguido' : 'días seguidos'}<small>Tu mejor racha: ${h.mejor} días</small></span></div>
+    <h3>Últimos 14 días</h3>
+    <div class="dias">${dias}</div>
+    <p class="leyenda">Hoy aún no está marcado.</p>
+    <div class="acciones">
+      <button class="btn-linea">Editar</button>
+      <button class="btn-linea">Archivar</button>
+      <button class="btn-linea peligro">Borrar</button>
+    </div>`;
+  document.body.classList.add('abierta');
+}
+
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-marcar]'), f = e.target.closest('[data-ficha]'), t = e.target.closest('[data-tarea]');
+  if (m) { const h = HABITOS.find((x) => x.id === m.dataset.marcar); h.hecho = !h.hecho; h.racha += h.hecho ? 1 : -1; if (h.racha < 0) h.racha = 0; pintar(); }
+  else if (t) { const x = TAREAS[t.dataset.tarea]; x.hecha = !x.hecha; pintar(); }
+  else if (f) abrirFicha(f.dataset.ficha);
+  else if (e.target.closest('[data-cerrar]') || e.target.id === 'velo') document.body.classList.remove('abierta');
+});
+
+/* ?tema=claro|oscuro y ?estado=ficha para las capturas; si no, sigue al sistema */
+const q = new URLSearchParams(location.search);
+document.documentElement.dataset.tema = q.get('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+pintar();
+if (q.get('estado') === 'ficha') { document.body.style.transition = 'none'; $('#hoja').style.transition = 'none'; abrirFicha('pantallas'); }
+</script>
+</body>
+</html>

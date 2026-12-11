@@ -18,6 +18,7 @@ export type Database = {
           review_enabled: boolean;
           last_exported_at: string | null;
           last_reminder_day: string | null;
+          overdue_snoozed_day: string | null;
         } & Timestamps;
         Insert: {
           id: string;
@@ -25,6 +26,7 @@ export type Database = {
           timezone?: string;
           review_time?: string;
           review_enabled?: boolean;
+          overdue_snoozed_day?: string | null;
         };
         Update: {
           display_name?: string | null;
@@ -33,6 +35,7 @@ export type Database = {
           review_enabled?: boolean;
           last_exported_at?: string | null;
           last_reminder_day?: string | null;
+          overdue_snoozed_day?: string | null;
         };
         Relationships: [];
       };
@@ -84,6 +87,7 @@ export type Database = {
           due_date: string | null;
           due_time: string | null;
           done_at: string | null;
+          unfinished_at: string | null;
         } & Timestamps;
         Insert: {
           id?: string;
@@ -93,6 +97,7 @@ export type Database = {
           due_date?: string | null;
           due_time?: string | null;
           done_at?: string | null;
+          unfinished_at?: string | null;
         };
         Update: {
           title?: string;
@@ -100,6 +105,7 @@ export type Database = {
           due_date?: string | null;
           due_time?: string | null;
           done_at?: string | null;
+          unfinished_at?: string | null;
         };
         Relationships: [];
       };

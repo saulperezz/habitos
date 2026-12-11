@@ -39,7 +39,7 @@ const log = (done: boolean, day = '2026-11-01', id = A): CambioNuevo => ({
 });
 const reorder = (ids: string[]): CambioNuevo => ({ tipo: 'habit.reorder', entityId: null, datos: { ids }, etiqueta: 'Orden' });
 const taskCreate = (): CambioNuevo => ({ tipo: 'task.create', entityId: B, datos: { title: 'Pan' }, etiqueta: 'Pan' });
-const taskUpdate = (datos: { title?: string; done?: boolean }): CambioNuevo => ({
+const taskUpdate = (datos: { title?: string; done?: boolean; unfinished?: boolean }): CambioNuevo => ({
   tipo: 'task.update',
   entityId: B,
   datos,
@@ -280,5 +280,79 @@ describe('textoAviso(op, resultado, nMas)', () => {
       'No se ha guardado “Leer”: Has alcanzado el máximo permitido. (y 1 cambio más sobre él)',
     );
     expect(textoAviso(nueva(habitCreate()), rechazo, 3)).toContain('(y 3 cambios más sobre él)');
+  });
+});
+
+describe('006: «no finalizada» en la cola', () => {
+  it('sobre un alta pendiente se envía aparte, como done', () => {
+    const cola = [taskCreate(), taskUpdate({ title: 'Pan integral', unfinished: true })].reduce(anadir, [] as Operacion[]);
+    expect(resumen(cola)).toEqual([
+      ['task.create', B, { title: 'Pan integral' }],
+      ['task.update', B, { unfinished: true }],
+    ]);
+  });
+
+  it('aPeticion lo envía en el PATCH', () => {
+    expect(aPeticion(enCola(1, taskUpdate({ unfinished: true })))).toEqual({
+      method: 'PATCH',
+      url: `/api/v1/tasks/${B}`,
+      body: { unfinished: true },
+    });
+  });
+
+  it('validarCambio lo conserva y rechaza combinarlo con done', () => {
+    const r = validarCambio(taskUpdate({ unfinished: true }));
+    expect(r).toMatchObject({ ok: true, cambio: { datos: { unfinished: true } } });
+    expect(validarCambio(taskUpdate({ done: true, unfinished: true })).ok).toBe(false);
+  });
+});
+
+describe('006: completada y no finalizada seguidas en la cola', () => {
+  it('gana la última y no se envían juntas', () => {
+    const hecha = [taskUpdate({ title: 'X', done: true }), taskUpdate({ unfinished: true })].reduce(anadir, [] as Operacion[]);
+    expect(resumen(hecha)).toEqual([['task.update', B, { title: 'X', unfinished: true }]]);
+    const cerrada = [taskUpdate({ unfinished: true }), taskUpdate({ done: true })].reduce(anadir, [] as Operacion[]);
+    expect(resumen(cerrada)).toEqual([['task.update', B, { done: true }]]);
+  });
+});
+
+describe('006: overdue.snooze', () => {
+  const aplazar = (day: string): CambioNuevo => ({ tipo: 'overdue.snooze', entityId: null, datos: { day }, etiqueta: 'Tareas vencidas' });
+
+  it('se queda solo la última sin enviar', () => {
+    const cola = [aplazar('2026-12-09'), taskCreate(), aplazar('2026-12-10')].reduce(anadir, [] as Operacion[]);
+    expect(resumen(cola)).toEqual([
+      ['task.create', B, { title: 'Pan' }],
+      ['overdue.snooze', null, { day: '2026-12-10' }],
+    ]);
+    const enviando = [enCola(1, aplazar('2026-12-09'), true)];
+    expect(compactar(enviando, nueva(aplazar('2026-12-10'))).borrar).toEqual([]);
+  });
+
+  it('es un PATCH a /api/v1/me', () => {
+    expect(aPeticion(enCola(1, aplazar('2026-12-10')))).toEqual({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      body: { overdueSnoozedDay: '2026-12-10' },
+    });
+  });
+
+  it('validarCambio no pide identificador y rechaza un día mal formado', () => {
+    expect(validarCambio(aplazar('2026-12-10')).ok).toBe(true);
+    expect(validarCambio(aplazar('10/12/2026')).ok).toBe(false);
+  });
+
+  it('un rechazo se descarta con el aviso genérico, nunca como «borrado en otro dispositivo»', () => {
+    const operacion = enCola(1, aplazar('2026-12-10'));
+    for (const status of [400, 404]) {
+      expect(clasificar(operacion, { status, mensaje: 'Fecha inválida' })).toEqual({
+        accion: 'descartar',
+        motivo: 'rechazo',
+        mensaje: 'Fecha inválida',
+      });
+    }
+    expect(textoAviso(operacion, { motivo: 'rechazo', mensaje: 'Fecha inválida' }, 0)).toBe(
+      'No se ha guardado “Tareas vencidas”: Fecha inválida.',
+    );
   });
 });

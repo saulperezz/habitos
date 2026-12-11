@@ -17,6 +17,17 @@ export async function updateProfileAction(input: { timezone?: string; reviewTime
   });
 }
 
+/**
+ * «Ahora no» en la hoja de tareas vencidas. Sin `revalidatePath`: no cambia nada de lo que se ve y
+ * el dispositivo ya lo recuerda.
+ */
+export async function snoozeOverdueAction(day: string) {
+  return safe(async () => {
+    const { db, user } = await requireSession();
+    await updateProfile(db, user.id, parse(profileUpdate, { overdueSnoozedDay: day }));
+  });
+}
+
 export async function importBackupAction(json: string) {
   return safe(async () => {
     if (json.length > BACKUP_MAX_BYTES) throw new AppError('payload_too_large', 'El archivo es demasiado grande (máx. 4 MB).');

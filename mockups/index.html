@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HÁBITOS · Ronda 2: recorrido completo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--font-sans); background: var(--color-fondo); color: var(--color-texto); padding: 32px 24px 80px; line-height: 1.45; }
+  .envoltura { max-width: 1400px; margin: 0 auto; }
+  a { color: inherit; }
+  .arriba { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: var(--text-sm); color: var(--color-texto-2); }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: .95; font-weight: 900; font-stretch: 125%; letter-spacing: -.02em; margin-top: 14px; }
+  .intro { color: var(--color-texto-2); max-width: 72ch; margin-top: 12px; }
+  .controles { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 14px 0; margin-top: 12px; background: var(--color-fondo); }
+  .grupo { display: inline-flex; background: var(--color-superficie); border-radius: 12px; padding: 3px; }
+  .grupo button { font: inherit; font-weight: 600; border: 0; background: none; color: var(--color-texto-2); padding: 0 16px; min-height: 44px; border-radius: 9px; cursor: pointer; }
+  .grupo button[aria-pressed="true"] { background: var(--color-texto); color: var(--color-fondo); }
+  .paso { margin-top: 40px; }
+  .paso-cabeza { display: flex; align-items: baseline; gap: 14px; }
+  .paso-cabeza b { font-size: 2.5rem; line-height: 1; font-weight: 900; font-stretch: 125%; color: var(--color-texto-2); font-variant-numeric: tabular-nums; }
+  .paso-cabeza h2 { font-size: var(--text-xl); line-height: 1; font-weight: 900; font-stretch: 112%; }
+  .paso > p { color: var(--color-texto-2); max-width: 75ch; margin-top: 8px; }
+  .tira { display: grid; grid-auto-flow: column; grid-auto-columns: 232px; gap: 18px; overflow-x: auto; padding: 16px 2px 12px; scroll-snap-type: x proximity; }
+  figure { scroll-snap-align: start; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 24px; background: var(--color-superficie); }
+  figcaption { font-size: var(--text-sm); margin-top: 8px; }
+  figcaption a { font-weight: 700; }
+  figcaption span { display: block; color: var(--color-texto-2); font-size: var(--text-xs); }
+  .comparar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 16px; align-items: start; }
+  .comparar figure { max-width: 300px; }
+  .eleccion { display: inline-block; background: var(--color-hecho); color: var(--color-hecho-texto); border-radius: 6px; padding: 1px 7px; font-weight: 800; font-size: var(--text-xs); margin-left: 6px; }
+  .nota-b { background: var(--color-superficie); border-radius: var(--radius-bloque); padding: 18px; font-size: var(--text-sm); }
+  .nota-b h3 { font-size: var(--text-base); margin-bottom: 6px; }
+  .nota-b ul { padding-left: 18px; color: var(--color-texto-2); }
+  .nota-b li + li { margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <p class="arriba"><a href="ronda1.html">Ronda 1: tres direcciones</a><a href="app/index.html">Abrir el prototipo</a><a href="tokens.css">tokens.css</a></p>
+  <h1>Mis Hábitos: ronda 2, recorrido completo</h1>
+  <p class="intro">Dirección Tablero aplicada a toda la app. Las capturas están hechas con Playwright, con la muesca y la barra de inicio del iPhone simuladas. Cada pie de captura abre esa pantalla en el prototipo, donde la barra inferior funciona y se puede marcar, abrir fichas, editar tareas y escribir en el Diario. Datos de ejemplo: jueves 10 de diciembre a las 21:41.</p>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Tema"><button aria-pressed="true" data-tema="claro">Claro</button><button aria-pressed="false" data-tema="oscuro">Oscuro</button></div>
+    <div class="grupo" role="group" aria-label="Tamaño"><button aria-pressed="true" data-tam="390">390 × 844</button><button aria-pressed="false" data-tam="360">360 × 780</button></div>
+  </div>
+
+  <section class="paso">
+    <div class="paso-cabeza"><h2>Hoy: filas frente a baldosas</h2></div>
+    <p>La variante A (filas) es la elegida y la que se usa en todo el prototipo. La B (baldosas compactas) queda solo como alternativa de esta pantalla.</p>
+    <div class="comparar" id="comparar"></div>
+  </section>
+
+  <div id="recorrido"></div>
+</div>
+
+<script>
+const PASOS = [
+  ['Abrir con tareas vencidas', 'Al abrir la app, una hoja pregunta por cada tarea vencida. Se responde con el pulgar en dos toques y «Ahora no» la aparta hasta el día siguiente.', [
+    ['01-abrir-vencidas-1', 'abrir/vencidas-1', 'Una tarea vencida'],
+    ['02-abrir-vencidas-3', 'abrir/vencidas-3', 'Tres vencidas', 'Con progreso: 1 de 3'],
+    ['03-abrir-vencidas-3-reprogramar', 'abrir/vencidas-3-reprogramar', '«Todavía no»', 'Reprograma: hoy, mañana u otro día'],
+  ]],
+  ['Hoy', 'Marcar es tocar el círculo; al tocar el nombre se abre la ficha. Con 6 hábitos, las tareas de hoy asoman sin desplazarse.', [
+    ['10-hoy', 'hoy', 'Normal'],
+    ['12-hoy-completo', 'hoy/completo', 'Todo hecho', 'Celebración discreta'],
+    ['13-hoy-vacio', 'hoy/vacio', 'Sin hábitos', 'Primer uso'],
+    ['14-hoy-sin-conexion', 'hoy/sin-conexion', 'Sin conexión', '3 cambios pendientes'],
+    ['15-hoy-sincronizando', 'hoy/sincronizando', 'Sincronizando…'],
+    ['16-hoy-descartado', 'hoy/descartado', 'Cambio descartado', 'Aviso breve'],
+  ]],
+  ['Ficha del hábito', 'Es una hoja que sube al tocar el nombre, y la descripción solo se ve aquí. Archivar se puede deshacer; borrar pide confirmación y ofrece archivar como alternativa.', [
+    ['20-ficha', 'ficha', 'Ver'],
+    ['21-ficha-editar', 'ficha/editar', 'Editar', 'Nombre y descripción'],
+    ['22-ficha-borrar', 'ficha/borrar', 'Borrar', 'Con confirmación'],
+    ['23-ficha-archivado', 'ficha/archivado', 'Archivado', 'Aviso con «Deshacer»'],
+    ['24-nuevo-habito', 'nuevo-habito', 'Nuevo hábito'],
+    ['17-hoy-archivados', 'hoy/archivados', 'Archivados', 'Plegados, con «Recuperar»'],
+  ]],
+  ['Repaso diario', 'A pantalla completa y sin barra: una pregunta por hábito, con los botones abajo, al alcance del pulgar.', [
+    ['30-repaso', 'repaso', 'Es hora del repaso'],
+    ['31-repaso-pregunta', 'repaso/pregunta', '¿Has cumplido hoy…?'],
+    ['32-repaso-fin', 'repaso/fin', 'Final'],
+  ]],
+  ['Tareas', 'Agrupadas por vencidas, hoy y próximos días. Al tocar el título se edita en línea; la casilla marca.', [
+    ['40-tareas', 'tareas', 'Pendientes'],
+    ['41-tareas-crear', 'tareas/crear', 'Crear'],
+    ['42-tareas-editar', 'tareas/editar', 'Edición en línea'],
+    ['43-tareas-plegables', 'tareas/plegables', 'No finalizadas y completadas'],
+    ['44-tareas-vacia', 'tareas/vacia', 'Vacía'],
+  ]],
+  ['Calendario', 'Sin hábitos: el mes solo marca tareas y notas del diario. Al tocar un día, aparece su lista.', [
+    ['50-calendario', 'calendario', 'Mes', 'Hoy seleccionado'],
+    ['51-calendario-dia', 'calendario/dia', 'Un día', 'Lunes 7: tarea y nota'],
+    ['52-calendario-sin-conexion', 'calendario/sin-conexion', 'Sin conexión', 'Necesita conexión'],
+  ]],
+  ['Diario', 'Funciona como el Diario actual de la app, sin tarjetas: al entrar se abre hoy, listo para escribir, con la fecha arriba y el resto de la pantalla para el texto. La semana se lee como texto corrido, con solo la fecha encima de cada nota; los días sin nota no aparecen (hoy siempre). Con el teclado abierto, la barra inferior queda detrás y no se ve, y la línea del cursor se mantiene dos líneas por encima del teclado. En el prototipo el teclado se puede usar de verdad. Guía para la app real: <a href="diario-implementacion.md">diario-implementacion.md</a>.', [
+    ['60-diario-hoy', 'diario', 'Al entrar: hoy', 'Sin teclado; tocar el hueco escribe al final'],
+    ['62-diario-teclado', 'diario/teclado', 'Escribiendo', 'Teclado de iOS simulado (300 px + barra ✓)'],
+    ['63-diario-nota-larga', 'diario/larga', 'Nota larga', 'Cursor al final, por encima del teclado'],
+    ['61-diario-semana', 'diario/semana', 'Esta semana', 'El miércoles 9, sin nota, no aparece'],
+    ['65-diario-semana-pasada', 'diario/semana-2026-11-30', 'Semana anterior', 'Empieza en martes: el lunes está vacío'],
+    ['66-diario-anteriores', 'diario/anteriores', 'Notas anteriores'],
+    ['64-diario-futuro', 'diario/dia-2026-12-12', 'Día futuro', 'Desde el calendario: aún no ha llegado'],
+  ]],
+  ['Ajustes', 'Se abre desde la rueda de la cabecera. Sin conexión solo queda activo cerrar sesión.', [
+    ['70-ajustes', 'ajustes', 'Ajustes'],
+    ['71-ajustes-avisos', 'ajustes/avisos', 'Avisos activados', 'Con aviso de prueba'],
+    ['72-ajustes-sin-conexion', 'ajustes/sin-conexion', 'Sin conexión'],
+    ['73-ajustes-cerrar-sesion', 'ajustes/cerrar-sesion', 'Cerrar sesión', 'Con cambios pendientes'],
+  ]],
+  ['Entrar y error', '', [
+    ['80-entrar', 'entrar', 'Entrar'],
+    ['81-entrar-error', 'entrar/error', 'Entrar con error'],
+    ['82-error', 'error', 'Pantalla de error'],
+  ]],
+];
+let tema = 'claro', tam = '390';
+const fig = ([img, ruta, titulo, sub]) => `<figure>
+  <a href="app/index.html?tema=${tema}#${ruta}"><img loading="lazy" src="capturas/ronda2/${img}-${tema}-${tam}.png" alt="${titulo}, tema ${tema}"></a>
+  <figcaption><a href="app/index.html?tema=${tema}#${ruta}">${titulo}</a>${sub ? `<span>${sub}</span>` : ''}</figcaption></figure>`;
+function pintar() {
+  document.getElementById('comparar').innerHTML = `
+    ${fig(['10-hoy', 'hoy', 'A: filas', 'La elegida']).replace('</a>', '</a>').replace('A: filas</a>', 'A: filas</a><span class="eleccion">Elegida</span>')}
+    ${fig(['11-hoy-b-baldosas', 'hoy-b', 'B: baldosas compactas', 'Alternativa'])}
+    <div class="nota-b"><h3>Por qué A</h3><ul>
+      <li>Las dos dejan asomar las tareas con 6 hábitos; B es algo más baja y a 360 px enseña más.</li>
+      <li>En A el nombre cabe en una línea casi siempre y las rachas forman una columna que se lee de un vistazo; en B los nombres se parten en dos líneas y las cifras quedan dispersas.</li>
+      <li>En A las dos zonas táctiles (círculo de 60 × 56 y nombre) son franjas separadas; en B el círculo vive dentro de la zona que abre la ficha, y fallar por poco abre la ficha en vez de marcar.</li>
+      <li>A crece en una sola columna; B, con un número impar de hábitos, deja un hueco.</li>
+    </ul></div>`;
+  document.getElementById('recorrido').innerHTML = PASOS.map(([titulo, texto, figs], i) => `
+    <section class="paso"><div class="paso-cabeza"><b>${i + 1}</b><h2>${titulo}</h2></div>${texto ? `<p>${texto}</p>` : ''}
+    <div class="tira">${figs.map(fig).join('')}</div></section>`).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.grupo button'); if (!b) return;
+  if (b.dataset.tema) { tema = b.dataset.tema; document.documentElement.dataset.tema = tema; }
+  if (b.dataset.tam) tam = b.dataset.tam;
+  b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  pintar();
+});
+pintar();
+</script>
+</body>
+</html>

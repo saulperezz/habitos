@@ -1,103 +1,191 @@
 @import 'tailwindcss';
+@import './tablero.css';
 
+/* =====================================================================
+   Tokens «Tablero» (mockups/tokens.css, research D1).
+   `static`: todas las variables existen aunque ninguna clase las use.
+   ===================================================================== */
+@theme static {
+  --color-fondo: #e6e8ec;
+  --color-superficie: #ffffff;
+  --color-superficie-2: #f0f1f4;
+  --color-texto: #15171c;
+  --color-texto-2: #555a65;
+  --color-linea: #cdd1d8;
+  --color-control: #6b707b;
+
+  --color-hecho: #ffc83d;
+  --color-hecho-texto: #15171c;
+  --color-hecho-borde: #d9a000;
+
+  --color-tinta: #15171c;
+  --color-tinta-texto: #ffffff;
+  --color-tinta-texto-2: #c4c8d0;
+  --color-tinta-acento: #ffc83d;
+
+  --color-peligro: #b8261f;
+  --color-peligro-suave: #fde4e2;
+  --color-peligro-sobre: #ffffff;
+
+  --color-foco: #2457ff;
+  --color-velo: rgb(8 9 12 / 0.5);
+
+  --font-sans: var(--font-archivo, 'Archivo'), system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.3;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.35;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.35;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.15;
+  --text-xl: 2rem;
+  --text-xl--line-height: 1;
+  --text-racha: 1.625rem;
+  --text-racha--line-height: 1;
+  --text-cifra: 3.5rem;
+  --text-cifra--line-height: 0.85;
+
+  --font-weight-normal: 400;
+  --font-weight-medio: 600;
+  --font-weight-fuerte: 800;
+  --font-weight-cifra: 900;
+
+  --spacing: 4px;
+
+  --radius-casilla: 7px;
+  --radius-control: 14px;
+  --radius-fila: 18px;
+  --radius-bloque: 22px;
+  --radius-hoja: 28px;
+  --radius-pastilla: 999px;
+
+  --shadow-ninguna: none;
+  --shadow-hoja: 0 -12px 40px rgb(0 0 0 / 0.28);
+  --shadow-aviso: 0 8px 24px -8px rgb(0 0 0 / 0.45);
+
+  --ease-salida: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-entrada: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Sin espacio de nombres de Tailwind. */
 :root {
-  --bg: #f6f5f1;
-  --surface: #ffffff;
-  --surface-2: #efede7;
-  --text: #1c1b18;
-  --muted: #6b6860;
-  --border: #e3e0d8;
-  --accent: #2f7d5b;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcefe5;
-  --danger: #b23b2e;
-  --danger-soft: #f8e1dd;
-  --warn: #9a6200;
-  --radius: 14px;
-  /* Alturas del diseño, sin las zonas seguras de iOS (se suman aparte con env(safe-area-inset-*)):
-     cabecera = 1rem de margen + botón de ajustes de 2.75rem; barra inferior = pestañas de 3.5rem. */
-  --cabecera-h: 3.75rem;
-  --barra-h: 3.5rem;
+  --font-stretch-cifra: 125%;
+  --font-stretch-titulo: 112%;
+  --font-stretch-texto: 100%;
+
+  --espacio-borde: 12px;
+  --espacio-hueco: 5px;
+  --espacio-bloque: 24px;
+
+  --duracion-rapida: 120ms;
+  --duracion-media: 220ms;
+  --duracion-hoja: 300ms;
+
+  --alto-objetivo: 44px;
+  --alto-fila: 56px;
+  --alto-barra: 60px;
+  --ancho-max: 430px;
+
+  --zona-sup: env(safe-area-inset-top, 0px);
+  --zona-inf: env(safe-area-inset-bottom, 0px);
+
+  --z-barra: 20;
+  --z-aviso: 25;
+
+  /* Alturas sin las zonas seguras. */
+  --barra-h: var(--alto-barra);
+  --cabecera-h: 46px;
+  /* Lo que tapa el teclado; lo actualiza TecladoDiario. */
+  --teclado: 0px;
   color-scheme: light;
 }
 
+/* Oscuro: las mismas variables, fuera de capas para ganar a @theme. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121311;
-    --surface: #1b1d1a;
-    --surface-2: #252824;
-    --text: #ecebe6;
-    --muted: #9c9a92;
-    --border: #2f322d;
-    --accent: #5cc493;
-    --accent-ink: #0b1f15;
-    --accent-soft: #1f3a2d;
-    --danger: #f08a7d;
-    --danger-soft: #3b211d;
-    --warn: #e0a84a;
+    --color-fondo: #111216;
+    --color-superficie: #1f2127;
+    --color-superficie-2: #2a2d34;
+    --color-texto: #f1f2f4;
+    --color-texto-2: #a6abb6;
+    --color-linea: #3a3e48;
+    --color-control: #8b909b;
+
+    --color-hecho: #ffc83d;
+    --color-hecho-texto: #15171c;
+    --color-hecho-borde: #ffd977;
+
+    --color-tinta: #1f2127;
+    --color-tinta-texto: #f1f2f4;
+    --color-tinta-texto-2: #a6abb6;
+    --color-tinta-acento: #ffc83d;
+
+    --color-peligro: #ff8b85;
+    --color-peligro-suave: #3a1d1c;
+    --color-peligro-sobre: #2a0d0b;
+
+    --color-foco: #7d9bff;
+    --color-velo: rgb(0 0 0 / 0.6);
+
+    --shadow-hoja: 0 -12px 40px rgb(0 0 0 / 0.6);
+    --shadow-aviso: 0 8px 24px -8px rgb(0 0 0 / 0.8);
     color-scheme: dark;
   }
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-text: var(--text);
-  --color-muted: var(--muted);
-  --color-border: var(--border);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-soft: var(--accent-soft);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-warn: var(--warn);
-  --radius-card: var(--radius);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duracion-rapida: 0ms;
+    --duracion-media: 0ms;
+    --duracion-hoja: 0ms;
+  }
 }
 
-html,
-body {
-  background: var(--bg);
-  color: var(--text);
-  -webkit-tap-highlight-color: transparent;
+@utility ancho-cifra {
+  font-stretch: var(--font-stretch-cifra);
+}
+@utility ancho-titulo {
+  font-stretch: var(--font-stretch-titulo);
+}
+@utility ancho-texto {
+  font-stretch: var(--font-stretch-texto);
 }
 
-@utility card {
-    @apply rounded-card border border-border bg-surface p-4;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  html,
+  body {
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-stretch: var(--font-stretch-texto);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-foco);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
 }
 
-@utility btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:opacity-50;
+/* Escribiendo en el Diario (research D10): con el teclado abierto no se ve nada fijo abajo y hay
+   sitio para subir la última línea por encima del teclado. */
+html[data-escribiendo] .barra,
+html[data-escribiendo] .avisos,
+html[data-escribiendo] [data-estado-red] {
+  visibility: hidden;
 }
-
-@utility btn-primary {
-    @apply btn bg-accent text-accent-ink hover:brightness-110;
-}
-
-@utility btn-ghost {
-    @apply btn border border-border bg-surface text-text hover:bg-surface-2;
-}
-
-@utility btn-danger {
-    @apply btn bg-danger-soft text-danger hover:brightness-95;
-}
-
-@utility input {
-    @apply min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-base text-text outline-none placeholder:text-muted focus:border-accent;
-}
-
-@utility label {
-    @apply mb-1 block text-xs font-semibold tracking-wide text-muted uppercase;
-}
-
-@utility error {
-    @apply rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger;
-}
-
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.pt-safe {
-  padding-top: env(safe-area-inset-top);
+html[data-escribiendo] main {
+  padding-bottom: calc(var(--teclado) + 4rem);
 }

@@ -10,15 +10,17 @@ export function DeleteAccount() {
   const [pending, start] = useTransition();
 
   return (
-    <section className="card space-y-3">
-      <p className="label">Zona peligrosa</p>
+    <section className="tarjeta peligro" aria-labelledby="peligro-titulo">
+      <h2 id="peligro-titulo">Zona peligrosa</h2>
+      <p>Se borran tu cuenta, hábitos, historial, tareas y notas. No se puede deshacer.</p>
       {!open ? (
         <NeedsConnection>
-          <button type="button" className="btn-danger" onClick={() => setOpen(true)}>Borrar mi cuenta</button>
+          <button type="button" className="btn peligro ancho" onClick={() => setOpen(true)}>
+            Borrar mi cuenta
+          </button>
         </NeedsConnection>
       ) : (
         <form
-          className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             start(async () => {
@@ -27,15 +29,23 @@ export function DeleteAccount() {
             });
           }}
         >
-          <p className="text-sm">Se borrarán tu cuenta, hábitos, historial, tareas y notas. No se puede deshacer. Escribe <strong>BORRAR</strong> para confirmar.</p>
-          <input className="input" aria-label="Confirmación" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" />
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="flex gap-2">
-            <NeedsConnection>
-              <button className="btn-danger" disabled={pending || confirmation !== 'BORRAR'}>Borrar definitivamente</button>
-            </NeedsConnection>
-            <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancelar</button>
-          </div>
+          <label className="campo mt-3">
+            <span>Escribe BORRAR para confirmar</span>
+            <input aria-label="Confirmación" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off" />
+          </label>
+          {error && (
+            <p className="error-campo" role="alert">
+              {error}
+            </p>
+          )}
+          <NeedsConnection>
+            <button className="btn peligro ancho" disabled={pending || confirmation !== 'BORRAR'}>
+              Borrar definitivamente
+            </button>
+          </NeedsConnection>
+          <button type="button" className="btn suave ancho" onClick={() => setOpen(false)}>
+            Cancelar
+          </button>
         </form>
       )}
     </section>

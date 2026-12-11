@@ -1052,3 +1052,295 @@ describe('hábitos idempotentes y archivados (spec 005)', () => {
   });
 });
 
+
+// ===== 006: rediseño (tareas no finalizadas, «Ahora no» y repaso automático) =====
+
+const U6 = (n: number) => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, '0')}`;
+
+async function crearCuenta(uid: string, timezone = 'Europe/Madrid') {
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, jsonb_build_object('timezone', $3::text))`, [
+    uid,
+    `${uid.slice(-4)}@x`,
+    timezone,
+  ]);
+}
+
+describe('006 tasks.unfinished_at', () => {
+  const ALICIA = U6(1);
+  const BENITO = U6(2);
+
+  beforeAll(async () => {
+    await crearCuenta(ALICIA);
+    await crearCuenta(BENITO);
+  });
+
+  it('las tareas previas a la migración quedan pendientes o completadas, sin cambios', async () => {
+    const antigua = new PGlite();
+    try {
+      await antigua.exec(SUPABASE_STUB);
+      const dir = join(__dirname, '..', 'supabase', 'migrations');
+      const archivos = readdirSync(dir).sort();
+      const nueva = archivos.find((f) => f.endsWith('_rediseno.sql'))!;
+      for (const f of archivos.filter((f) => f < nueva)) await antigua.exec(readFileSync(join(dir, f), 'utf8'));
+      await antigua.query(`insert into auth.users (id) values ($1)`, [ALICIA]);
+      await antigua.query(
+        `insert into public.tasks (user_id, title, due_date, due_time, done_at) values
+          ($1, 'Pendiente', '2026-11-02', '09:00', null), ($1, 'Hecha', null, null, '2026-11-03T10:00:00Z')`,
+        [ALICIA],
+      );
+      const foto = () =>
+        antigua.query(`select title, due_date::text, due_time::text, done_at::text, updated_at::text from public.tasks order by title`);
+      const antes = (await foto()).rows;
+      await antigua.exec(readFileSync(join(dir, nueva), 'utf8'));
+      expect((await foto()).rows).toEqual(antes);
+      expect((await antigua.query(`select unfinished_at from public.tasks`)).rows).toEqual([
+        { unfinished_at: null },
+        { unfinished_at: null },
+      ]);
+    } finally {
+      await antigua.close();
+    }
+  });
+
+  it('una tarea no puede estar completada y no finalizada a la vez', async () => {
+    const [t] = await sql<{ id: string }>(ALICIA, `insert into public.tasks (title) values ('Banco') returning id`);
+    await expect(sql(ALICIA, `update public.tasks set done_at = now(), unfinished_at = now() where id = $1`, [t!.id]))
+      .rejects.toThrow(/tasks_done_or_unfinished/);
+  });
+
+  it('pasa de pendiente a no finalizada, a completada y se reabre', async () => {
+    const [t] = await sql<{ id: string }>(
+      ALICIA, `insert into public.tasks (title, due_date, due_time) values ('ITV', '2026-12-01', '10:00') returning id`);
+    const estado = async () =>
+      (await sql(ALICIA, `select done_at is not null as hecha, unfinished_at is not null as sin_terminar,
+        due_date::text, due_time::text from public.tasks where id = $1`, [t!.id]))[0];
+    const cambia = (set: string) => sql(ALICIA, `update public.tasks set ${set} where id = $1`, [t!.id]);
+
+    await cambia('unfinished_at = now()');
+    expect(await estado()).toMatchObject({ hecha: false, sin_terminar: true });
+    await cambia('done_at = now(), unfinished_at = null');
+    expect(await estado()).toMatchObject({ hecha: true, sin_terminar: false });
+    await cambia('done_at = null');
+    await cambia('unfinished_at = now()');
+    await cambia('unfinished_at = null');
+    expect(await estado()).toEqual({ hecha: false, sin_terminar: false, due_date: '2026-12-01', due_time: '10:00:00' });
+  });
+
+  it('RLS: otra cuenta no ve ni modifica las no finalizadas', async () => {
+    const [t] = await sql<{ id: string }>(
+      ALICIA, `insert into public.tasks (title, unfinished_at) values ('Secreta', now()) returning id`);
+    expect(await sql(BENITO, `select id from public.tasks where unfinished_at is not null`)).toEqual([]);
+    const r = await as(BENITO, () => db.query(`update public.tasks set unfinished_at = null where id = $1`, [t!.id]));
+    expect(r.affectedRows).toBe(0);
+  });
+});
+
+describe('006 profiles.overdue_snoozed_day', () => {
+  const CELIA = U6(3);
+  const DARIO = U6(4);
+  const aplazar = (uid: string, de: string, dia: string) =>
+    as(uid, () => db.query(`update public.profiles set overdue_snoozed_day = $1 where id = $2`, [dia, de]));
+  const valor = async () =>
+    (await db.query<{ d: string | null }>(`select overdue_snoozed_day::text as d from public.profiles where id = $1`, [CELIA]))
+      .rows[0]!.d;
+
+  beforeAll(async () => {
+    await crearCuenta(CELIA);
+    await crearCuenta(DARIO);
+  });
+
+  it('empieza vacío, es idempotente y nunca retrocede', async () => {
+    expect(await valor()).toBeNull();
+    await aplazar(CELIA, CELIA, '2026-12-10');
+    await aplazar(CELIA, CELIA, '2026-12-10');
+    expect(await valor()).toBe('2026-12-10');
+    await aplazar(CELIA, CELIA, '2026-12-08');
+    expect(await valor()).toBe('2026-12-10');
+    await aplazar(CELIA, CELIA, '2026-12-11');
+    expect(await valor()).toBe('2026-12-11');
+  });
+
+  it('otra cuenta no puede cambiarlo', async () => {
+    const r = await aplazar(DARIO, CELIA, '2027-01-01');
+    expect(r.affectedRows).toBe(0);
+    expect(await valor()).toBe('2026-12-11');
+  });
+
+  it('no sale en la copia exportada', async () => {
+    await aplazar(CELIA, CELIA, '2031-07-19'); // un día que no pueda coincidir con «exportado»
+    expect(await valor()).toBe('2031-07-19');
+    expect(JSON.stringify(await exportAs(CELIA))).not.toMatch(/overdue|aplazad|2031-07-19/);
+  });
+});
+
+describe('006 repaso automático', () => {
+  /** Hoy natural y día del repaso (corte de las 04:00) en Madrid, según el reloj de Postgres. */
+  let hoy = '';
+  let diaRepaso = '';
+  let siguiente = 20;
+
+  beforeAll(async () => {
+    const r = await db.query<{ hoy: string; repaso: string }>(
+      `select ((now() at time zone 'Europe/Madrid')::date)::text as hoy,
+              (((now() at time zone 'Europe/Madrid') - interval '4 hours')::date)::text as repaso`,
+    );
+    ({ hoy, repaso: diaRepaso } = r.rows[0]!);
+  });
+
+  async function cuentaCon(nombres: string[]) {
+    const uid = U6(siguiente++);
+    await crearCuenta(uid);
+    const ids: string[] = [];
+    for (const nombre of nombres) {
+      ids.push((await sql<{ id: string }>(uid, `insert into public.habits (name) values ($1) returning id`, [nombre]))[0]!.id);
+    }
+    return { uid, ids };
+  }
+  const marcar = (uid: string, habito: string, dia: string) =>
+    sql(uid, `insert into public.habit_logs (habit_id, day) values ($1, $2) on conflict do nothing`, [habito, dia]);
+  const repasos = (uid: string) =>
+    sql<{ day: string; hecho: boolean; completed_at: string; answers: Record<string, string> }>(
+      uid, `select day::text as day, completed_at is not null as hecho, completed_at::text, answers from public.review_sessions order by day`);
+
+  it('marcar el último hábito activo de hoy completa el repaso; los archivados no cuentan', async () => {
+    const { uid, ids } = await cuentaCon(['Leer', 'Correr', 'Viejo']);
+    await sql(uid, `update public.habits set archived_at = now() where id = $1`, [ids[2]]);
+    await marcar(uid, ids[0]!, hoy);
+    expect(await repasos(uid)).toEqual([]);
+    await marcar(uid, ids[1]!, hoy);
+    expect(await repasos(uid)).toMatchObject([{ day: hoy, hecho: true, answers: {} }]);
+  });
+
+  it('completa el repaso empezado conservando las respuestas', async () => {
+    const { uid, ids } = await cuentaCon(['Leer', 'Correr']);
+    await sql(uid, `insert into public.review_sessions (day, answers) values ($1, jsonb_build_object($2::text, 'no'))`, [hoy, ids[0]]);
+    await marcar(uid, ids[0]!, hoy);
+    await marcar(uid, ids[1]!, hoy);
+    expect(await repasos(uid)).toMatchObject([{ hecho: true, answers: { [ids[0]!]: 'no' } }]);
+  });
+
+  it('desmarcar después no lo deshace ni se pisa la hora en que se completó', async () => {
+    const { uid, ids } = await cuentaCon(['Leer']);
+    await sql(uid, `insert into public.review_sessions (day, completed_at) values ($1, '2026-01-01T10:00:00Z')`, [hoy]);
+    await marcar(uid, ids[0]!, hoy);
+    const antes = await repasos(uid);
+    expect(antes[0]!.completed_at).toMatch(/^2026-01-01/);
+    await sql(uid, `delete from public.habit_logs where habit_id = $1`, [ids[0]]);
+    expect(await repasos(uid)).toEqual(antes);
+  });
+
+  it('el día del repaso (corte de las 04:00) también se completa', async () => {
+    const { uid, ids } = await cuentaCon(['Leer']);
+    await marcar(uid, ids[0]!, diaRepaso);
+    expect(await repasos(uid)).toMatchObject([{ day: diaRepaso, hecho: true }]);
+  });
+
+  it('marcar un día fuera de la ventana no crea ningún repaso', async () => {
+    const { uid, ids } = await cuentaCon(['Leer']);
+    const fuera = await db.query<{ antes: string; despues: string }>(
+      `select ($1::date - 1)::text as antes, ($2::date + 1)::text as despues`, [diaRepaso, hoy]);
+    await marcar(uid, ids[0]!, fuera.rows[0]!.antes);
+    await marcar(uid, ids[0]!, fuera.rows[0]!.despues);
+    expect(await repasos(uid)).toEqual([]);
+  });
+
+  it('con «Sí, cumplido» en el último hábito dentro del propio repaso, queda hecho con sus respuestas', async () => {
+    const { uid, ids } = await cuentaCon(['Leer', 'Correr']);
+    await sql(uid, `select public.record_review_answer($1, $2, 'yes')`, [diaRepaso, ids[0]]);
+    expect(await repasos(uid)).toMatchObject([{ hecho: false }]);
+    await sql(uid, `select public.record_review_answer($1, $2, 'yes')`, [diaRepaso, ids[1]]);
+    expect(await repasos(uid)).toMatchObject([
+      { day: diaRepaso, hecho: true, answers: { [ids[0]!]: 'yes', [ids[1]!]: 'yes' } },
+    ]);
+  });
+
+  it('con el repaso hecho así, ese día no se envía el aviso', async () => {
+    const { uid, ids } = await cuentaCon(['Leer']);
+    await db.query(`update public.profiles set review_time = '00:00' where id = $1`, [uid]);
+    await register(uid, endpoint(`006-${uid.slice(-4)}`));
+    const reclamar = async () => {
+      await db.query('update public.profiles set last_reminder_day = null where id = $1', [uid]);
+      const r = await asSender(() => db.query<{ user_id: string }>('select user_id from public.claim_due_reminders(500, now())'));
+      return r.rows.filter((x) => x.user_id === uid).length;
+    };
+    expect(await reclamar()).toBe(1);
+    await marcar(uid, ids[0]!, diaRepaso);
+    expect(await reclamar()).toBe(0);
+  });
+
+  it('importar una copia con historial antiguo completo no crea repasos', async () => {
+    const { uid } = await cuentaCon([]);
+    const r = await importAs(uid, {
+      app: 'mis-habitos',
+      version: 2,
+      datos: { habits: [{ id: 1, name: 'Meditar', history: { '2026-01-01': true, '2026-01-02': true } }] },
+    });
+    expect(r).toMatchObject({ habits: 1, logs: 2, reviews: 0 });
+    expect(await repasos(uid)).toEqual([]);
+  });
+});
+
+describe('006 copia de seguridad con tareas no finalizadas', () => {
+  const ORIGEN = U6(60);
+  const DESTINO = U6(61);
+  const ANTIGUA = U6(62);
+  type Tarea006 = CopyTask & { noFinalizada?: boolean; noFinalizadaEn?: number };
+  let copia: Backup;
+  const tareas = (uid: string) =>
+    sql(uid, `select title, done_at is not null as hecha,
+      floor(extract(epoch from unfinished_at) * 1000)::bigint as sin_terminar_ms from public.tasks order by title`);
+
+  beforeAll(async () => {
+    await crearCuenta(ORIGEN);
+    await crearCuenta(DESTINO);
+    await crearCuenta(ANTIGUA);
+    await sql(ORIGEN, `insert into public.tasks (title, due_date, done_at, unfinished_at) values
+      ('Hecha', null, '2026-12-01T10:00:00Z', null),
+      ('Pendiente', '2026-12-20', null, null),
+      ('Sin terminar', '2026-12-05', null, '2026-12-09T08:00:00.123Z')`);
+    copia = await exportAs(ORIGEN);
+  });
+
+  it('solo las no finalizadas llevan los campos nuevos, con hecha: false y versión 2', () => {
+    expect(copia.version).toBe(2);
+    const porTitulo = Object.fromEntries((copia.datos.habitos_tareas as Tarea006[]).map((t) => [t.titulo, t]));
+    expect(porTitulo['Sin terminar']).toMatchObject({
+      hecha: false,
+      noFinalizada: true,
+      noFinalizadaEn: Date.parse('2026-12-09T08:00:00.123Z'),
+    });
+    for (const titulo of ['Hecha', 'Pendiente']) {
+      expect(Object.keys(porTitulo[titulo]!).sort()).toEqual(
+        ['creadaEn', 'fecha', 'hecha', 'hechaEn', 'hora', 'id', 'nota', 'titulo', 'uuid'],
+      );
+    }
+  });
+
+  it('importar en otra cuenta conserva el estado, y repetirlo no duplica', async () => {
+    expect(await importAs(DESTINO, copia)).toMatchObject({ tasks: 3 });
+    expect(await tareas(DESTINO)).toEqual(await tareas(ORIGEN));
+    expect(await importAs(DESTINO, copia)).toEqual(ZERO);
+    expect(await count(DESTINO, 'tasks')).toBe(3);
+  });
+
+  it('una copia antigua se importa como antes; «hecha» gana a «noFinalizada»', async () => {
+    const antes = Date.now();
+    await importAs(ANTIGUA, {
+      app: 'mis-habitos',
+      version: 2,
+      datos: {
+        habits: [],
+        habitos_tareas: [
+          { id: 1, titulo: 'A antigua', hecha: false, creadaEn: 1761990000000 },
+          { id: 2, titulo: 'B contradictoria', hecha: true, hechaEn: 1761993600000, noFinalizada: true, creadaEn: 1761990000001 },
+          { id: 3, titulo: 'C sin fecha de cierre', hecha: false, noFinalizada: true, noFinalizadaEn: 'ayer', creadaEn: 1761990000002 },
+        ],
+      },
+    });
+    const r = (await tareas(ANTIGUA)) as { title: string; hecha: boolean; sin_terminar_ms: number | string | null }[];
+    expect(r[0]).toEqual({ title: 'A antigua', hecha: false, sin_terminar_ms: null });
+    expect(r[1]).toEqual({ title: 'B contradictoria', hecha: true, sin_terminar_ms: null });
+    expect(r[2]!.hecha).toBe(false);
+    expect(Number(r[2]!.sin_terminar_ms)).toBeGreaterThanOrEqual(antes - 60_000);
+  });
+});

@@ -64,55 +64,64 @@ export function LoginForm({ initialMode, next }: { initialMode: Mode; next: stri
 
   if (sent) {
     return (
-      <div className="card space-y-2">
-        <p className="font-semibold">Revisa tu correo ✉️</p>
-        <p className="text-sm text-muted">
+      <div className="formulario mb-8" role="status">
+        <p className="font-bold">Revisa tu correo</p>
+        <p className="text-sm text-texto-2">
           Te hemos enviado un enlace a <strong>{email}</strong>. Ábrelo en este dispositivo para entrar.
         </p>
       </div>
     );
   }
 
+  const incorrecto = error !== null;
+
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div>
-        <label className="label" htmlFor="email">Correo</label>
-        <input id="email" type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
-      {mode !== 'magic' && (
-        <div>
-          <label className="label" htmlFor="password">Contraseña</label>
+    <>
+      <form onSubmit={submit} className="formulario">
+        <label className="campo">
+          <span>Correo</span>
           <input
-            id="password"
-            type="password"
+            type="email"
             required
-            minLength={8}
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            className="input"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="email"
+            aria-invalid={incorrecto || undefined}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
-        </div>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn-primary w-full" disabled={pending}>
-        {pending ? 'Un momento…' : mode === 'signin' ? 'Entrar' : mode === 'signup' ? 'Crear cuenta' : 'Enviarme un enlace'}
-      </button>
-      <div className="flex flex-col items-center gap-2 text-sm">
+        </label>
         {mode !== 'magic' && (
-          <button type="button" className="text-accent underline-offset-4 hover:underline" onClick={() => setMode('magic')}>
-            Entrar sin contraseña (enlace por correo)
-          </button>
+          <label className="campo">
+            <span>Contraseña</span>
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              aria-invalid={incorrecto || undefined}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
         )}
-        <button
-          type="button"
-          className="text-muted underline-offset-4 hover:underline"
-          onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}
-        >
+        {error && (
+          <p className="error-campo" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn amarillo grande" disabled={pending}>
+          {pending ? 'Un momento…' : mode === 'signin' ? 'Entrar' : mode === 'signup' ? 'Crear cuenta' : 'Enviarme un enlace'}
+        </button>
+        <p className="separador">o</p>
+        <button type="button" className="btn suave" onClick={() => setMode(mode === 'magic' ? 'signin' : 'magic')}>
+          {mode === 'magic' ? 'Entrar con contraseña' : 'Enviarme un enlace'}
+        </button>
+      </form>
+      <p className="pie-entrar">
+        <button type="button" className="btn texto" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>
           {mode === 'signup' ? '¿Ya tienes cuenta? Entra' : '¿No tienes cuenta? Regístrate'}
         </button>
-      </div>
-    </form>
+      </p>
+    </>
   );
 }
 

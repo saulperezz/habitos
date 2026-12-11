@@ -12,13 +12,22 @@ export type DatosPorTipo = {
   'habit.log': { day: string; done: boolean };
   'habit.reorder': { ids: string[] };
   'task.create': { title: string; note?: string | null; dueDate?: string | null; dueTime?: string | null };
-  'task.update': { title?: string; note?: string | null; dueDate?: string | null; dueTime?: string | null; done?: boolean };
+  'task.update': {
+    title?: string;
+    note?: string | null;
+    dueDate?: string | null;
+    dueTime?: string | null;
+    done?: boolean;
+    unfinished?: boolean;
+  };
   'task.delete': SinDatos;
+  /** «Ahora no» en las tareas vencidas: el día en que se aplazó (spec 006). */
+  'overdue.snooze': { day: string };
 };
 
 export type TipoOperacion = keyof DatosPorTipo;
 
-/** Lo que la interfaz quiere cambiar. `entityId` es `null` solo en `habit.reorder`. */
+/** Lo que la interfaz quiere cambiar. `entityId` es `null` en `habit.reorder` y `overdue.snooze`. */
 export type CambioNuevo = {
   [T in TipoOperacion]: { tipo: T; entityId: string | null; datos: DatosPorTipo[T]; etiqueta: string };
 }[TipoOperacion];
@@ -63,16 +72,20 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
       if (!anterior || anterior.enviando) return tal;
       // Regla 3: ediciones seguidas = una.
       if (anterior.tipo === nueva.tipo) {
-        return { borrar: [], actualizar: [conDatos(anterior, { ...anterior.datos, ...nueva.datos })], anadir: [] };
+        return { borrar: [], actualizar: [conDatos(anterior, unirEdiciones(anterior.datos, nueva.datos))], anadir: [] };
       }
-      // Regla 4: edición sobre un alta pendiente. `done` y `archived` no forman parte del alta.
+      // Regla 4: edición sobre un alta pendiente. `done`, `unfinished` y `archived` no forman parte del alta.
       if (anterior.tipo === 'habit.create' && nueva.tipo === 'habit.update') {
         const { archived, ...delAlta } = nueva.datos;
         return fusionarEnAlta(anterior, nueva, delAlta, archived === undefined ? null : { archived });
       }
       if (anterior.tipo === 'task.create' && nueva.tipo === 'task.update') {
-        const { done, ...delAlta } = nueva.datos;
-        return fusionarEnAlta(anterior, nueva, delAlta, done === undefined ? null : { done });
+        const { done, unfinished, ...delAlta } = nueva.datos;
+        const estado = {
+          ...(done === undefined ? {} : { done }),
+          ...(unfinished === undefined ? {} : { unfinished }),
+        };
+        return fusionarEnAlta(anterior, nueva, delAlta, Object.keys(estado).length > 0 ? estado : null);
       }
       return tal;
     }
@@ -86,12 +99,25 @@ export function compactar(cola: Operacion[], nueva: NuevaOperacion): Compactacio
     }
 
     case 'habit.reorder':
-      // Regla 6: el último contiene el orden completo.
-      return { ...tal, borrar: libres.filter((o) => o.tipo === 'habit.reorder').map((o) => o.seq) };
+    case 'overdue.snooze':
+      // Regla 6: el último contiene el orden completo (o el último día aplazado).
+      return { ...tal, borrar: libres.filter((o) => o.tipo === nueva.tipo).map((o) => o.seq) };
 
     default:
       return tal;
   }
+}
+
+/**
+ * Dos ediciones en una. Completada y no finalizada se excluyen: gana la última y la otra se quita,
+ * porque juntas el servidor rechazaría el cambio entero y se perdería también el resto.
+ */
+function unirEdiciones(anterior: object, nueva: object): object {
+  const unida: { done?: boolean; unfinished?: boolean } = { ...anterior, ...nueva };
+  const { done, unfinished } = nueva as { done?: boolean; unfinished?: boolean };
+  if (done) delete unida.unfinished;
+  if (unfinished) delete unida.done;
+  return unida;
 }
 
 /** Quita un elemento que no llegará a existir de los reordenamientos sin enviar. */
@@ -138,6 +164,8 @@ export function aPeticion(op: NuevaOperacion): Peticion {
       return { method: 'PATCH', url: tarea, body: op.datos };
     case 'task.delete':
       return { method: 'DELETE', url: tarea };
+    case 'overdue.snooze':
+      return { method: 'PATCH', url: '/api/v1/me', body: { overdueSnoozedDay: op.datos.day } };
   }
 }
 
@@ -159,7 +187,8 @@ export function clasificar(op: NuevaOperacion, respuesta: Respuesta | Error): Cl
   const { status, mensaje } = respuesta;
   if (status >= 200 && status < 300) return { accion: 'confirmar' };
   if (status === 401) return { accion: 'pausar' };
-  if (status === 404 && !op.tipo.endsWith('.create')) return { accion: 'descartar', motivo: 'borrado' };
+  // Un alta no puede estar «borrada», y el perfil (`overdue.snooze`) existe siempre.
+  if (status === 404 && !op.tipo.endsWith('.create') && op.tipo !== 'overdue.snooze') return { accion: 'descartar', motivo: 'borrado' };
   if ([400, 404, 409, 413, 422].includes(status)) {
     return { accion: 'descartar', motivo: 'rechazo', mensaje: mensaje ?? 'El servidor no lo ha aceptado' };
   }

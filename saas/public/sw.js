@@ -1,14 +1,14 @@
-// Service worker de Habitos: avisos push (spec 004) y uso sin conexión (spec 005).
+// Service worker de Mis Hábitos: avisos push (spec 004) y uso sin conexión (spec 005).
 // La carga de un aviso es {"t":"review"} o {"t":"test"}; nunca lleva datos del usuario.
 
 const URL_REPASO = '/review?desde=aviso';
 const ICONO = '/icons/icono-192.png';
 
-const ESTATICOS = 'habitos-estaticos-v1';
-const PAGINAS = 'habitos-paginas-v1';
-const RESPALDO = 'habitos-respaldo-v1';
+const ESTATICOS = 'habitos-estaticos-v3';
+const PAGINAS = 'habitos-paginas-v3';
+const RESPALDO = 'habitos-respaldo-v3';
 const CACHES = [ESTATICOS, PAGINAS, RESPALDO];
-const PANTALLAS = ['/today', '/tasks', '/notes'];
+const PANTALLAS = ['/today', '/tasks', '/notes', '/settings'];
 const PAGINA_RESPALDO = '/sin-conexion.html';
 const PRECARGA = [PAGINA_RESPALDO, ICONO, '/icons/icono-512.png', '/icons/apple-touch-icon.png', '/manifest.webmanifest'];
 const ESPERA_RED_MS = 4000;
@@ -36,6 +36,21 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/**
+ * La semana en curso del Diario, que también se relee sin conexión: la vista de semana y sus días de
+ * lunes a hoy, según la fecha del dispositivo.
+ */
+function rutasSemana() {
+  const hoy = new Date();
+  const rutas = ['/notes?vista=semana'];
+  for (let atras = (hoy.getDay() + 6) % 7; atras >= 0; atras--) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - atras);
+    const dos = (n) => String(n).padStart(2, '0');
+    rutas.push(`/notes?d=${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`);
+  }
+  return rutas;
+}
+
 /** Solo se guarda una pantalla correcta, sin redirección y de la misma ruta. */
 function sirveParaGuardar(res, ruta) {
   return res.ok && !res.redirected && new URL(res.url).pathname === ruta;
@@ -46,7 +61,7 @@ async function guardarPagina(ruta, res, deGeneracion) {
   if (deGeneracion === generacion) await cache.put(ruta, res);
 }
 
-/** Copia guardada de una pantalla; se ignora la query. */
+/** Copia guardada de una pantalla, por su ruta (con la query en las de la semana del Diario). */
 async function paginaGuardada(ruta) {
   return (await caches.open(PAGINAS)).match(ruta);
 }
@@ -62,10 +77,12 @@ async function respaldo(motivo) {
 async function pantalla(event, url) {
   const ruta = url.pathname;
   const deGeneracion = generacion;
+  const conQuery = ruta + url.search;
+  // Con otra query (p. ej. una semana pasada del diario) no se guarda ni sustituye a la pantalla.
+  const clave = !url.search ? ruta : rutasSemana().includes(conQuery) ? conQuery : null;
   const red = fetch(event.request).then((res) => {
-    // Con query (p. ej. una semana pasada del diario) no sustituye a la copia de la pantalla.
-    if (!url.search && sirveParaGuardar(res, ruta)) {
-      event.waitUntil(guardarPagina(ruta, res.clone(), deGeneracion).catch(() => {}));
+    if (clave && sirveParaGuardar(res, ruta)) {
+      event.waitUntil(guardarPagina(clave, res.clone(), deGeneracion).catch(() => {}));
     }
     return res;
   });
@@ -76,7 +93,7 @@ async function pantalla(event, url) {
   try {
     return await Promise.race([red, limite]);
   } catch {
-    return (await paginaGuardada(ruta)) || respaldo('primera-vez');
+    return (clave && (await paginaGuardada(clave))) || (await paginaGuardada(ruta)) || respaldo('primera-vez');
   } finally {
     clearTimeout(temporizador);
   }
@@ -119,15 +136,17 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-/** Guarda las tres pantallas y sus recursos, para que arranquen aunque no se hayan visitado. */
+/** Guarda las pantallas, la semana del Diario y sus recursos, para que arranquen aunque no se hayan visitado. */
 async function calentar() {
   const deGeneracion = generacion;
   const recursos = new Set();
   let completas = 0;
-  for (const ruta of PANTALLAS) {
+  const semana = rutasSemana();
+  const todas = [...PANTALLAS, ...semana];
+  for (const ruta of todas) {
     try {
       const res = await fetch(ruta, { credentials: 'same-origin', cache: 'no-store' });
-      if (!sirveParaGuardar(res, ruta)) continue;
+      if (!sirveParaGuardar(res, ruta.split('?')[0])) continue;
       const html = await res.clone().text();
       // En los datos de React las rutas pueden ir sin `/_next/`.
       for (const [, recurso] of html.matchAll(/(?:\/_next\/|["'])(static\/(?:chunks|css|media)\/[^"'\\\s)<>]+|static\/[^"'\\\s)<>]+\.(?:js|css))/g)) {
@@ -145,8 +164,14 @@ async function calentar() {
       if (!(await cache.match(url))) await cache.add(url);
     }),
   );
-  // Solo se limpia si se han visto las tres pantallas y se tienen todos sus recursos.
-  if (completas < PANTALLAS.length || descargas.some((d) => d.status === 'rejected')) return;
+  // Solo se limpia si se han visto todas las pantallas y se tienen todos sus recursos.
+  if (completas < todas.length || descargas.some((d) => d.status === 'rejected')) return;
+  const paginas = await caches.open(PAGINAS);
+  for (const guardada of await paginas.keys()) {
+    const { search } = new URL(guardada.url);
+    // Los días de semanas anteriores ya no se guardan.
+    if (search && !semana.includes(`/notes${search}`)) await paginas.delete(guardada);
+  }
   for (const guardado of await cache.keys()) {
     if (!recursos.has(new URL(guardado.url).pathname)) await cache.delete(guardado);
   }
@@ -176,7 +201,7 @@ self.addEventListener('push', (event) => {
       : { body: '¿Qué tal hoy? Haz el repaso de tus hábitos', tag: 'repaso-diario', renotify: false };
   // userVisibleOnly: siempre hay que mostrar una notificación.
   event.waitUntil(
-    self.registration.showNotification('Habitos', {
+    self.registration.showNotification('Mis Hábitos', {
       ...opciones,
       icon: ICONO,
       badge: ICONO,

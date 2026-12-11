@@ -55,11 +55,13 @@ export const taskUpdate = z
     dueDate: emptyToNull(dayParam),
     dueTime: emptyToNull(timeParam),
     done: z.boolean().optional(),
+    unfinished: z.boolean().optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, 'Nada que actualizar');
+  .refine((v) => Object.keys(v).length > 0, 'Nada que actualizar')
+  .refine((v) => !(v.done && v.unfinished), 'Una tarea no puede estar completada y no finalizada');
 
 export const taskListQuery = z.object({
-  status: z.enum(['pending', 'done']).default('pending'),
+  status: z.enum(['pending', 'done', 'unfinished']).default('pending'),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   cursor: z.string().max(200).optional(),
 });
@@ -78,6 +80,8 @@ export const profileUpdate = z
     timezone: z.string().max(64).refine(isValidTimeZone, 'Zona horaria desconocida').optional(),
     reviewTime: timeParam.optional(),
     reviewEnabled: z.boolean().optional(),
+    /** Día natural en que se aplazó la hoja de vencidas («Ahora no»). */
+    overdueSnoozedDay: dayParam.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Nada que actualizar');
 

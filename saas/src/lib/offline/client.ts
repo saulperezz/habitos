@@ -26,11 +26,12 @@ type Validado = { ok: true; cambio: CambioNuevo } | { ok: false; error: string }
 
 /** Mismos esquemas que el servidor (FR-014): un cambio inválido no entra en la cola. */
 export function validarCambio(cambio: CambioNuevo): Validado {
-  if (cambio.tipo !== 'habit.reorder' && !uuidParam.safeParse(cambio.entityId).success) {
+  const sinElemento = cambio.tipo === 'habit.reorder' || cambio.tipo === 'overdue.snooze';
+  if (!sinElemento && !uuidParam.safeParse(cambio.entityId).success) {
     return { ok: false, error: 'Identificador inválido' };
   }
   if (cambio.tipo === 'habit.delete' || cambio.tipo === 'task.delete') return { ok: true, cambio };
-  if (cambio.tipo === 'habit.log') {
+  if (cambio.tipo === 'habit.log' || cambio.tipo === 'overdue.snooze') {
     const dia = dayParam.safeParse(cambio.datos.day);
     return dia.success ? { ok: true, cambio } : { ok: false, error: firstError(dia.error) };
   }

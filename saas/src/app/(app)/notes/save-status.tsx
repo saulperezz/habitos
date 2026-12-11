@@ -8,19 +8,26 @@ const STATE_TEXT: Record<SaveState, string> = {
   unsaved: 'Sin guardar',
 };
 
-/** Indicador discreto del guardado (FR-013). */
-export function SaveStatus({ state }: { state: SaveState }) {
+/** Indicador discreto del guardado. Cuelga bajo la fecha del día; con `suelto`, va en línea. */
+export function SaveStatus({ state, suelto = false }: { state: SaveState; suelto?: boolean }) {
   return (
-    <span aria-live="polite" className={`text-xs ${state === 'unsaved' ? 'text-warn' : 'text-muted'}`}>
+    <span
+      role="status"
+      aria-live="polite"
+      className={`estado-guardado ${suelto ? '!static' : ''} ${state === 'unsaved' ? '!text-peligro' : ''}`}
+    >
       {STATE_TEXT[state]}
     </span>
   );
 }
 
-/** Aviso de conflicto entre dispositivos (FR-030). */
+/** Aviso de conflicto entre dispositivos. */
 export function ConflictMessage({ notice }: { notice: ConflictNotice }) {
   return (
-    <p role="status" className={`my-1 rounded-xl px-3 py-2 text-sm ${notice === 'too_long' ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-text'}`}>
+    <p
+      role="status"
+      className={`my-2 rounded-control px-3 py-2 text-sm ${notice === 'too_long' ? 'bg-peligro-suave text-peligro' : 'bg-superficie-2 text-texto'}`}
+    >
       {TEXTO_CONFLICTO[notice]}
     </p>
   );

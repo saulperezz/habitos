@@ -20,6 +20,7 @@ export async function updateProfile(db: DB, userId: string, input: z.infer<typeo
         timezone: input.timezone,
         review_time: input.reviewTime,
         review_enabled: input.reviewEnabled,
+        overdue_snoozed_day: input.overdueSnoozedDay,
       })
       .eq('id', userId)
       .select('*')

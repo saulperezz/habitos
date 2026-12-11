@@ -12,3 +12,6 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Salida del MCP de Playwright
+.playwright-mcp/

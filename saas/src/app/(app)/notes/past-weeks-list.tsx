@@ -1,26 +1,31 @@
 import Link from 'next/link';
+import { Icono } from '@/components/ui/iconos';
+import { PastillaEstado } from '@/components/ui/pastilla-estado';
 import type { WeekSummary } from '@/features/notes/weeks';
-import { formatDayShort } from '@/lib/dates';
+import { rangoSemana } from './fechas';
 
-/** Lista de semanas anteriores con notas, de la más reciente a la más antigua (FR-016 a FR-019). */
+/** Lista de semanas anteriores con notas, de la más reciente a la más antigua. */
 export function PastWeeksList({ weeks }: { weeks: WeekSummary[] }) {
   return (
-    <div className="space-y-4">
-      <div className="flex min-h-11 items-center">
-        <Link href="/notes" className="btn-ghost">
-          ← Esta semana
+    <div data-papel>
+      <header className="cabecera">
+        <Link href="/notes?vista=semana" className="volver">
+          <Icono nombre="atras" grosor={2.4} />
+          Esta semana
         </Link>
-      </div>
+      </header>
+      <PastillaEstado />
+      <h1 className="titulo-pantalla">Notas anteriores</h1>
       {weeks.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted">Aún no hay semanas anteriores con notas.</p>
+        <p className="sin-notas">Aún no hay semanas anteriores con notas.</p>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="semanas-lista">
           {weeks.map((w) => (
             <li key={w.monday}>
-              <Link href={`/notes?w=${w.monday}`} className="card block min-h-11 active:bg-surface-2">
-                <strong className="block text-[15px] tracking-wide">SEMANA {formatDayShort(w.monday)}</strong>
-                <span className="mt-1 block truncate text-[13px] text-muted">
-                  {w.daysWithText} {w.daysWithText === 1 ? 'día con notas' : 'días con notas'} · {w.excerpt}
+              <Link href={`/notes?w=${w.monday}`}>
+                <strong>{rangoSemana(w.monday)}</strong>
+                <span>
+                  {w.daysWithText} {w.daysWithText === 1 ? 'día' : 'días'} con nota. {w.excerpt}
                 </span>
               </Link>
             </li>

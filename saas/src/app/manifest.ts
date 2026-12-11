@@ -2,13 +2,13 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Habitos',
-    short_name: 'Habitos',
+    name: 'Mis Hábitos',
+    short_name: 'Mis Hábitos',
     description: 'Hábitos, tareas y diario sincronizados.',
     start_url: '/today',
     display: 'standalone',
-    background_color: '#f6f5f1',
-    theme_color: '#2f7d5b',
+    background_color: '#e6e8ec',
+    theme_color: '#e6e8ec',
     lang: 'es',
     icons: [
       { src: '/icons/icono-192.png', sizes: '192x192', type: 'image/png' },

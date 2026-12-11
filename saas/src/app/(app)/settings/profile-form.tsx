@@ -13,7 +13,8 @@ export function ProfileForm(props: { timezone: string; reviewTime: string; revie
 
   return (
     <form
-      className="card space-y-4"
+      className="tarjeta"
+      aria-labelledby="repaso-titulo"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
@@ -22,29 +23,48 @@ export function ProfileForm(props: { timezone: string; reviewTime: string; revie
         });
       }}
     >
-      <p className="label">Repaso diario</p>
-      <label className="flex min-h-11 items-center justify-between gap-3">
-        <span>Proponer el repaso cada día</span>
-        <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={reviewEnabled} onChange={(e) => setReviewEnabled(e.target.checked)} />
-      </label>
-      <div>
-        <label className="label" htmlFor="review-time">A partir de las</label>
-        <input id="review-time" type="time" className="input" required value={reviewTime} onChange={(e) => setReviewTime(e.target.value)} />
-      </div>
-      <div>
-        <label className="label" htmlFor="tz">Zona horaria</label>
-        <select id="tz" className="input" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
-          {(zones.includes(timezone) ? zones : [timezone, ...zones]).map((z) => (
-            <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>
-          ))}
-        </select>
-      </div>
-      <div className="flex items-center gap-3">
-        <NeedsConnection>
-          <button className="btn-primary" disabled={pending}>Guardar</button>
-        </NeedsConnection>
-        {msg && <span className={`text-sm ${msg.ok ? 'text-accent' : 'text-danger'}`} role="status">{msg.text}</span>}
-      </div>
+      <h2 id="repaso-titulo">Repaso diario</h2>
+      <NeedsConnection texto="Necesita conexión para cambiarlo">
+        <div>
+          <div className="ajuste">
+            <span>
+              Proponer el repaso cada día<small>Aparece en Hoy a partir de la hora que elijas.</small>
+            </span>
+            <button
+              type="button"
+              role="switch"
+              className="interruptor"
+              aria-checked={reviewEnabled}
+              aria-label="Proponer el repaso cada día"
+              onClick={() => setReviewEnabled((v) => !v)}
+            >
+              <i />
+            </button>
+          </div>
+          <div className="ajuste">
+            <label htmlFor="review-time">A partir de las</label>
+            <input id="review-time" type="time" className="hora" required value={reviewTime} onChange={(e) => setReviewTime(e.target.value)} />
+          </div>
+          <div className="ajuste">
+            <label htmlFor="tz">Zona horaria</label>
+            <select id="tz" className="hora" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
+              {(zones.includes(timezone) ? zones : [timezone, ...zones]).map((z) => (
+                <option key={z} value={z}>
+                  {z.replace(/_/g, ' ')}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button className="btn suave ancho" disabled={pending}>
+            Guardar
+          </button>
+        </div>
+      </NeedsConnection>
+      {msg && (
+        <p className={msg.ok ? 'estado-ok' : 'error-campo'} role="status">
+          {msg.text}
+        </p>
+      )}
     </form>
   );
 }

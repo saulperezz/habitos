@@ -1,6 +1,7 @@
 /** Datos de las vistas: copia o *props* (research D7) y cambio de día (D11). Módulo puro. */
 import { addDays, type Day } from '@/lib/dates';
 import type { Task } from '@/lib/db/types';
+import { isOverdue } from '@/features/tasks/queries';
 import type { Operacion } from './queue';
 
 export type Copia<T> = { datos: T; generadoEn: string };
@@ -18,6 +19,10 @@ export type HabitoHoy = {
   done: boolean;
   /** Racha que termina el día anterior a `today`. */
   streakBefore: number;
+  /** Días hechos de los 13 anteriores a `today` (ficha). No está en las copias anteriores a la 006. */
+  recientes?: Day[];
+  /** La racha más larga antes de `today`, dentro del último año (ficha). */
+  mejorAntes?: number;
 };
 
 /** `done` y `streakBefore` solo los tiene un hábito archivado aquí y aún sin confirmar. */
@@ -28,6 +33,9 @@ export type HabitoArchivado = {
   position: number;
   done?: boolean;
   streakBefore?: number;
+  recientes?: Day[];
+  mejorAntes?: number;
+  archivedAt?: string | null;
 };
 
 export type DatosHoy = {
@@ -35,6 +43,8 @@ export type DatosHoy = {
   timezone: string;
   habits: HabitoHoy[];
   archived: HabitoArchivado[];
+  /** Pendientes con fecha hasta hoy. Una copia anterior a la 006 no las tiene: se lee como `[]`. */
+  tasks: Task[];
   reviewDue: boolean;
   reviewCompleted: boolean;
 };
@@ -46,13 +56,36 @@ export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
   return {
     ...datos,
     today: dia,
-    habits: datos.habits.map((h) => ({ ...h, done: false, streakBefore: seguido && h.done ? h.streakBefore + 1 : 0 })),
+    habits: datos.habits.map((h) => ({
+      ...h,
+      done: false,
+      streakBefore: seguido && h.done ? h.streakBefore + 1 : 0,
+      ...(h.recientes && {
+        recientes: [...h.recientes, ...(h.done ? [datos.today] : [])].filter((d) => d >= addDays(dia, -13)),
+      }),
+      ...(h.mejorAntes !== undefined && { mejorAntes: Math.max(h.mejorAntes, h.done ? h.streakBefore + 1 : 0) }),
+    })),
     reviewDue: false,
     reviewCompleted: false,
   };
 }
 
-export type DatosTareas = { today: Day; nowTime: string; pending: Task[]; done: Task[] };
+/** Todos los hábitos marcados en el día del repaso: el repaso de ese día queda hecho (FR-052). */
+export function todoMarcado(datos: DatosHoy, diaRepaso: Day): boolean {
+  return datos.today === diaRepaso && datos.habits.length > 0 && datos.habits.every((h) => h.done);
+}
+
+/**
+ * Si se muestra la tarjeta «Es hora del repaso». `hechoLocal` es el día que ya quedó hecho aquí y
+ * que el servidor aún no ha confirmado: desmarcar después no lo deshace.
+ */
+export function repasoPendiente(datos: DatosHoy, diaRepaso: Day, hechoLocal: Day | null): boolean {
+  if (!datos.reviewDue || datos.reviewCompleted || hechoLocal === diaRepaso) return false;
+  return !todoMarcado(datos, diaRepaso);
+}
+
+/** Una copia guardada antes de la 006 no tiene `unfinished`: se lee como `[]`. */
+export type DatosTareas = { today: Day; nowTime: string; pending: Task[]; done: Task[]; unfinished: Task[] };
 
 export type DatosDiario = {
   today: Day;
@@ -60,6 +93,43 @@ export type DatosDiario = {
   timezone: string;
   notes: { day: Day; body: string; updated_at: string }[];
 };
+
+/** Lo que necesita la hoja de tareas vencidas (spec 006). */
+export type DatosVencidas = {
+  today: Day;
+  timezone: string;
+  /** Pendientes con fecha hasta hoy. */
+  tareas: Task[];
+  /** El día en que se pulsó «Ahora no» en la cuenta. */
+  aplazadaEl: Day | null;
+};
+
+/** Las ya preguntadas un día con «Todavía no», en este dispositivo. */
+export type Preguntadas = { dia: Day; ids: string[] };
+
+/** Claves de `localStorage` de la hoja, por cuenta. Se borran al cerrar sesión. */
+export const claveAplazada = (userId: string) => `habitos:vencidas-aplazadas:${userId}`;
+export const clavePreguntadas = (userId: string) => `habitos:vencidas-preguntadas:${userId}`;
+
+/** Las vencidas por las que toca preguntar, de la más antigua a la más reciente. */
+export function vencidasParaPreguntar(
+  datos: DatosVencidas,
+  cambios: Operacion[],
+  ahora: { today: Day; time: string },
+  preguntadas: Preguntadas | null,
+): Task[] {
+  const base: DatosTareas = { today: ahora.today, nowTime: ahora.time, pending: datos.tareas, done: [], unfinished: [] };
+  const yaPreguntadas = new Set(preguntadas?.dia === ahora.today ? preguntadas.ids : []);
+  return [...aplicarPendientesTareas(base, cambios).pending]
+    .sort(ordenPendientes)
+    .filter((t) => isOverdue(t, ahora.today, ahora.time) && !yaPreguntadas.has(t.id));
+}
+
+/** `false` si «Ahora no» ya se pulsó hoy: en la cuenta, aún en la cola o en este dispositivo. */
+export function debePreguntar(datos: DatosVencidas, cambios: Operacion[], marcaLocal: string | null, hoy: Day): boolean {
+  if (datos.aplazadaEl === hoy || marcaLocal === hoy) return false;
+  return !cambios.some((op) => op.tipo === 'overdue.snooze' && op.datos.day === hoy);
+}
 
 // ===== Cambios sin confirmar encima de los datos (FR-002) =====
 
@@ -114,7 +184,16 @@ export function aplicarPendientesHoy(datos: DatosHoy, cambios: Operacion[]): Dat
 export function hoyConPendientes(datos: DatosHoy, cambios: Operacion[], dia: Day): DatosHoy {
   let visto = aplicarPendientesHoy(datos, cambios);
   while (visto.today < dia) visto = aplicarPendientesHoy(avanzarDia(visto, addDays(visto.today, 1)), cambios);
-  return visto;
+  return { ...visto, tasks: tareasDeHoy(datos.tasks ?? [], cambios, visto.today) };
+}
+
+/**
+ * Las tareas que enseña Hoy, con la cola aplicada. Se aplica sobre todas las conocidas y se filtra
+ * al final: una tarea creada para mañana aparece en cuanto cambia el día.
+ */
+function tareasDeHoy(tareas: Task[], cambios: Operacion[], hoy: Day): Task[] {
+  const base: DatosTareas = { today: hoy, nowTime: '', pending: tareas, done: [], unfinished: [] };
+  return aplicarPendientesTareas(base, cambios).pending.filter((t) => t.due_date !== null && t.due_date <= hoy);
 }
 
 /** El orden de `listPendingTasks`: fecha (sin fecha al final), sin hora antes, y creación. */
@@ -129,11 +208,15 @@ function ordenPendientes(a: Task, b: Task): number {
 
 export function aplicarPendientesTareas(datos: DatosTareas, cambios: Operacion[]): DatosTareas {
   let { pending, done } = datos;
+  let unfinished = datos.unfinished ?? [];
   let tocado = false;
+  const todas = () => [...pending, ...done, ...unfinished];
+  const lista = (t: Task) => (t.done_at ? 'done' : t.unfinished_at ? 'unfinished' : 'pending');
+  const sin = (l: Task[], id: string | null) => l.filter((t) => t.id !== id);
   for (const op of cambios) {
     const momento = new Date(op.creadaEn).toISOString();
     if (op.tipo === 'task.create') {
-      if ([...pending, ...done].some((t) => t.id === op.entityId)) continue;
+      if (todas().some((t) => t.id === op.entityId)) continue;
       pending = [
         ...pending,
         {
@@ -144,37 +227,49 @@ export function aplicarPendientesTareas(datos: DatosTareas, cambios: Operacion[]
           due_date: op.datos.dueDate ?? null,
           due_time: op.datos.dueTime ?? null,
           done_at: null,
+          unfinished_at: null,
           created_at: momento,
           updated_at: momento,
         },
       ];
     } else if (op.tipo === 'task.delete') {
-      pending = pending.filter((t) => t.id !== op.entityId);
-      done = done.filter((t) => t.id !== op.entityId);
+      pending = sin(pending, op.entityId);
+      done = sin(done, op.entityId);
+      unfinished = sin(unfinished, op.entityId);
     } else if (op.tipo === 'task.update') {
-      const actual = [...pending, ...done].find((t) => t.id === op.entityId);
+      const actual = todas().find((t) => t.id === op.entityId);
       if (!actual) continue;
-      const { title, note, dueDate, dueTime, done: hecha } = op.datos;
+      const { title, note, dueDate, dueTime, done: hecha, unfinished: cerrada } = op.datos;
       const nueva: Task = {
         ...actual,
         title: title ?? actual.title,
         note: note === undefined ? actual.note : note,
         due_date: dueDate === undefined ? actual.due_date : dueDate,
         due_time: dueDate === null ? null : dueTime === undefined ? actual.due_time : dueTime,
-        done_at: hecha === undefined ? actual.done_at : hecha ? (actual.done_at ?? momento) : null,
+        done_at: hecha ? (actual.done_at ?? momento) : hecha === false || cerrada ? null : actual.done_at,
+        unfinished_at: cerrada
+          ? (actual.unfinished_at ?? momento)
+          : cerrada === false || hecha
+            ? null
+            : (actual.unfinished_at ?? null),
       };
-      if (Boolean(nueva.done_at) === Boolean(actual.done_at)) {
-        pending = pending.map((t) => (t.id === nueva.id ? nueva : t));
-        done = done.map((t) => (t.id === nueva.id ? nueva : t));
+      if (lista(nueva) === lista(actual)) {
+        const cambiar = (l: Task[]) => l.map((t) => (t.id === nueva.id ? nueva : t));
+        pending = cambiar(pending);
+        done = cambiar(done);
+        unfinished = cambiar(unfinished);
       } else {
-        pending = pending.filter((t) => t.id !== nueva.id);
-        done = done.filter((t) => t.id !== nueva.id);
+        pending = sin(pending, nueva.id);
+        done = sin(done, nueva.id);
+        unfinished = sin(unfinished, nueva.id);
         if (nueva.done_at) done = [nueva, ...done];
+        else if (nueva.unfinished_at) unfinished = [nueva, ...unfinished];
         else pending = [...pending, nueva];
       }
     } else continue;
     tocado = true;
   }
-  return tocado ? { ...datos, pending: [...pending].sort(ordenPendientes), done } : datos;
+  if (tocado) return { ...datos, pending: [...pending].sort(ordenPendientes), done, unfinished };
+  return datos.unfinished ? datos : { ...datos, unfinished };
 }
 

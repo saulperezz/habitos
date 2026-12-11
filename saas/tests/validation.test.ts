@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitCreate, legacyBackup, profileUpdate, pushEndpoint, pushSubscription, rangeQuery, taskCreate, uuidParam } from '@/lib/validation';
+import { habitCreate, legacyBackup, profileUpdate, pushEndpoint, pushSubscription, rangeQuery, taskCreate, taskListQuery, taskUpdate, uuidParam } from '@/lib/validation';
 import { backupFileName, needsBackupReminder } from '@/features/profile/queries';
 
 describe('validación', () => {
@@ -101,5 +101,27 @@ describe('validación de avisos push', () => {
     expect(pushSubscription.safeParse({ ...real, keys: { ...real.keys, p256dh: 'corta' } }).success).toBe(false);
     expect(pushSubscription.safeParse({ ...real, keys: { ...real.keys, auth: 'con espacios y más largo' } }).success).toBe(false);
     expect(pushEndpoint.safeParse('https://web.push.apple.com/abc').success).toBe(true);
+  });
+});
+
+describe('006: tareas no finalizadas y aplazamiento de vencidas', () => {
+  it('taskUpdate acepta unfinished y rechaza completada y no finalizada a la vez', () => {
+    expect(taskUpdate.parse({ unfinished: true })).toEqual({ unfinished: true });
+    expect(taskUpdate.parse({ unfinished: false })).toEqual({ unfinished: false });
+    expect(taskUpdate.safeParse({ done: false, unfinished: true }).success).toBe(true);
+    const r = taskUpdate.safeParse({ done: true, unfinished: true });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe('Una tarea no puede estar completada y no finalizada');
+  });
+
+  it('taskListQuery acepta status unfinished', () => {
+    expect(taskListQuery.parse({ status: 'unfinished' }).status).toBe('unfinished');
+    expect(taskListQuery.safeParse({ status: 'otro' }).success).toBe(false);
+  });
+
+  it('profileUpdate acepta overdueSnoozedDay válido y rechaza un día mal formado', () => {
+    expect(profileUpdate.parse({ overdueSnoozedDay: '2026-12-11' })).toEqual({ overdueSnoozedDay: '2026-12-11' });
+    expect(profileUpdate.safeParse({ overdueSnoozedDay: '2026-02-30' }).success).toBe(false);
+    expect(profileUpdate.safeParse({ overdueSnoozedDay: 'ayer' }).success).toBe(false);
   });
 });

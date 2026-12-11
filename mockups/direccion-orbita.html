@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dirección Órbita · Hoy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   TOKENS — Dirección «Órbita»
+   El día como un anillo: un arco por hábito que se cierra al marcarlos.
+   Lista agrupada y compacta con la casilla a la DERECHA, bajo el pulgar.
+   Verde azulado profundo + lila para las rachas. Lexend (next/font/google).
+   ===================================================================== */
+:root {
+  /* Color — claro */
+  --fondo: #edf1f0;
+  --superficie: #ffffff;
+  --superficie-2: #e3e9e7;
+  --texto: #12201d;
+  --texto-2: #4f605c;        /* 6,4:1 sobre superficie */
+  --separador: #dbe3e1;
+  --primario: #0d6b5d;       /* verde azulado: 6,3:1 sobre blanco */
+  --primario-sobre: #ffffff;
+  --primario-suave: #d6ece7;
+  --racha: #5a49c4;          /* lila: 6,5:1 */
+  --racha-suave: #ebe8fb;
+  --peligro: #b42a2a;
+  --anillo-vacio: #d5dedb;
+
+  /* Tipografía */
+  --font: 'Lexend', system-ui, sans-serif;
+  --t-xs: 0.75rem;     /* 12 */
+  --t-sm: 0.875rem;    /* 14 */
+  --t-md: 1rem;        /* 16 */
+  --t-lg: 1.25rem;     /* 20 */
+  --t-xl: 1.75rem;     /* 28 */
+
+  /* Radios: escalonados por jerarquía */
+  --r-grupo: 20px;
+  --r-control: 14px;
+  --r-pastilla: 999px;
+  --r-hoja: 30px;
+
+  /* Espaciado */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-8: 32px;
+
+  /* Sombras: solo en lo que flota (barra y hoja) */
+  --sombra-flota: 0 10px 30px -8px rgba(13, 40, 35, .28), 0 0 0 1px rgba(13, 40, 35, .06);
+  --sombra-hoja: 0 -16px 40px rgba(13, 40, 35, .22);
+
+  --barra-h: 64px;
+  --objetivo: 44px;
+  --fila-h: 60px;
+  --sat: 47px;   /* simulado; en la app: env(safe-area-inset-top) */
+  --sab: 34px;   /* simulado; en la app: env(safe-area-inset-bottom) */
+}
+:root[data-tema="oscuro"] {
+  --fondo: #0b1312;
+  --superficie: #152120;
+  --superficie-2: #1e2c2a;
+  --texto: #e4eeeb;
+  --texto-2: #9db0ab;
+  --separador: #24322f;
+  --primario: #52d1b6;
+  --primario-sobre: #06231d;
+  --primario-suave: #143a33;
+  --racha: #b9aeff;
+  --racha-suave: #2a2650;
+  --peligro: #ff8f8a;
+  --anillo-vacio: #263633;
+  --sombra-flota: 0 10px 30px -8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .06);
+  --sombra-hoja: 0 -16px 40px rgba(0, 0, 0, .6);
+}
+
+/* ===================== Base ===================== */
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+body { font-family: var(--font); font-size: var(--t-md); line-height: 1.4; color: var(--texto); background: var(--fondo); min-height: 100dvh; font-weight: 400; }
+button, a { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; border-radius: 10px; }
+.app { max-width: 430px; margin: 0 auto; padding: var(--sat) var(--e-4) calc(var(--barra-h) + var(--sab) + var(--e-8) + var(--e-4)); }
+
+/* ===================== Cabecera ===================== */
+.cabecera { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.cabecera p { font-size: var(--t-sm); color: var(--texto-2); }
+.cabecera p b { color: var(--texto); font-weight: 600; }
+.icono-btn { display: grid; place-items: center; width: var(--objetivo); height: var(--objetivo); border-radius: 50%; color: var(--texto-2); flex-shrink: 0; margin-right: -8px; }
+.icono-btn svg { width: 24px; height: 24px; }
+
+/* ===================== Anillo del día ===================== */
+.dia-resumen { display: flex; align-items: center; gap: var(--e-5); padding: var(--e-2) 0 var(--e-5); }
+.anillo { position: relative; width: 116px; height: 116px; flex-shrink: 0; }
+.anillo svg { width: 100%; height: 100%; }
+.anillo path { fill: none; stroke-width: 11; stroke-linecap: round; stroke: var(--anillo-vacio); transition: stroke .2s; }
+.anillo path.si { stroke: var(--primario); }
+.anillo-centro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.anillo-centro b { font-size: 2rem; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.anillo-centro span { font-size: var(--t-xs); color: var(--texto-2); }
+.dia-texto h1 { font-size: var(--t-xl); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.dia-texto p { font-size: var(--t-sm); color: var(--texto-2); margin-top: var(--e-1); }
+
+/* ===================== Repaso ===================== */
+.repaso { display: flex; align-items: center; gap: var(--e-3); background: var(--racha-suave); border-radius: var(--r-grupo); padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); }
+.repaso-icono { width: 36px; height: 36px; border-radius: 50%; background: var(--racha); color: var(--superficie); display: grid; place-items: center; flex-shrink: 0; }
+.repaso-icono svg { width: 20px; height: 20px; }
+.repaso strong { display: block; font-weight: 600; font-size: var(--t-md); line-height: 1.2; }
+.repaso p { font-size: var(--t-xs); color: var(--texto-2); line-height: 1.3; }
+.btn-racha { display: grid; place-items: center; min-height: var(--objetivo); padding: 0 var(--e-4); border-radius: var(--r-pastilla); background: var(--racha); color: var(--superficie); font-weight: 600; font-size: var(--t-sm); flex-shrink: 0; }
+[data-tema="oscuro"] .btn-racha, [data-tema="oscuro"] .repaso-icono { color: #16123a; }
+
+/* ===================== Grupos (lista agrupada) ===================== */
+.grupo-titulo { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--t-sm); font-weight: 600; color: var(--texto-2); margin: var(--e-6) var(--e-1) var(--e-2); }
+.grupo { list-style: none; padding: 0; background: var(--superficie); border-radius: var(--r-grupo); overflow: hidden; }
+.fila { display: flex; align-items: stretch; min-height: var(--fila-h); position: relative; }
+.fila + .fila::before { content: ''; position: absolute; top: 0; left: var(--e-4); right: 0; height: 1px; background: var(--separador); }
+.fila-cuerpo { flex: 1; min-width: 0; text-align: left; padding: var(--e-3) var(--e-2) var(--e-3) var(--e-4); display: flex; flex-direction: column; justify-content: center; }
+.fila-nombre { font-weight: 500; font-size: var(--t-md); line-height: 1.25; }
+.fila-desc { font-size: var(--t-xs); color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.fila-meta { display: flex; align-items: center; gap: var(--e-2); margin-top: 4px; font-size: var(--t-xs); }
+.chip-racha { display: inline-flex; align-items: center; gap: 4px; color: var(--racha); font-weight: 600; }
+.chip-racha svg { width: 13px; height: 13px; }
+.chip-racha.cero { color: var(--texto-2); font-weight: 400; }
+.hecho .fila-nombre { color: var(--texto-2); }
+
+.check-btn { width: 64px; flex-shrink: 0; display: grid; place-items: center; }
+.check { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--texto-2); display: grid; place-items: center; transition: background-color .15s, border-color .15s; }
+.check svg { width: 18px; height: 18px; color: var(--primario-sobre); opacity: 0; }
+[aria-pressed="true"] .check { background: var(--primario); border-color: var(--primario); }
+[aria-pressed="true"] .check svg { opacity: 1; }
+
+.tarea .check { border-radius: 9px; }
+.tarea-cuando { font-size: var(--t-xs); color: var(--texto-2); margin-top: 2px; }
+.tarea.vencida .tarea-cuando { color: var(--peligro); font-weight: 600; }
+.tarea[data-hecha="true"] .fila-nombre { text-decoration: line-through; color: var(--texto-2); }
+
+/* ===================== Barra inferior flotante ===================== */
+.barra { position: fixed; left: var(--e-3); right: var(--e-3); bottom: calc(var(--sab) + 2px); z-index: 20; max-width: 406px; margin: 0 auto; background: color-mix(in srgb, var(--superficie) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: var(--r-pastilla); box-shadow: var(--sombra-flota); padding: 6px; }
+.barra ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.barra a { min-height: 52px; border-radius: var(--r-pastilla); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--texto-2); font-size: 11.5px; font-weight: 500; }
+.barra svg { width: 22px; height: 22px; }
+.barra a[aria-current] { background: var(--primario-suave); color: var(--primario); font-weight: 600; }
+/* franja bajo la barra flotante para que el contenido no asome por la zona de inicio */
+.barra-fondo { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--sab) + 96px); z-index: 19; background: linear-gradient(to top, var(--fondo) 62%, transparent); pointer-events: none; }
+
+/* ===================== Hoja (ficha) ===================== */
+.velo { position: fixed; inset: 0; z-index: 30; background: rgba(5, 20, 17, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 430px; margin: 0 auto; background: var(--superficie); border-radius: var(--r-hoja) var(--r-hoja) 0 0; box-shadow: var(--sombra-hoja); padding: var(--e-2) var(--e-5) calc(var(--sab) + var(--e-3)); max-height: calc(100dvh - var(--sat) - 16px); overflow-y: auto; transform: translateY(105%); transition: transform .32s cubic-bezier(.2, .9, .3, 1); }
+.abierta .velo { opacity: 1; pointer-events: auto; }
+.abierta .hoja { transform: none; }
+.hoja-asa { width: 40px; height: 5px; border-radius: 3px; background: var(--separador); margin: 0 auto var(--e-3); }
+.hoja-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-2); }
+.hoja h2 { font-size: var(--t-lg); font-weight: 600; line-height: 1.25; padding-top: 8px; }
+.hoja-cabeza .icono-btn { background: var(--superficie-2); margin: 0; }
+.hoja-desc { margin-top: var(--e-2); color: var(--texto-2); font-size: var(--t-sm); line-height: 1.5; }
+.hoja-racha { display: flex; gap: var(--e-2); margin-top: var(--e-4); }
+.dato { flex: 1; border-radius: var(--r-control); padding: var(--e-3); background: var(--superficie-2); }
+.dato b { display: block; font-size: var(--t-xl); font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+.dato span { font-size: var(--t-xs); color: var(--texto-2); }
+.dato.racha { background: var(--racha-suave); }
+.dato.racha b { color: var(--racha); }
+.hoja h3 { font-size: var(--t-sm); font-weight: 600; margin-top: var(--e-5); }
+.semanas { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px 0; margin-top: var(--e-2); justify-items: center; }
+.semanas .ini { font-size: 11px; color: var(--texto-2); }
+.punto { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 500; background: var(--superficie-2); color: var(--texto-2); }
+.punto.si { background: var(--primario); color: var(--primario-sobre); }
+.punto.hoy { background: transparent; box-shadow: inset 0 0 0 2px var(--primario); color: var(--primario); font-weight: 600; }
+.nota { font-size: var(--t-xs); color: var(--texto-2); margin-top: var(--e-3); text-align: center; }
+.acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); margin-top: var(--e-5); }
+.btn { min-height: 50px; border-radius: var(--r-control); font-weight: 600; font-size: var(--t-sm); }
+.btn.principal { grid-column: 1 / -1; background: var(--primario); color: var(--primario-sobre); }
+.btn.suave { background: var(--superficie-2); }
+.btn.peligro { background: var(--superficie-2); color: var(--peligro); }
+
+/* ===================== Simulación del iPhone ===================== */
+.sim-estado { position: fixed; top: 0; left: 0; right: 0; height: var(--sat); z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 36px; font: 600 16px -apple-system, system-ui, sans-serif; color: var(--texto); pointer-events: none; }
+.sim-estado .isla { position: absolute; left: 50%; top: 11px; width: 124px; height: 36px; translate: -50% 0; background: #000; border-radius: 20px; }
+.sim-estado .bat { width: 26px; height: 12px; border: 1.5px solid currentColor; border-radius: 4px; opacity: .8; position: relative; }
+.sim-estado .bat::after { content: ''; position: absolute; inset: 1.5px; right: 5px; background: currentColor; border-radius: 1.5px; }
+.sim-inicio { position: fixed; bottom: 8px; left: 50%; width: 134px; height: 5px; translate: -50% 0; border-radius: 3px; background: var(--texto); z-index: 100; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sim-estado" aria-hidden="true"><span>9:41</span><i class="isla"></i><span class="bat"></span></div>
+<div class="sim-inicio" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="cabecera">
+    <p><b>Jueves</b> 10 de diciembre</p>
+    <button class="icono-btn" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="dia-resumen" aria-live="polite">
+    <div class="anillo" role="img" id="anillo-wrap"><svg viewBox="0 0 120 120" id="anillo"></svg><div class="anillo-centro"><b id="anillo-cifra"></b><span>de 6</span></div></div>
+    <div class="dia-texto"><h1 id="titulo"></h1><p id="subtitulo"></p></div>
+  </section>
+
+  <a class="repaso" href="#repaso">
+    <span class="repaso-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v4h-4"/></svg></span>
+    <span style="flex:1;min-width:0"><strong>Es hora del repaso</strong><p>Menos de un minuto, hábito a hábito.</p></span>
+    <span class="btn-racha">Empezar</span>
+  </a>
+
+  <div class="grupo-titulo"><span>Hábitos</span></div>
+  <ul class="grupo" id="habitos"></ul>
+
+  <div class="grupo-titulo"><span>Tareas de hoy</span></div>
+  <ul class="grupo" id="tareas"></ul>
+</div>
+
+<div class="barra-fondo"></div>
+<nav class="barra" aria-label="Principal">
+  <ul>
+    <li><a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>Hoy</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Tareas</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM4 11h16M9 3v4M15 3v4"/></svg>Calendario</a></li>
+    <li><a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>Diario</a></li>
+  </ul>
+</nav>
+
+<div class="velo" id="velo"></div>
+<section class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo"></section>
+
+<script>
+const HABITOS = [
+  { id: 'agua',     nombre: 'Beber 2 L de agua',        desc: '', hecho: true,  racha: 23, mejor: 31, dias: '11111111111111' },
+  { id: 'caminar',  nombre: 'Caminar 8.000 pasos',      desc: '', hecho: true,  racha: 41, mejor: 41, dias: '11111111111111' },
+  { id: 'leer',     nombre: 'Leer 20 minutos',          desc: 'Novela o ensayo, en papel.', hecho: true, racha: 8, mejor: 15, dias: '11100011111111' },
+  { id: 'meditar',  nombre: 'Meditar 10 minutos',       desc: '', hecho: false, racha: 0, mejor: 6, dias: '1101101100100p' },
+  { id: 'ingles',   nombre: 'Practicar inglés',         desc: 'Una lección de la app y diez minutos de pódcast.', hecho: false, racha: 3, mejor: 9, dias: '0111011100111p' },
+  { id: 'pantallas',nombre: 'Sin pantallas tras las 23:00', desc: 'Dejar el móvil cargando fuera del dormitorio y, hasta dormir, leer en papel o escuchar algo tranquilo. Si hay que contestar algo urgente, se hace antes de las once.', hecho: false, racha: 12, mejor: 19, dias: '0111111111111p' },
+];
+const TAREAS = [
+  { titulo: 'Pagar la factura del gas', cuando: 'Vencida el lunes 7', vencida: true },
+  { titulo: 'Llamar al dentista para cambiar la cita', cuando: 'Hoy, 10:30' },
+  { titulo: 'Comprar pilas para el mando', cuando: 'Hoy' },
+];
+// 14 días: del viernes 27 nov al jueves 10 dic, en dos semanas de lunes a domingo
+const FECHAS = [27, 28, 29, 30, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const $ = (s) => document.querySelector(s);
+const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const llama = '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8.6 1c.4 2.2 3.9 4 3.9 8a4.5 4.5 0 0 1-9 0c0-1.9 1-3.2 2-4 .1 1.3.6 2.2 1.5 2.6C6.6 5.4 7.4 3 8.6 1z"/></svg>';
+
+function arco(a0, a1, r = 52) {
+  const p = (a) => [60 + r * Math.cos((a - 90) * Math.PI / 180), 60 + r * Math.sin((a - 90) * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+
+function pintar() {
+  const hechos = HABITOS.filter((h) => h.hecho).length, total = HABITOS.length, faltan = total - hechos;
+  const paso = 360 / total, hueco = 14;
+  // los arcos se rellenan en orden: el anillo muestra cuánto, no cuáles
+  $('#anillo').innerHTML = HABITOS.map((h, i) => `<path class="${i < hechos ? 'si' : ''}" d="${arco(i * paso + hueco / 2, (i + 1) * paso - hueco / 2)}"/>`).join('');
+  $('#anillo-wrap').setAttribute('aria-label', `${hechos} de ${total} hábitos hechos`);
+  $('#anillo-cifra').textContent = hechos;
+  $('#titulo').textContent = faltan === 0 ? 'Día completo' : hechos === 0 ? 'Empieza el día' : hechos * 2 >= total ? 'Vas por la mitad' : 'Buen comienzo';
+  $('#subtitulo').textContent = faltan === 0 ? 'Todos los hábitos marcados.' : `Te ${faltan === 1 ? 'queda 1 hábito' : `quedan ${faltan} hábitos`} y 3 tareas.`;
+
+  $('#habitos').innerHTML = HABITOS.map((h) => `
+    <li class="fila ${h.hecho ? 'hecho' : ''}">
+      <button class="fila-cuerpo" data-ficha="${h.id}" aria-haspopup="dialog">
+        <span class="fila-nombre">${h.nombre}</span>
+        ${h.desc ? `<span class="fila-desc">${h.desc}</span>` : ''}
+        <span class="fila-meta"><span class="chip-racha ${h.racha ? '' : 'cero'}">${h.racha ? `${llama}${h.racha} ${h.racha === 1 ? 'día' : 'días'}` : 'Sin racha todavía'}</span></span>
+      </button>
+      <button class="check-btn" aria-pressed="${h.hecho}" aria-label="Marcar ${h.nombre}" data-marcar="${h.id}"><span class="check">${tick}</span></button>
+    </li>`).join('');
+
+  $('#tareas').innerHTML = TAREAS.map((t, i) => `
+    <li class="fila tarea ${t.vencida ? 'vencida' : ''}" data-hecha="${!!t.hecha}">
+      <div class="fila-cuerpo"><span class="fila-nombre">${t.titulo}</span><span class="tarea-cuando">${t.cuando}</span></div>
+      <button class="check-btn" aria-pressed="${!!t.hecha}" aria-label="Marcar ${t.titulo} como hecha" data-tarea="${i}"><span class="check">${tick}</span></button>
+    </li>`).join('');
+}
+
+function abrirFicha(id) {
+  const h = HABITOS.find((x) => x.id === id);
+  // dos semanas de lunes a domingo; el 27 nov es viernes → 4 huecos antes
+  const celdas = ['L','M','X','J','V','S','D'].map((d) => `<span class="ini">${d}</span>`);
+  for (let i = 0; i < 4; i++) celdas.push('<span></span>');
+  [...h.dias].forEach((d, i) => {
+    const hoy = i === 13, c = hoy ? (h.hecho ? 'si' : 'hoy') : d === '1' ? 'si' : '';
+    celdas.push(`<span class="punto ${c}" title="${hoy ? 'Hoy' : ''}">${FECHAS[i]}</span>`);
+  });
+  $('#hoja').innerHTML = `
+    <div class="hoja-asa"></div>
+    <div class="hoja-cabeza">
+      <h2 id="hoja-titulo">${h.nombre}</h2>
+      <button class="icono-btn" aria-label="Cerrar" data-cerrar><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    ${h.desc ? `<p class="hoja-desc">${h.desc}</p>` : ''}
+    <div class="hoja-racha">
+      <div class="dato racha"><b>${h.racha}</b><span>días de racha</span></div>
+      <div class="dato"><b>${h.mejor}</b><span>mejor racha</span></div>
+    </div>
+    <h3>Últimos 14 días</h3>
+    <div class="semanas">${celdas.join('')}</div>
+    <p class="nota">Hecho ${[...h.dias].filter((d) => d === '1').length} de los 13 días anteriores. Hoy, ${h.hecho ? 'hecho' : 'aún sin marcar'}.</p>
+    <div class="acciones">
+      <button class="btn principal">Editar hábito</button>
+      <button class="btn suave">Archivar</button>
+      <button class="btn peligro">Borrar</button>
+    </div>`;
+  document.body.classList.add('abierta');
+}
+
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-marcar]'), f = e.target.closest('[data-ficha]'), t = e.target.closest('[data-tarea]');
+  if (m) { const h = HABITOS.find((x) => x.id === m.dataset.marcar); h.hecho = !h.hecho; h.racha = Math.max(0, h.racha + (h.hecho ? 1 : -1)); pintar(); }
+  else if (t) { const x = TAREAS[t.dataset.tarea]; x.hecha = !x.hecha; pintar(); }
+  else if (f) abrirFicha(f.dataset.ficha);
+  else if (e.target.closest('[data-cerrar]') || e.target.id === 'velo') document.body.classList.remove('abierta');
+});
+
+const q = new URLSearchParams(location.search);
+document.documentElement.dataset.tema = q.get('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+pintar();
+if (q.get('estado') === 'ficha') { $('#hoja').style.transition = 'none'; $('#velo').style.transition = 'none'; abrirFicha('pantallas'); }
+</script>
+</body>
+</html>

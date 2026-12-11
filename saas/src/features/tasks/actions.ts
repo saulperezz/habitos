@@ -16,7 +16,7 @@ export async function createTaskAction(input: TaskInput & { id?: string }) {
   });
 }
 
-export async function updateTaskAction(id: string, input: Partial<TaskInput> & { done?: boolean }) {
+export async function updateTaskAction(id: string, input: Partial<TaskInput> & { done?: boolean; unfinished?: boolean }) {
   return safe(async () => {
     const { db } = await requireSession();
     await updateTask(db, parse(uuidParam, id), parse(taskUpdate, input));
