@@ -1,18 +1,25 @@
 // Capturas y comprobaciones de la ronda 1 de escritorio (Playwright MCP: browser_run_code con filename).
-// Para cada dirección: 1024×768 (claro), 1280×800 y 1440×900 (claro y oscuro), 390×844 (claro y
-// oscuro), hover sobre una fila y foco sobre un hábito a 1280×800 (claro).
-// A 390×844 compara píxel a píxel con el prototipo aprobado de la 006 (mockups/app/#hoy).
-// Comprueba además: desplazamiento horizontal y zonas interactivas de menos de 44×44.
+// Para cada dirección, los tamaños de TAM; además, hover sobre una fila y foco sobre un hábito a
+// 1280×800 (claro). A 390×844 compara píxel a píxel con el prototipo aprobado de la 006
+// (mockups/app/#hoy). En todos: desplazamiento horizontal y zonas interactivas de menos de 44×44.
+// En C (elegida), además: nombres en dos líneas como máximo, sin cortar palabras ni chocar con la
+// racha; hábitos rellenando por columnas; orden del Tab igual al visual; número impar de hábitos.
 async (page) => {
-  const SOLO = null; // p. ej. ['a'] para repetir una dirección
+  const SOLO = ['c']; // A y B se quedan como referencia con sus capturas de la primera ronda
   const RAIZ = 'file:///C:/Users/Saul%20Perez/Desktop/HABITOS/mockups/';
   const OUT = 'C:/Users/Saul Perez/Desktop/HABITOS/mockups/escritorio/ronda1/';
-  const TAM = [[1024, 768, ['claro']], [1280, 800, ['claro', 'oscuro']], [1440, 900, ['claro', 'oscuro']], [390, 844, ['claro', 'oscuro']]];
+  const MOVIL = [390, 844, ['claro', 'oscuro']];
+  const TAM = {
+    a: [[1024, 768, ['claro']], [1280, 800, ['claro', 'oscuro']], [1440, 900, ['claro', 'oscuro']], MOVIL],
+    b: [[1024, 768, ['claro']], [1280, 800, ['claro', 'oscuro']], [1440, 900, ['claro', 'oscuro']], MOVIL],
+    c: [[1024, 768, ['claro']], [1280, 800, ['claro', 'oscuro']], [1366, 768, ['claro']], [1440, 900, ['claro', 'oscuro']], [1536, 864, ['claro']], MOVIL],
+  };
   const informe = [];
 
   const ir = async (url, w, h) => {
     await page.setViewportSize({ width: w, height: h });
     await page.goto(url);
+    await page.reload(); // sin caché: los mockups cambian entre pasadas
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(300);
   };
@@ -26,6 +33,40 @@ async (page) => {
     }
     return p;
   });
+  // Nombres: ≤ 2 líneas, sin desbordar (no se cortan palabras) y sin tocar la racha.
+  const revisarNombres = () => page.evaluate(() => {
+    const p = [];
+    for (const n of document.querySelectorAll('.filas .nombre, .bloque-tareas .tarea-abrir strong')) {
+      const cs = getComputedStyle(n), alto = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+      const lineas = Math.round(n.getBoundingClientRect().height / alto);
+      if (lineas > 2) p.push(`${lineas} líneas «${n.textContent.slice(0, 20)}»`);
+      if (n.scrollWidth > n.clientWidth + 1) p.push(`palabra cortada o desbordada «${n.textContent.slice(0, 20)}»`);
+      const r = n.parentElement.querySelector('.racha');
+      if (r && n.getBoundingClientRect().right > r.getBoundingClientRect().left) p.push(`choca con la racha «${n.textContent.slice(0, 20)}»`);
+    }
+    return p;
+  });
+  // Orden: columnas visuales de los hábitos y orden del Tab.
+  const revisarOrden = async () => {
+    const vis = await page.evaluate(() => {
+      const li = [...document.querySelectorAll('.filas > li')];
+      const xs = [...new Set(li.map((e) => Math.round(e.getBoundingClientRect().left)))].sort((a, b) => a - b);
+      const cols = xs.map((x) => li.filter((e) => Math.round(e.getBoundingClientRect().left) === x).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((e) => e.querySelector('.nombre').textContent));
+      return { cols, dom: li.map((e) => e.querySelector('.nombre').textContent) };
+    });
+    const visual = vis.cols.flat();
+    await page.focus('.filas > li:first-child .marcar');
+    const tab = [];
+    for (let i = 0; i < vis.dom.length * 2; i++) {
+      const t = await page.evaluate(() => document.activeElement.closest('.filas > li')?.querySelector('.nombre').textContent);
+      if (t && tab[tab.length - 1] !== t) tab.push(t);
+      await page.keyboard.press('Tab');
+    }
+    const p = [`columnas ${vis.cols.map((c) => c.length).join('+')}`];
+    if (visual.join('|') !== vis.dom.join('|')) p.push('ORDEN VISUAL ≠ DOM');
+    if (tab.join('|') !== visual.join('|')) p.push('ORDEN DEL TAB ≠ VISUAL');
+    return p;
+  };
 
   // Referencia móvil: el prototipo aprobado de la 006.
   const ref = {};
@@ -36,17 +77,20 @@ async (page) => {
 
   for (const d of ['a', 'b', 'c'].filter((x) => !SOLO || SOLO.includes(x))) {
     const base = `${RAIZ}escritorio/ronda1/${d}/index.html`;
-    for (const [w, h, temas] of TAM) for (const tema of temas) {
+    for (const [w, h, temas] of TAM[d]) for (const tema of temas) {
       await ir(`${base}?tema=${tema}#hoy`, w, h);
       await page.screenshot({ path: `${OUT}${d}/capturas/hoy-${tema}-${w}.png` });
       const problemas = await revisar();
       if (w === 390) {
         const igual = (await page.screenshot({ fullPage: true })).equals(ref[tema]);
         problemas.push(igual ? 'idéntico al prototipo de la 006' : 'DISTINTO del prototipo de la 006');
+      } else if (d === 'c') {
+        problemas.push(...await revisarNombres());
+        if (tema === 'claro') problemas.push(...await revisarOrden());
       }
       informe.push(`${d} ${w}×${h} ${tema}: ${problemas.join('; ') || 'sin problemas'}`);
     }
-    // Hover sobre una fila sin hacer y sobre una tarea; foco con teclado sobre un hábito.
+    // Hover sobre una fila sin hacer; foco con teclado sobre un hábito.
     await ir(`${base}?tema=claro#hoy`, 1280, 800);
     await page.hover('.fila:not(.si) .abrir');
     await page.waitForTimeout(200);
@@ -58,6 +102,31 @@ async (page) => {
     await page.keyboard.press('Tab');
     await page.waitForTimeout(100);
     await page.screenshot({ path: `${OUT}${d}/capturas/hoy-foco-claro-1280.png` });
+
+    if (d === 'c') {
+      // Número impar: 5 hábitos (sin «Sin pantallas tras las 23:00») → la izquierda lleva uno más.
+      for (const [w, h] of [[1024, 768], [1280, 800]]) {
+        await ir(`${base}?tema=claro#hoy`, w, h);
+        await page.evaluate(() => { S.habitos.pop(); render(); });
+        await page.waitForTimeout(100);
+        await page.screenshot({ path: `${OUT}c/capturas/hoy-impar-claro-${w}.png` });
+        informe.push(`c ${w}×${h} 5 hábitos: ${[...await revisarNombres(), ...await revisarOrden()].join('; ')}`);
+      }
+      // Nombres largos: dos líneas como máximo, sin cortar palabras ni chocar con la racha.
+      for (const [w, h] of [[1024, 768], [1280, 800]]) {
+        await ir(`${base}?tema=claro#hoy`, w, h);
+        await page.evaluate(() => {
+          const largo = { pantallas: 'Sin pantallas ni redes sociales después de las once de la noche, también los fines de semana', ingles: 'Practicar inglés con la aplicación y escuchar un pódcast completo', caminar: 'Caminar 8.000 pasos' };
+          for (const h of S.habitos) if (largo[h.id]) h.nombre = largo[h.id];
+          S.habitos.find((h) => h.id === 'agua').racha = 999;
+          S.tareas.find((t) => t.id === 'mochila').titulo = 'Preparar la mochila del gimnasio con la toalla, las zapatillas nuevas y el candado de la taquilla';
+          render();
+        });
+        await page.waitForTimeout(100);
+        await page.screenshot({ path: `${OUT}c/capturas/hoy-nombres-largos-claro-${w}.png` });
+        informe.push(`c ${w}×${h} nombres largos: ${(await revisarNombres()).join('; ') || 'sin problemas'}`);
+      }
+    }
   }
   return informe.join('\n');
 }

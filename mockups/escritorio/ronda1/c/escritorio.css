@@ -1,16 +1,20 @@
-/* Dirección C · Franja y carril.
-   Arriba, a todo el ancho, el marcador y el repaso. Debajo, los hábitos en rejilla de dos
-   columnas y, a la derecha, un carril estrecho con «Tareas de hoy». Solo a partir de 1024 px. */
+/* Dirección C · Franja y carril (elegida; ajustes del 2026-12-16).
+   Arriba, a todo el ancho, el marcador y el repaso. Debajo, los hábitos en dos columnas que se
+   rellenan por columnas. Las tareas de hoy van:
+   - a partir de 1280 px, en un carril de 320 px a la derecha;
+   - entre 1024 y 1279 px, debajo de los hábitos y antes de «Nuevo hábito» y «Archivados», que es
+     el orden del móvil (marcador, repaso, hábitos, tareas de hoy, gestionar).
+   Las dos columnas dependen del ancho del contenedor de los hábitos (container query), no de la
+   ventana. Todo, a partir de 1024 px; por debajo, .bloque-habitos no forma caja (c.js). */
+
+.bloque-habitos { display: contents; }
+
 @media (min-width: 1024px) {
+  /* ---------- Reparto ---------- */
   [data-vista="hoy"] .pantalla {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: auto auto auto 1fr;
-    grid-template-areas:
-      "cab  cab"
-      "res  res"
-      "hab  tar"
-      "gest tar";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cab" "res" "hab" "tar" "gest";
     column-gap: var(--hueco-columnas);
     align-items: start;
   }
@@ -24,14 +28,43 @@
   [data-vista="hoy"] .marcador { padding-bottom: 4px; }
   [data-vista="hoy"] .repaso { margin: 0; }
   [data-vista="hoy"] .necesita { grid-column: 2; margin: 6px 0 0; }
-  [data-vista="hoy"] .filas { grid-area: hab; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  [data-vista="hoy"] .gestionar { grid-area: gest; margin-top: 16px !important; }
+  [data-vista="hoy"] .bloque-habitos { grid-area: hab; display: block; container: habitos / inline-size; }
   [data-vista="hoy"] .bloque-tareas { grid-area: tar; display: block; }
-  [data-vista="hoy"] .bloque-tareas .seccion-titulo { margin-top: 2px; }
+  [data-vista="hoy"] .gestionar { grid-area: gest; margin-top: 16px !important; }
+
+  /* ---------- Hábitos en dos columnas, rellenas por columnas ----------
+     --filas-habitos lo pone c.js: la mitad de los hábitos, redondeada hacia arriba, así que con
+     un número impar la columna izquierda lleva uno más. El orden del DOM (y del Tab) es el de la
+     lista: primero la columna izquierda de arriba abajo, luego la derecha. */
+  @container habitos (min-width: 600px) {
+    .filas {
+      grid-auto-flow: column;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: repeat(var(--filas-habitos, 3), auto);
+      column-gap: 8px;
+    }
+  }
+
+  /* ---------- Nombres: hasta dos líneas, cortando entre palabras ---------- */
+  [data-vista="hoy"] .abrir .nombre,
+  [data-vista="hoy"] .tarea-abrir strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: none;
+  }
+  /* La racha tiene un ancho fijo (64 px: cabe «999») y no se encoge, así que nunca pisa el nombre. */
+  [data-vista="hoy"] .racha { flex: 0 0 var(--ancho-racha); width: var(--ancho-racha); min-width: 0; }
+  :root { --ancho-racha: 64px; }
 }
 
-/* Corrección tras la captura a 1024×768: la rejilla de dos columnas deja unos 190 px por hábito y
-   los nombres largos chocan con la racha. Por debajo de 1200 px los hábitos van en una columna. */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  [data-vista="hoy"] .filas { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1280px) {
+  [data-vista="hoy"] .pantalla {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "cab  cab"
+      "res  res"
+      "hab  tar"
+      "gest tar";
+  }
+  [data-vista="hoy"] .bloque-tareas .seccion-titulo { margin-top: 2px; }
 }
