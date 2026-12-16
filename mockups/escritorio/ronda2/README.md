@@ -64,6 +64,7 @@ lateral, marcar, abrir y cerrar diálogos con ratón o teclado, cambiar de seman
 | Q6 | La **portada usa las mismas dos zonas**: la lista a la izquierda (los hechos marcados, ninguno actual) y, a la derecha, fecha, «Es hora del repaso» a 3 rem, descripción y, a 24 px, «Empezar» y «Ahora no». La derecha no repite la lista. Al empezar, la lista se queda quieta y solo cambia la derecha | Portada negra a todo el ancho; filas sin hacer en tinta |
 | Q7 | Final con las mismas dos zonas: la lista con los estados finales (ninguno actual); a la derecha «El repaso de hoy ya está hecho», «X de 6 cumplidos» y, debajo, «Volver a Hoy» y «Repetir el repaso», sin las pastillas de resultado | — |
 | Q8 | **Sin atajos propios**: el foco va a «Sí, cumplido» en cada pregunta, así Enter = sí y Tab + Enter = saltar | `render()` en `escritorio.js` |
+| Duda final | En la pantalla final, el foco va a «Volver a Hoy», igual que a «Sí, cumplido» en cada pregunta. Solo a partir de 1024 px | `render()` en `escritorio.js` |
 | Q9 | Ajustes con barra lateral y tarjetas en dos columnas rellenas por columnas, desde 1024 px: izquierda Cuenta, Repaso diario y Avisos; derecha Copia de seguridad y Zona peligrosa. Título arriba, pastilla de red debajo, 1120 px como máximo | `.ajustes-izq`, `.ajustes-der` |
 | Q10 | Textos que no dependen del dispositivo, los de la app real: Avisos «Recibe un aviso a las 21:30 si aún no has hecho el repaso.» / «Avisos activados en este dispositivo»; cerrar sesión «…en este dispositivo…». Solo la copia cambia según el dispositivo: iPhone y iPad «…guardar en Archivos o iCloud.»; los demás «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.» «Para recibir avisos en iPhone…» solo en iOS sin instalar | `textosDispositivo()` en `escritorio.js`, solo a partir de 1024 px |
 | Q11 | «Añadir tarea…» solo en el carril del Calendario (≥ 1280 px); entre 1024 y 1279, el texto completo, que cabe | `calendario()` en `escritorio.js` |
@@ -154,6 +155,9 @@ Para revisar primero (ronda 2b): `repaso-claro-1280`, `repaso-pregunta-claro-128
 
 - **Repaso**: la app real ya pregunta solo por los hábitos sin marcar; el prototipo de la 006 no. Si
   el móvil se rehace, conviene igualarlo.
+- **Foco en el Repaso también en el móvil**: llevar a la spec que el foco vaya a «Sí, cumplido» en
+  cada pregunta y a «Volver a Hoy» en el final también por debajo de 1024 px. En estos mockups solo
+  se hace en escritorio, para no tocar el móvil de la 006.
 - **Textos según el dispositivo**: la copia de seguridad necesita saber si es iPhone o iPad
   (`export-backup.tsx` ya lo detecta); los demás textos son iguales en todos.
 
@@ -163,5 +167,4 @@ Las de la ronda 2 están resueltas (ronda 2b): «Añadir tarea…» en el carril
 de Tareas se queda; el Repaso tiene vista propia con «Empezar» junto al texto; el día elegido del
 Diario, invertido.
 
-- **Pantalla final del Repaso**: al llegar, el foco no va a ningún botón (como en el móvil). Podría ir
-  a «Volver a Hoy» para seguir con Enter; no lo he hecho porque no se decidió.
+Ninguna. **Los mockups de escritorio quedan aprobados (2026-12-17).**

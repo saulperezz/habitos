@@ -301,8 +301,9 @@
     if (p && v === 'calendario') calendario(p);
     if (p && v === 'ajustes') ajustes(p);
     textosDispositivo();
-    // Repaso: el foco va a «Sí, cumplido» en cada pregunta, así Enter = sí (ronda 2b, Q8).
-    if (v === 'repaso') raiz.querySelector('[data-acc="responder-esc"][data-r="si"]:not([aria-disabled="true"])')?.focus();
+    // Repaso: el foco va a «Sí, cumplido» en cada pregunta, así Enter = sí (ronda 2b, Q8), y en el
+    // final a «Volver a Hoy» (ronda 2b, duda resuelta).
+    if (v === 'repaso') raiz.querySelector('[data-acc="responder-esc"][data-r="si"]:not([aria-disabled="true"]), .repaso-esc .repaso-botones a[href="#hoy"].amarillo')?.focus();
     if (S.creando || S.editando) dialogoTarea();
     for (const n of raiz.querySelectorAll('.filas .nombre, .tarea-abrir strong')) n.title = n.textContent;
     const d = raiz.querySelector('.hoja');
