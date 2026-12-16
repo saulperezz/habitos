@@ -157,6 +157,13 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
+- [ ] TXXX Comprobar el móvil: capturas con el MCP de Playwright a 360×780 y 390×844 frente a los
+  mockups aprobados (o, sin mockups nuevos, frente a cómo se veía antes del cambio) y recorrido en
+  la vista previa a 360 y 430 px de cada pantalla tocada
+- [ ] TXXX Captura con el MCP de Playwright a 1280×800 de cada pantalla tocada: si tiene vista de
+  escritorio, compararla con sus mockups de escritorio (o, sin mockups nuevos, con cómo se veía
+  antes del cambio); si no, comprobar que se ve bien como columna móvil centrada, sin elementos
+  rotos ni estirados
 
 ---
 

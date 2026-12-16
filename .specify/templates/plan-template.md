@@ -42,6 +42,9 @@
 
 [Gates determined based on constitution file]
 
+- **Vista de escritorio (principio VI)**: [Sí: pantallas X, Y / No: solo móvil]. Si la hay,
+  confirmar que sus estilos y marcado solo actúan a partir de 1024 px y no alteran 360–430 px.
+
 ## Project Structure
 
 ### Documentation (this feature)
