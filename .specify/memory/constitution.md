@@ -9,13 +9,16 @@ Informe de impacto de la sincronización (borrar antes de confirmar)
 - Principios modificados: III. Móvil primero (mismo título y mismas reglas; solo se añade a la
   justificación la referencia al principio VI).
 - Secciones modificadas: «Flujo de desarrollo y controles de calidad» añade el recorrido en la
-  vista previa a 360 y 430 px de cada pantalla tocada y las capturas con el MCP de Playwright
-  (360×780, 390×844 y 1280×800 si hay vista de escritorio) frente a los mockups aprobados. No se
-  quita ninguna comprobación anterior.
+  vista previa a 360 y 430 px de cada pantalla tocada y las capturas con el MCP de Playwright a
+  360×780, 390×844 y 1280×800 de cada pantalla tocada, frente a los mockups aprobados o, si no hay
+  mockups nuevos, frente a cómo se veía la pantalla antes del cambio. A 1280×800 se compara con
+  los mockups de escritorio si la pantalla tiene vista de escritorio; si no, se comprueba que se
+  ve bien como columna móvil centrada. No se quita ninguna comprobación anterior.
 - Secciones añadidas/eliminadas: ninguna.
 - Plantillas: plan-template.md (la «Constitution Check» pide declarar si hay vista de escritorio),
-  spec-template.md (indicar qué pantallas tienen vista de escritorio) y tasks-template.md (tarea
-  de 360/430 px siempre; tarea de ≥ 1024 px solo si la funcionalidad tiene vista de escritorio).
+  spec-template.md (indicar qué pantallas tienen vista de escritorio) y tasks-template.md
+  (comprobación del móvil a 360/430 px siempre; captura a 1280×800 siempre, comparada con los
+  mockups de escritorio solo si la funcionalidad tiene vista de escritorio).
   checklist-template.md y constitution-template.md no cambian.
 - Afecta a: specs existentes, no (ninguna declara vista de escritorio; todas siguen siendo solo
   móvil y cumplen el principio VI con la columna centrada actual de 430 px).
@@ -204,9 +207,11 @@ el móvil.
 - Antes de fusionar, cada pantalla que toque la funcionalidad DEBE recorrerse en esa vista previa
   a 360 y a 430 px de ancho, para comprobar que el móvil no empeora (principio VI).
 - Durante la implementación, cada pantalla tocada DEBE capturarse con el MCP de Playwright a
-  360×780 y 390×844, y también a 1280×800 si tiene vista de escritorio, y compararse con los
-  mockups aprobados. Es la comprobación visual de cada funcionalidad: no es una prueba de CI ni
-  exige montar infraestructura e2e.
+  360×780, 390×844 y 1280×800, y compararse con los mockups aprobados o, si la funcionalidad no
+  tiene mockups nuevos, con cómo se veía la pantalla antes del cambio. A 1280×800, una pantalla
+  con vista de escritorio se compara con sus mockups de escritorio; una sin ella DEBE verse bien
+  como columna móvil centrada, sin elementos rotos ni estirados. Es la comprobación visual de cada
+  funcionalidad: no es una prueba de CI ni exige montar infraestructura e2e.
 - Todo cambio que toque la base de datos (migraciones, políticas, funciones) DEBE llevar prueba en
   `saas/tests/db.test.ts`.
 - Los commits DEBEN ser pequeños y descriptivos; `master` DEBE estar siempre desplegable.
