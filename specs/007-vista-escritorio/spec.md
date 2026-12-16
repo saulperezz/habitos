@@ -242,8 +242,9 @@ Tab; comprobar los textos en un navegador de iOS y en uno de escritorio.
 2. **Dado** el Tab, **entonces** recorre la columna izquierda entera y luego la derecha.
 3. **Dados** los textos, **entonces** son los de la app real que no dependen del dispositivo
    («…en este dispositivo», «Recibe un aviso a las 21:30 si aún no has hecho el repaso.»); solo el
-   de la copia de seguridad cambia: en iPhone y iPad «…guardar en Archivos o iCloud.»; en los demás
-   «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.». «Para recibir
+   de la copia de seguridad cambia, y solo desde 1024 px: en iPhone y iPad «…guardar en Archivos o
+   iCloud.»; en los demás «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar
+   seguro.». Por debajo de 1024 px el texto no cambia (FR-004). «Para recibir
    avisos en iPhone…» solo sale en iOS sin instalar.
 4. **Dado** 1024 px, **entonces** «Exportar copia» y «Traer datos» se ven en una línea cada uno, sin
    partir el texto; a 1280 px o más van juntos.
@@ -471,7 +472,8 @@ contenido»; prueba de cruzar los 1024 px con formularios a medias.
   y Avisos; derecha: Copia de seguridad y Zona peligrosa), con 1120 px como máximo, sin «‹ Hoy». El
   Tab recorre la izquierda entera y luego la derecha.
 - **FR-061**: Los textos DEBEN ser los de la app real que no dependen del dispositivo; solo el de la
-  copia de seguridad cambia en iPhone y iPad, y «Para recibir avisos en iPhone…» solo sale en iOS sin
+  copia de seguridad cambia según el dispositivo, solo desde 1024 px (por debajo, el de siempre:
+  FR-004), y «Para recibir avisos en iPhone…» solo sale en iOS sin
   instalar. En escritorio, los botones de la copia de seguridad no parten su texto.
 
 #### Diálogos y cambio de anchura
