@@ -1,0 +1,25 @@
+/* Dirección A · Dos columnas.
+   Izquierda: el marcador y, debajo, los hábitos (con «Nuevo hábito» y «Archivados»).
+   Derecha: el repaso y, debajo, «Tareas de hoy». Solo a partir de 1024 px. */
+@media (min-width: 1024px) {
+  [data-vista="hoy"] .pantalla {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "cab  cab"
+      "marc rep"
+      "hab  tar"
+      "gest tar";
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+  }
+  [data-vista="hoy"] .cabecera { grid-area: cab; }
+  [data-vista="hoy"] .marcador { grid-area: marc; align-self: end; padding-bottom: 14px; }
+  [data-vista="hoy"] .repaso { grid-area: rep; align-self: end; margin-bottom: 14px; }
+  [data-vista="hoy"] .necesita { grid-area: tar; }
+  [data-vista="hoy"] .filas { grid-area: hab; }
+  [data-vista="hoy"] .bloque-tareas { grid-area: tar; display: block; }
+  [data-vista="hoy"] .bloque-tareas .seccion-titulo { margin-top: 2px; }
+  [data-vista="hoy"] .gestionar { grid-area: gest; margin-top: 16px !important; }
+}

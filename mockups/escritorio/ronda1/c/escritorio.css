@@ -1,0 +1,37 @@
+/* Dirección C · Franja y carril.
+   Arriba, a todo el ancho, el marcador y el repaso. Debajo, los hábitos en rejilla de dos
+   columnas y, a la derecha, un carril estrecho con «Tareas de hoy». Solo a partir de 1024 px. */
+@media (min-width: 1024px) {
+  [data-vista="hoy"] .pantalla {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "cab  cab"
+      "res  res"
+      "hab  tar"
+      "gest tar";
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+  }
+  [data-vista="hoy"] .cabecera { grid-area: cab; }
+  [data-vista="hoy"] .bloque-resumen {
+    grid-area: res; display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--hueco-columnas); align-items: end;
+    margin-bottom: var(--espacio-bloque);
+  }
+  [data-vista="hoy"] .marcador { padding-bottom: 4px; }
+  [data-vista="hoy"] .repaso { margin: 0; }
+  [data-vista="hoy"] .necesita { grid-column: 2; margin: 6px 0 0; }
+  [data-vista="hoy"] .filas { grid-area: hab; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  [data-vista="hoy"] .gestionar { grid-area: gest; margin-top: 16px !important; }
+  [data-vista="hoy"] .bloque-tareas { grid-area: tar; display: block; }
+  [data-vista="hoy"] .bloque-tareas .seccion-titulo { margin-top: 2px; }
+}
+
+/* Corrección tras la captura a 1024×768: la rejilla de dos columnas deja unos 190 px por hábito y
+   los nombres largos chocan con la racha. Por debajo de 1200 px los hábitos van en una columna. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  [data-vista="hoy"] .filas { grid-template-columns: minmax(0, 1fr); }
+}
