@@ -8,9 +8,14 @@
 //   006 no salga igual dos veces). Se guarda la captura en claro de las pantallas principales.
 // - Comprobaciones de teclado a 1280: foco dentro del diálogo, Tab atrapado, Esc cierra y el foco
 //   vuelve al botón que lo abrió; orden del Tab = orden visual en Tareas, Calendario y Diario.
-// FASES permite repartir la pasada en varias llamadas si hace falta.
+// FASES permite repartir la pasada en varias llamadas si hace falta. SOLO limita las capturas de
+// escritorio a esas vistas (null = todas); la comparación a 390 se hace siempre con todas.
+// Ronda 2b: solo cambian el Repaso (sus tres pasos), Ajustes (y su diálogo de cerrar sesión, por el
+// texto) y el carril del Calendario.
 async (page) => {
-  const FASES = globalThis.__FASES || ['principal', 'extra', 'movil', 'teclado'];
+  const FASES = ['principal', 'extra', 'movil', 'teclado'];
+  const SOLO = ['repaso', 'repaso-pregunta', 'repaso-fin', 'ajustes', 'ajustes-avisos', 'dlg-cerrar-sesion', 'calendario', 'dlg-tarea-dia'];
+  const toca = (n) => !SOLO || SOLO.includes(n);
   const RAIZ = 'file:///C:/Users/Saul%20Perez/Desktop/HABITOS/mockups/';
   const BASE = `${RAIZ}escritorio/ronda2/index.html`;
   const OUT = 'C:/Users/Saul Perez/Desktop/HABITOS/mockups/escritorio/ronda2/capturas/';
@@ -31,6 +36,7 @@ async (page) => {
     ['repaso-pregunta', 'repaso/pregunta'], ['repaso-fin', 'repaso/fin'],
     ['dlg-ficha-editar', 'ficha/editar'], ['dlg-ficha-borrar', 'ficha/borrar'], ['dlg-vencidas-1', 'abrir/vencidas-1'],
     ['dlg-vencidas-reprogramar', 'abrir/vencidas-3-reprogramar'], ['dlg-tarea-dia', 'calendario', tareaDia],
+    ['ajustes-avisos', 'ajustes/avisos'],
   ];
   const informe = [];
   const errores = [];
@@ -65,14 +71,14 @@ async (page) => {
   });
   const linea = (n, w, tema, p) => informe.push(`${n} ${w} ${tema}: ${p.join('; ') || 'bien'}`);
 
-  if (FASES.includes('principal')) for (const [n, ruta, accion] of PRINCIPAL) for (const [w, tema] of MATRIZ) {
+  if (FASES.includes('principal')) for (const [n, ruta, accion] of PRINCIPAL.filter((x) => toca(x[0]))) for (const [w, tema] of MATRIZ) {
     await ir(`${BASE}?tema=${tema}#${ruta}`, w);
     if (accion) await accion();
     await page.mouse.move(0, ALTO[w] - 1);
     await page.screenshot({ path: `${OUT}${n}-${tema}-${w}.png` });
     linea(n, w, tema, await revisar());
   }
-  if (FASES.includes('extra')) for (const [n, ruta, accion] of EXTRA) for (const [w, tema] of MATRIZ_EXTRA) {
+  if (FASES.includes('extra')) for (const [n, ruta, accion] of EXTRA.filter((x) => toca(x[0]))) for (const [w, tema] of MATRIZ_EXTRA) {
     await ir(`${BASE}?tema=${tema}#${ruta}`, w);
     if (accion) { await accion(); await page.waitForTimeout(150); }
     await page.mouse.move(0, ALTO[w] - 1);
@@ -137,6 +143,47 @@ async (page) => {
     await ir(`${BASE}?tema=claro#calendario`, 1280);
     await tareaDia();
     informe.push(`tarea del día 15: chip marcado «${await page.evaluate(() => document.querySelector('.hoja .chip[aria-pressed="true"]')?.textContent)}», botón «${await page.evaluate(() => document.querySelector('.hoja [data-acc="guardar-tarea"]').textContent)}»`);
+
+    // Repaso (ronda 2b): foco en «Sí, cumplido» en cada pregunta; Enter responde sí; la lista no cambia.
+    await ir(`${BASE}?tema=claro#repaso`, 1280);
+    const lista = () => page.evaluate(() => [...document.querySelectorAll('.repaso-lista li')].map((li) => `${li.querySelector('.nombre').textContent}:${li.className}`).join(', '));
+    const listaPortada = await lista();
+    const caja = () => page.evaluate(() => { const b = document.querySelector('.repaso-lista').getBoundingClientRect(); return `${Math.round(b.left)},${Math.round(b.top)}`; });
+    const cajaPortada = await caja();
+    await page.click('.repaso-botones a[data-acc="empezar-repaso"]');
+    await page.waitForTimeout(150);
+    const pasos = [];
+    let quieta = (await caja()) === cajaPortada;
+    for (let k = 0; k < 3; k++) {
+      pasos.push(await page.evaluate(() => `${document.querySelector('.cabecera .fecha')?.textContent} «${document.querySelector('h1').textContent}», foco en «${document.activeElement.textContent.trim()}»`));
+      await page.keyboard.press(k === 1 ? 'Tab' : 'Shift+Tab'); await page.keyboard.press(k === 1 ? 'Enter' : 'Tab'); // la 2.ª, Tab + Enter = saltar
+      if (k !== 1) await page.keyboard.press('Enter');
+      await page.waitForTimeout(150);
+    }
+    informe.push(`repaso portada: ${listaPortada}`);
+    informe.push(`repaso preguntas: ${pasos.join(' | ')}; lista ${quieta ? 'quieta' : 'SE MUEVE'} al empezar`);
+    informe.push(`repaso final: ${await page.evaluate(() => document.querySelector('.desc').textContent.trim())}; ${await lista()}`);
+    // Ajustes: dos columnas, Tab toda la izquierda y luego la derecha.
+    for (const w of [1024, 1280]) {
+      await ir(`${BASE}?tema=claro#ajustes`, w);
+      await page.evaluate(() => { const h = document.querySelector('main .titulo-pantalla'); h.tabIndex = -1; h.focus(); });
+      const orden = [];
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        const z = await page.evaluate(() => { const a = document.activeElement; if (!a.closest('main')) return null; return `${a.closest('.ajustes-izq') ? 'izq' : a.closest('.ajustes-der') ? 'der' : 'otro'}:${a.closest('.tarjeta')?.querySelector('h2').textContent}`; });
+        if (!z) break;
+        if (orden[orden.length - 1] !== z) orden.push(z);
+      }
+      informe.push(`Tab ajustes ${w}: ${orden.join(' → ')}`);
+    }
+    // Calendario: «Añadir tarea…» solo en el carril (≥ 1280); a 1024 el texto completo.
+    for (const w of [1024, 1280, 1440]) {
+      await ir(`${BASE}?tema=claro#calendario`, w);
+      informe.push(`calendario ${w}: ${await page.evaluate(() => { const i = document.querySelector('.dia-lista .nueva-tarea input'); const cs = getComputedStyle(i), c = document.createElement('canvas').getContext('2d');
+        c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const ancho = c.measureText(i.placeholder).width, sitio = i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return `«${i.placeholder}» ${Math.round(ancho)} px en ${Math.round(sitio)} px: ${ancho > sitio ? 'SE CORTA' : 'cabe'}`; })}`);
+    }
 
     // Orden del Tab = orden visual (de arriba abajo y de la columna principal al carril).
     for (const [ruta, w] of [['tareas/plegables', 1280], ['tareas/plegables', 1024], ['calendario', 1280], ['calendario', 1024], ['diario', 1280], ['diario', 1024]]) {

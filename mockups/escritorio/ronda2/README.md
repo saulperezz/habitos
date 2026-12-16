@@ -1,9 +1,13 @@
 # Vista de escritorio · ronda 2: todas las pantallas y diálogos
 
 Rama `007-vista-escritorio`. Diseño estático, antes de la especificación. Parte de la **dirección C**
-aprobada en la ronda 1 (Hoy) y añade Tareas, Calendario y Diario con vista de escritorio; Ajustes,
-Repaso, Entrar y Error como columna móvil centrada; y todos los diálogos. La marca, los tokens y las
-medidas del móvil no cambian.
+aprobada en la ronda 1 (Hoy) y añade Tareas, Calendario, Diario, **Repaso y Ajustes** con vista de
+escritorio; Entrar y Error como columna móvil centrada; y todos los diálogos. La marca, los tokens y
+las medidas del móvil no cambian.
+
+> **Ronda 2b (2026-12-17)**: tras revisar la ronda 2, Repaso y Ajustes pasan a tener vista de
+> escritorio propia (antes eran columna móvil centrada). Ver «Decisiones de la ronda 2b». Tareas,
+> Calendario y Diario se quedan como estaban, salvo el texto del carril del Calendario.
 
 ## Cómo verla
 
@@ -19,9 +23,11 @@ lateral, marcar, abrir y cerrar diálogos con ratón o teclado, cambiar de seman
 - `comun.css`: copia de `ronda1/comun.css` con los cambios de esta ronda (diálogo centrado en la
   ventana y sin asa, engranaje oculto en todas las cabeceras, Repaso y Entrar sin barra lateral).
 - `hoy.css`: copia sin cambios de `ronda1/c/escritorio.css` (Hoy, dirección C).
-- `pantallas.css`: Tareas, Calendario, Diario, diálogo de tarea y pantallas en columna.
+- `pantallas.css`: Tareas, Calendario, Diario, Ajustes, Repaso, diálogo de tarea y pantallas en
+  columna.
 - `escritorio.js`: reúne `ronda1/comun.js` y `ronda1/c/c.js` y añade lo nuevo. Envuelve funciones de
-  `app.js` (`render`, `filaTarea`, `pantallaTareas`, `pantallaDiario`, `abrirTeclado`). **Solo
+  `app.js` (`render`, `filaTarea`, `pantallaTareas`, `pantallaDiario`, `pantallaRepaso`,
+  `abrirTeclado`). **Solo
   actúa a partir de 1024 px**: por debajo llama a las originales, así que a 390 px no hay ningún
   marcado de escritorio y el móvil es el de la 006. Al cruzar los 1024 px se vuelve a pintar.
 - Todo el CSS que cambia el aspecto está dentro de `@media (min-width: 1024px)` (principio VI).
@@ -41,9 +47,31 @@ lateral, marcar, abrir y cerrar diálogos con ratón o teclado, cambiar de seman
 | Q7 | «Ver notas anteriores» al pie de la columna izquierda; abre ahí la lista de semanas con «‹ Esta semana»; al elegir semana, la derecha sigue con el día que tenía | `izqAnteriores()` en `escritorio.js` |
 | Q8 | Diario, derecha: fecha y estado de guardado arriba; el texto en el fondo «papel», a unos 68 caracteres; crece con la página; sin teclado simulado | `.diario-der { max-width: calc(68ch + 8px) }`, `.teclado-sim { display: none }`, `abrirTeclado` no actúa |
 | Q9 | Todos los diálogos de 430 px, mismo contenido que en el móvil, sin asa, con ✕; Esc, ✕ y velo cierran; foco atrapado y de vuelta al que lo abrió; desplazamiento interno con 32 px de margen; velo sobre toda la ventana; **diálogo centrado en la ventana** | `comun.css` (`.hoja`), `escritorio.js` (sección 6) |
-| Q10 | Ajustes y Error con barra lateral (Ajustes activo; Hoy activo en Error) y columna de 430 px centrada en el área de contenido; sin «‹ Hoy» en Ajustes | `[data-vista="ajustes"] .pantalla > .cabecera { display: none }` |
-| Q11 | Repaso y Entrar sin barra lateral, columna de 430 px centrada en la ventana; portada del Repaso negra a todo el ancho; Entrar centrado también en vertical | `comun.css`, `.entrar { justify-content: center }` |
+| Q10 | ~~Ajustes~~ y Error con barra lateral (Hoy activo en Error) y columna de 430 px centrada en el área de contenido. Ajustes: **sustituido en la ronda 2b** (vista propia); se mantiene que no lleva «‹ Hoy» | `[data-vista="ajustes"] .pantalla > .cabecera { display: none }` |
+| Q11 | ~~Repaso~~ y Entrar sin barra lateral, columna de 430 px centrada en la ventana; Entrar centrado también en vertical. Repaso: **sustituido en la ronda 2b** (vista propia, sigue sin barra lateral) | `comun.css`, `.entrar { justify-content: center }` |
 | Q12 | Estados extra: Hoy vacío, Tareas vacía y con plegables, Calendario sin conexión, Diario con nota larga y en notas anteriores, Repaso en sus tres pasos | Ver «Capturas» |
+
+## Decisiones de la ronda 2b (Repaso, Ajustes y textos)
+
+| | Decisión | Cómo se aplica |
+|---|---|---|
+| — | Repaso y Ajustes tienen vista de escritorio propia; Entrar y Error siguen como columna centrada | — |
+| Q1 | La lista del Repaso tiene **todos los hábitos del día**: hecho (marcado antes en Hoy o «Sí, cumplido»), saltado, actual y pendiente. Como en la app real, solo se pregunta por los que no estaban marcados, y el contador cuenta esas preguntas («2 de 3») | `listaRepaso()` y `preguntas()` en `escritorio.js`. El prototipo de la 006 preguntaba por los seis; en escritorio se sigue a la app (`saas/…/review-flow.tsx`) |
+| Q2 | Filas compactas en el lenguaje de Hoy: hecho = fila amarilla con ✓; saltado = círculo vacío, nombre en gris y «Saltado»; pendiente = círculo vacío; actual = borde de 2 px y negrita. Solo informa: no son botones | `.repaso-lista` |
+| Q3 | 1120 px como máximo, centrado en la ventana; arriba el contador y el ✕; debajo, lista (290 px) y pregunta, centradas en vertical; sin la barra de segmentos | `.repaso-esc`, `.repaso-zonas` |
+| Q4 | Pregunta a 3 rem (el tamaño de «Mis Hábitos» en Entrar); antetítulo y descripción igual que en el móvil, la descripción a unos 60 caracteres | `.repaso-esc .repaso-cuerpo h1` |
+| Q5 | «Sí, cumplido» y «Saltar» justo debajo del texto (24 px), uno al lado del otro, iguales, 430 px entre los dos; el aviso de conexión debajo | `.repaso-esc .repaso-botones` |
+| Q6 | La **portada usa las mismas dos zonas**: la lista a la izquierda (los hechos marcados, ninguno actual) y, a la derecha, fecha, «Es hora del repaso» a 3 rem, descripción y, a 24 px, «Empezar» y «Ahora no». La derecha no repite la lista. Al empezar, la lista se queda quieta y solo cambia la derecha | Portada negra a todo el ancho; filas sin hacer en tinta |
+| Q7 | Final con las mismas dos zonas: la lista con los estados finales (ninguno actual); a la derecha «El repaso de hoy ya está hecho», «X de 6 cumplidos» y, debajo, «Volver a Hoy» y «Repetir el repaso», sin las pastillas de resultado | — |
+| Q8 | **Sin atajos propios**: el foco va a «Sí, cumplido» en cada pregunta, así Enter = sí y Tab + Enter = saltar | `render()` en `escritorio.js` |
+| Q9 | Ajustes con barra lateral y tarjetas en dos columnas rellenas por columnas, desde 1024 px: izquierda Cuenta, Repaso diario y Avisos; derecha Copia de seguridad y Zona peligrosa. Título arriba, pastilla de red debajo, 1120 px como máximo | `.ajustes-izq`, `.ajustes-der` |
+| Q10 | Textos que no dependen del dispositivo, los de la app real: Avisos «Recibe un aviso a las 21:30 si aún no has hecho el repaso.» / «Avisos activados en este dispositivo»; cerrar sesión «…en este dispositivo…». Solo la copia cambia según el dispositivo: iPhone y iPad «…guardar en Archivos o iCloud.»; los demás «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.» «Para recibir avisos en iPhone…» solo en iOS sin instalar | `textosDispositivo()` en `escritorio.js`, solo a partir de 1024 px |
+| Q11 | «Añadir tarea…» solo en el carril del Calendario (≥ 1280 px); entre 1024 y 1279, el texto completo, que cabe | `calendario()` en `escritorio.js` |
+| Duda 2 | El hueco bajo el carril de Tareas con los plegables cerrados se queda | — |
+| Duda 4 | Día elegido del Diario invertido, como en el calendario | — |
+
+**El móvil también debe decir «este dispositivo»** (en la app ya lo dice). En el prototipo de la 006
+pone «iPhone»; aquí no se cambia por debajo de 1024 px para que el 390 siga idéntico al de la 006.
 
 Además, por coherencia con lo ya decidido (no son decisiones nuevas):
 
@@ -57,6 +85,13 @@ Además, por coherencia con lo ya decidido (no son decisiones nuevas):
   borrar va dentro de la ficha, como en el móvil.
 - **Foco al abrir un diálogo**: si tiene campos, el primero; si no, el propio diálogo (así el lector
   de pantalla lee el título y ningún botón queda marcado de antemano).
+- **Botones de la copia de seguridad a 1024 px**: la columna de Ajustes mide 10 px menos que la
+  tarjeta del móvil y «Exportar copia» y «Traer datos» se partían en dos líneas. En escritorio no se
+  corta su texto, así que pasan a una línea cada uno (la fila ya tenía `flex-wrap`). A 1280 o más
+  van juntos.
+- **Repaso, ejemplo al entrar en `#repaso/pregunta`**: con los datos de ejemplo hay tres preguntas
+  (Meditar, Inglés y Pantallas); entrando directamente se ve la segunda con la primera saltada, para
+  mostrar los cuatro estados. Desde «Empezar» se empieza por la primera.
 
 ## Capturas
 
@@ -69,15 +104,30 @@ En `capturas/`, con el nombre `<pantalla o diálogo>-<tema>-<ancho>.png`.
 - **Estados extra** (1024 y 1280 en claro; 1280 en oscuro): `hoy-vacio`, `tareas-vacia`,
   `tareas-plegables`, `calendario-sin-conexion`, `diario-larga`, `diario-anteriores`,
   `repaso-pregunta`, `repaso-fin`, `dlg-ficha-editar`, `dlg-ficha-borrar`, `dlg-vencidas-1`,
-  `dlg-vencidas-reprogramar`, `dlg-tarea-dia` (día 15 del calendario → «Añadir»).
+  `dlg-vencidas-reprogramar`, `dlg-tarea-dia` (día 15 del calendario → «Añadir»), `ajustes-avisos`
+  (ronda 2b).
+- **Ronda 2b**: se han vuelto a capturar solo las vistas que cambian: `repaso`, `ajustes`,
+  `dlg-cerrar-sesion` y `calendario` (matriz completa); `repaso-pregunta`, `repaso-fin`,
+  `ajustes-avisos` y `dlg-tarea-dia` (extra). El resto son de la ronda 2 y no cambian.
 - **390×844** en claro de cada pantalla y diálogo principal (`*-claro-390.png`).
 
-Para revisar primero: `tareas-claro-1280`, `tareas-claro-1024`, `calendario-claro-1280`,
-`calendario-claro-1024`, `diario-claro-1280`, `diario-anteriores-oscuro-1280`,
-`dlg-tarea-editar-claro-1280`, `dlg-ficha-claro-1280`, `ajustes-claro-1280`, `entrar-claro-1280`,
-`repaso-claro-1440`.
+Para revisar primero (ronda 2b): `repaso-claro-1280`, `repaso-pregunta-claro-1280`,
+`repaso-fin-claro-1280`, `repaso-pregunta-oscuro-1280`, `repaso-claro-1024`, `ajustes-claro-1280`,
+`ajustes-claro-1024`, `ajustes-avisos-oscuro-1280`, `calendario-claro-1280`.
 
-## Comprobaciones (última pasada de `capturar.js`)
+## Comprobaciones de la ronda 2b
+
+| Comprobación | Resultado |
+|---|---|
+| Desplazamiento horizontal y zonas < 44×44 en `repaso`, `ajustes`, `dlg-cerrar-sesion`, `calendario` (× 7 tamaños) y `repaso-pregunta`, `repaso-fin`, `ajustes-avisos`, `dlg-tarea-dia` (× 3) | **Ninguno** |
+| 390×844, claro y oscuro, las 27 rutas | **54 de 54 idénticas píxel a píxel** a la 006 en la última pasada. En una pasada anterior salió distinta `dlg-vencidas-1` en oscuro: repetida cuatro veces, la ronda 2 salió idéntica las cuatro, y la propia 006 una vez salió distinta de sí misma (inestabilidad del prototipo, no del escritorio) |
+| Repaso con teclado | Portada: Beber, Caminar y Leer hechos; el resto pendiente. Tras «Empezar», «1 de 3 Meditar», «2 de 3 Inglés», «3 de 3 Pantallas», siempre con el foco en «Sí, cumplido». Enter, Tab + Enter y Enter → final «5 de 6 cumplidos», con Inglés como saltado. La lista no se mueve al empezar |
+| Tab en Ajustes a 1024 y 1280 | Cuenta → Repaso diario → Avisos → Copia de seguridad → Zona peligrosa (izquierda entera, luego derecha) |
+| «Añadir tarea…» del Calendario | 1024: texto completo, cabe (205 de 598 px). 1280 y 1440: «Añadir tarea…», cabe (106 de 148 px) |
+| Lo de la ronda 2 (diálogos con teclado, orden del Tab en Tareas, Calendario y Diario) | Igual: todo bien |
+| Errores de JavaScript | Ninguno |
+
+## Comprobaciones de la ronda 2 (sin cambios)
 
 | Comprobación | Resultado |
 |---|---|
@@ -102,15 +152,16 @@ Para revisar primero: `tareas-claro-1280`, `tareas-claro-1024`, `calendario-clar
 - Los diálogos atrapan el foco y lo devuelven con código propio del mockup; en la app conviene usar
   `<dialog>` con `showModal()` o una pieza probada.
 
+- **Repaso**: la app real ya pregunta solo por los hábitos sin marcar; el prototipo de la 006 no. Si
+  el móvil se rehace, conviene igualarlo.
+- **Textos según el dispositivo**: la copia de seguridad necesita saber si es iPhone o iPad
+  (`export-backup.tsx` ya lo detecta); los demás textos son iguales en todos.
+
 ## Dudas abiertas
 
-- **«Añadir tarea para este día…» en el carril del Calendario**: a 1280 px y más, el texto de ejemplo
-  se corta («Añadir tarea para est…») porque el carril mide 290 px y el botón «Añadir» ocupa su
-  sitio. No lo he cambiado (mismo contenido que el móvil). Opciones: dejarlo, acortar el texto en
-  escritorio («Añadir tarea…») o dejar solo el botón. Ver `calendario-claro-1280`.
-- **Carril de Tareas a 1280 px o más**: con los dos plegables cerrados, el carril es corto y queda
-  hueco debajo (`tareas-claro-1280`). Es lo acordado en Q1-B; lo señalo por si se prefiere otra cosa.
-- **Repaso a 1440×900**: la columna de 430 px a pantalla completa deja el botón «Empezar» muy abajo
-  y lejos del texto (`repaso-claro-1440`). Es la columna móvil tal cual (Q11).
-- **Día elegido en el Diario**: lo he marcado invertido (fondo de texto), como el día elegido del
-  calendario. Es una consecuencia de reutilizar ese estilo, no una decisión de la entrevista.
+Las de la ronda 2 están resueltas (ronda 2b): «Añadir tarea…» en el carril; el hueco bajo el carril
+de Tareas se queda; el Repaso tiene vista propia con «Empezar» junto al texto; el día elegido del
+Diario, invertido.
+
+- **Pantalla final del Repaso**: al llegar, el foco no va a ningún botón (como en el móvil). Podría ir
+  a «Volver a Hoy» para seguir con Enter; no lo he hecho porque no se decidió.

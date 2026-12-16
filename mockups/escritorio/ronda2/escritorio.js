@@ -16,9 +16,14 @@
       calendario, con ese día como fecha).
    6. Diálogos: Esc y velo cierran, foco atrapado dentro y de vuelta al botón que lo abrió.
    7. Diario a dos columnas: días de la semana (o notas anteriores) | el día elegido.
-   8. Nombres y títulos con el texto completo en title (se cortan a dos líneas). */
+   8. Nombres y títulos con el texto completo en title (se cortan a dos líneas).
+   9. Repaso con vista propia (ronda 2b): lista de hábitos a la izquierda, portada / pregunta /
+      final a la derecha, a pantalla completa y sin barra lateral.
+   10. Ajustes con vista propia (ronda 2b): tarjetas en dos columnas, y textos que no dependen del
+      dispositivo («este dispositivo» en lugar de «este iPhone»). */
 (() => {
   const mq = matchMedia('(min-width: 1024px)');
+  const mqCarril = matchMedia('(min-width: 1280px)'); // a partir de aquí hay carril de 290 px
   const ESC = () => mq.matches;
   const raiz = document.getElementById('raiz');
   const PESTANA = { hoy: 'hoy', ficha: 'hoy', 'nuevo-habito': 'hoy', abrir: 'hoy', 'hoy-b': 'hoy', error: 'hoy', tareas: 'tareas', calendario: 'calendario', diario: 'diario', ajustes: 'ajustes' };
@@ -80,7 +85,99 @@
     envolver('cal-mes', [p.querySelector(':scope > .mes-cabeza'), p.querySelector(':scope > .mes')]);
     // «Añadir tarea para este día» abre el diálogo de tarea con ese día (5).
     p.querySelectorAll('.dia-lista .nueva-tarea input, .dia-lista .nueva-tarea button').forEach((el) => { el.dataset.acc = 'crear-tarea'; });
+    // En el carril de 290 px el texto largo se corta: «Añadir tarea…» (ronda 2b, duda 1). Entre
+    // 1024 y 1279 px el día va debajo del mes, a todo el ancho, y el texto completo cabe.
+    if (mqCarril.matches) p.querySelector('.dia-lista .nueva-tarea input')?.setAttribute('placeholder', 'Añadir tarea…');
   }
+
+  /* ---------- 10. Ajustes ---------- */
+  function ajustes(p) {
+    const tarjetas = [...p.querySelectorAll(':scope > .tarjeta')];
+    // Dos columnas rellenas por columnas: el uso diario a la izquierda; copia y zona peligrosa a la derecha.
+    envolver('ajustes-izq', tarjetas.slice(0, 3));
+    envolver('ajustes-der', tarjetas.slice(3));
+  }
+  // Textos que no dependen del dispositivo (ronda 2b, Q10). Son los que ya usa la app real; en el
+  // prototipo de la 006 decían «iPhone» y por debajo de 1024 px se dejan como están (390 idéntico).
+  // La copia de seguridad es lo único que cambia según el dispositivo: aquí, el de un ordenador.
+  const TEXTOS = [
+    ['Un aviso en este iPhone cuando sea la hora del repaso.', 'Recibe un aviso a las 21:30 si aún no has hecho el repaso.'],
+    ['Se descarga un archivo que puedes guardar en Archivos o iCloud.', 'Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.'],
+    ['en este iPhone', 'en este dispositivo'],
+  ];
+  function textosDispositivo() {
+    const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) for (const [a, b] of TEXTOS) if (n.data.includes(a)) n.data = n.data.replace(a, b);
+  }
+
+  /* ---------- 9. Repaso ---------- */
+  // Como en la app real, solo se pregunta por los hábitos sin marcar; los marcados en Hoy cuentan
+  // como hechos desde el principio. Estado propio del escritorio (el de app.js pregunta por todos).
+  const repaso = { resp: null, i: 0 };
+  const preguntas = () => S.habitos.filter((h) => !h.hecho);
+  const FINAL = { meditar: 'saltar', ingles: 'si', pantallas: 'saltar' }; // el mismo final de ejemplo que la 006
+  function listaRepaso(actual, resp) {
+    return `<ul class="repaso-lista" aria-label="Hábitos de hoy">${S.habitos.map((h) => {
+      const r = h.hecho ? 'si' : resp[h.id];
+      const estado = h.id === actual ? 'actual' : r === 'si' ? 'si' : r === 'saltar' ? 'saltado' : 'pendiente';
+      const texto = { actual: 'ahora', si: 'hecho', saltado: 'saltado', pendiente: 'pendiente' }[estado];
+      return `<li class="${estado}" ${estado === 'actual' ? 'aria-current="step"' : ''}><span class="circulo">${estado === 'si' ? svg('check', 3) : ''}</span><span class="nombre">${h.nombre}</span>${estado === 'saltado' ? '<small>Saltado</small>' : ''}<span class="oculto">, ${texto}</span></li>`;
+    }).join('')}</ul>`;
+  }
+  function pantallaRepasoEsc(paso) {
+    const qs = preguntas(), cerrar = (etiqueta) => `<a class="icono-btn relleno" href="#hoy" aria-label="${etiqueta}">${svg('cerrar', 2.4)}</a>`;
+    let izq, der, cab, negro = false;
+    if (paso === 'fin') {
+      const resp = repaso.resp && Object.keys(repaso.resp).length === qs.length ? repaso.resp : FINAL;
+      const si = S.habitos.filter((h) => h.hecho || resp[h.id] === 'si').length, n = S.habitos.length;
+      cab = `<span></span>${cerrar('Cerrar')}`;
+      izq = listaRepaso(null, resp);
+      der = `<span class="chispa repaso-ok">${svg('check', 3)}</span>
+        <h1>El repaso de hoy ya está hecho</h1>
+        <p class="desc"><b>${si} de ${n} cumplidos.</b> ${si === n ? '¡Día perfecto!' : 'Mañana es otra oportunidad.'}</p>
+        <div class="repaso-botones"><a class="btn amarillo grande" href="#hoy">Volver a Hoy</a><button class="btn suave grande" data-acc="ir" data-a="#repaso/pregunta">Repetir el repaso</button></div>`;
+    } else if (paso === 'pregunta') {
+      if (!repaso.resp) { repaso.resp = { [qs[0].id]: 'saltar' }; repaso.i = 1; } // ejemplo: la 1.ª saltada, la 2.ª en curso
+      const h = qs[repaso.i];
+      cab = `<span class="fecha">${repaso.i + 1} de ${qs.length}</span>${cerrar('Salir del repaso')}`;
+      izq = listaRepaso(h.id, repaso.resp);
+      der = `<p class="antetitulo">¿Has cumplido hoy…?</p>
+        <h1 aria-live="polite">${h.nombre}</h1>
+        ${h.desc ? `<p class="desc">${h.desc}</p>` : ''}
+        ${necesita(`<div class="repaso-botones"><button class="btn amarillo grande" data-acc="responder-esc" data-r="si">Sí, cumplido</button><button class="btn suave grande" data-acc="responder-esc" data-r="saltar">Saltar</button></div>`, 'El repaso necesita conexión')}`;
+    } else {
+      negro = true;
+      cab = `<span></span>${cerrar('Cerrar').replace(' relleno', '')}`;
+      izq = listaRepaso(null, {});
+      der = `<p class="antetitulo">${may(larga(HOY))}</p>
+        <h1>Es hora del repaso</h1>
+        <p class="desc">Repasa tu día hábito a hábito. Son ${qs.length} preguntas y no llega a un minuto.</p>
+        <div class="repaso-botones"><a class="btn amarillo grande" href="#repaso/pregunta" data-acc="empezar-repaso">Empezar</a><a class="btn texto grande" href="#hoy">Ahora no</a></div>`;
+    }
+    return { sinBarra: true, negro, html: `<div class="repaso-esc ${negro ? 'repaso-negro' : ''}">
+      <header class="cabecera">${cab}</header>
+      <div class="repaso-zonas"><div class="repaso-izq">${izq}</div><div class="repaso-cuerpo">${der}</div></div>
+    </div>` };
+  }
+  const _pantallaRepaso = pantallaRepaso;
+  pantallaRepaso = function (paso) { return ESC() ? pantallaRepasoEsc(paso) : _pantallaRepaso(paso); };
+  // Responder en escritorio: se apunta la respuesta y se pasa a la siguiente (o al final).
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-acc="responder-esc"]');
+    if (!el || el.getAttribute('aria-disabled') === 'true') return;
+    e.stopPropagation();
+    const qs = preguntas();
+    repaso.resp[qs[repaso.i].id] = el.dataset.r;
+    if (repaso.i + 1 >= qs.length) { location.hash = '#repaso/fin'; return; }
+    repaso.i++;
+    render();
+  }, true);
+  // Al empezar (o repetir) el repaso, se pregunta desde el principio. Si se entra directamente en
+  // #repaso/pregunta, se ve el ejemplo: la primera pregunta saltada y la segunda en curso.
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-acc="empezar-repaso"], [data-a="#repaso/pregunta"]');
+    if (el && ESC()) { repaso.resp = {}; repaso.i = 0; }
+  }, true);
 
   /* ---------- 5. Formulario de tarea en un diálogo ---------- */
   const _pantallaTareas = pantallaTareas;
@@ -202,6 +299,10 @@
     if (p && v === 'hoy') hoy(p);
     if (p && v === 'tareas') tareas(p);
     if (p && v === 'calendario') calendario(p);
+    if (p && v === 'ajustes') ajustes(p);
+    textosDispositivo();
+    // Repaso: el foco va a «Sí, cumplido» en cada pregunta, así Enter = sí (ronda 2b, Q8).
+    if (v === 'repaso') raiz.querySelector('[data-acc="responder-esc"][data-r="si"]:not([aria-disabled="true"])')?.focus();
     if (S.creando || S.editando) dialogoTarea();
     for (const n of raiz.querySelectorAll('.filas .nombre, .tarea-abrir strong')) n.title = n.textContent;
     const d = raiz.querySelector('.hoja');
@@ -212,5 +313,6 @@
   // de 1024 px no hace falta (las envolturas llaman a las originales) y así el móvil se pinta una
   // sola vez, exactamente como en la 006.
   mq.addEventListener('change', () => render());
+  mqCarril.addEventListener('change', () => { if (ESC()) render(); });
   if (ESC()) ruta(); else marcarVista();
 })();
