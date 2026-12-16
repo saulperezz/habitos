@@ -1,0 +1,135 @@
+/* =====================================================================
+   Escritorio · ronda 2 — Tareas, Calendario, Diario, diálogo de tarea y pantallas en columna.
+   Se carga después de comun.css y hoy.css. Todo dentro de @media (min-width: 1024px): los
+   envoltorios (.tareas-principal, .cal-mes, .diario-escritorio…) solo existen en escritorio
+   (escritorio.js), así que por debajo de 1024 px no hay nada que ocultar.
+
+   Mismo patrón que Hoy (dirección C): columna principal y carril de 290 px a la derecha a partir de
+   1280 px; entre 1024 y 1279 px, el carril baja debajo. Orden visual = DOM = Tab en los dos tramos.
+   ===================================================================== */
+
+@media (min-width: 1024px) {
+  /* ---------- Ancho del contenido (Q3 de la ronda 1) ---------- */
+  [data-vista="tareas"] .pantalla,
+  [data-vista="calendario"] .pantalla,
+  [data-vista="diario"] .pantalla {
+    max-width: calc(var(--ancho-contenido) + 2 * var(--margen-escritorio));
+    padding: 28px var(--margen-escritorio) 56px;
+  }
+  [data-vista="tareas"] .cabecera,
+  [data-vista="calendario"] .cabecera,
+  [data-vista="diario"] .cabecera { min-height: 0; padding-bottom: 6px; }
+
+  /* Nombres y títulos: hasta dos líneas, cortando entre palabras, con «…» (title completo). */
+  .tarea-abrir strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: none;
+  }
+
+  /* ---------- Tareas (Q1-B, Q2: sin filtros) ---------- */
+  [data-vista="tareas"] .pantalla {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cab" "red" "pri" "car";
+    column-gap: var(--hueco-columnas); align-items: start;
+  }
+  [data-vista="tareas"] .cabecera { grid-area: cab; }
+  [data-vista="tareas"] .pantalla > [role="status"] { grid-area: red; }
+  .tareas-principal { grid-area: pri; min-width: 0; }
+  .tareas-carril { grid-area: car; }
+  .tareas-carril:empty { display: none; }
+
+  /* ---------- Calendario (Q4, Q5) ---------- */
+  [data-vista="calendario"] .pantalla {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cab" "red" "mes" "dia";
+    column-gap: var(--hueco-columnas); align-items: start;
+  }
+  [data-vista="calendario"] .cabecera { grid-area: cab; }
+  [data-vista="calendario"] .pantalla > [role="status"] { grid-area: red; }
+  .cal-mes { grid-area: mes; min-width: 0; }
+  [data-vista="calendario"] .dia-lista { grid-area: dia; min-width: 0; }
+  .mes { padding: 10px 10px 12px; }
+  .mes-rejilla { row-gap: 4px; column-gap: 4px; }
+  .celda { min-height: 80px; padding-top: 10px; gap: 8px; }
+  .mes .bloqueo p { max-width: 40ch; }
+
+  /* ---------- Diario a dos columnas (Q6, Q7, Q8) ---------- */
+  .diario-escritorio {
+    display: grid; grid-template-columns: var(--ancho-carril) minmax(0, 1fr);
+    column-gap: var(--hueco-columnas); align-items: start; margin-top: 8px;
+  }
+  .diario-izq {
+    position: sticky; top: 24px;
+    max-height: calc(100dvh - 48px); overflow-y: auto;
+    padding: 0 16px 8px 0; margin: 0 -2px 0 0;
+    border-right: 1.5px solid var(--color-linea);
+  }
+  .diario-izq .semana-cabeza { margin-top: 0; }
+  .dias-lista { list-style: none; padding: 0; margin-top: 6px; display: grid; gap: 2px; }
+  .dia-item { display: block; padding: 10px 12px 12px; border-radius: 12px; min-height: 44px; }
+  .dia-item .fecha-dia { display: block; font-size: var(--text-sm); line-height: 1.2; font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); color: var(--color-texto-2); }
+  .dia-item.hoy .fecha-dia { color: var(--color-texto); }
+  .dia-item .extracto {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    margin-top: 4px; font-size: var(--text-sm); line-height: 1.45;
+  }
+  .dia-item .extracto.vacia { color: var(--color-texto-2); }
+  /* Día elegido: invertido, como el día elegido del calendario. */
+  .dia-item[aria-current] { background: var(--color-texto); color: var(--color-fondo); }
+  .dia-item[aria-current] .fecha-dia, .dia-item[aria-current] .extracto.vacia { color: inherit; opacity: .75; }
+  .diario-izq .ver-anteriores { margin-top: 10px; padding-left: 12px; }
+  .diario-izq .sin-notas { padding: 12px; color: var(--color-texto-2); }
+  .diario-izq .volver { margin-left: -6px; }
+  .diario-izq-titulo { font-size: var(--text-lg); font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); margin: 6px 0 2px; }
+  .diario-izq .semanas-lista span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+  /* Columna derecha: fecha y estado arriba; el texto a unos 68 caracteres, sin teclado simulado. */
+  .diario-der { min-width: 0; max-width: calc(68ch + 8px); font-size: 1.125rem; }
+  .diario-der .dia-cabeza { top: 0; margin: 0; padding: 0 0 6px; min-height: 56px; font-size: var(--text-base); }
+  .diario-der .dia-cabeza > a.icono-btn { display: none; } /* la semana ya está a la izquierda */
+  .diario-der .dia-escribir { min-height: calc(100dvh - 200px); }
+  .teclado-sim { display: none; }
+  body.teclado-abierto .pantalla { padding-bottom: 56px; }
+  body.teclado-abierto .dia-escribir { min-height: calc(100dvh - 200px); }
+
+  /* ---------- Carril a partir de 1280 px ---------- */
+  /* Entre 1024 y 1279 px el carril va debajo: separación de bloque. */
+  .tareas-carril { margin-top: var(--espacio-bloque) !important; }
+  [data-vista="calendario"] .dia-lista h2 { margin-top: 20px; }
+
+  /* ---------- Diálogo de tarea (Q3) ---------- */
+  .hoja-tarea .formulario.en-linea { padding: 0; margin-top: 14px; background: none; box-shadow: none; }
+
+  /* ---------- Pantallas en columna móvil centrada (Q10, Q11) ---------- */
+  /* Ajustes: la barra lateral ya lleva a Hoy, así que sobra «‹ Hoy». */
+  [data-vista="ajustes"] .pantalla > .cabecera { display: none; }
+  [data-vista="ajustes"] .titulo-pantalla { margin-top: 4px; }
+  /* Entrar: el bloque, centrado también en vertical. */
+  .entrar { justify-content: center; }
+  .entrar .marca { flex: 0 0 auto; margin-bottom: 32px; }
+
+  /* ---------- Hover (Q7 de la ronda 1): cambio de fondo plano ---------- */
+  @media (hover: hover) {
+    .celda:not([aria-current]):hover, .dia-item:not([aria-current]):hover,
+    .nota-dia:hover, .nueva-tarea:hover { background: var(--color-superficie-2); }
+    .semanas-lista a:hover strong, .ver-anteriores:hover { color: var(--color-texto); text-decoration: underline; }
+  }
+}
+
+@media (min-width: 1280px) {
+  [data-vista="tareas"] .pantalla {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-areas: "cab cab" "red red" "pri car";
+  }
+  /* El carril empieza a la altura de la barra «Añadir tarea». */
+  .tareas-carril { margin-top: 4px !important; }
+  .tareas-carril .plegable:first-child { margin-top: 8px; }
+
+  [data-vista="calendario"] .pantalla {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-areas: "cab cab" "red red" "mes dia";
+  }
+  /* Sin conexión no hay día elegido: el mes ocupa todo el ancho. */
+  [data-vista="calendario"] .pantalla:not(:has(.dia-lista)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cab" "red" "mes"; }
+  [data-vista="calendario"] .dia-lista h2 { margin-top: 15px; }
+}
