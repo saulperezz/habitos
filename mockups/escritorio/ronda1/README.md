@@ -23,7 +23,8 @@ centrada.
 - `comun.js` pone esos dos envoltorios sobre lo que pinta `app.js` (marcador + repaso; título +
   lista de «Tareas de hoy») y marca la pestaña activa. En la app serían componentes.
 - Solo en C, `c/c.js` envuelve además la lista de hábitos en `.bloque-habitos` (también
-  `display: contents` por debajo de 1024 px) y calcula `--filas-habitos`.
+  `display: contents` por debajo de 1024 px), calcula `--filas-habitos`, crea la copia de
+  escritorio de «Nuevo hábito» y «Archivados» y pone los `title`.
 - `capturar.js` hace todas las capturas y comprobaciones (Playwright MCP, `browser_run_code` con
   `filename`).
 
@@ -132,85 +133,106 @@ ocupar todo el ancho del bloque (el contenido es el mismo; solo cambia cómo se 
 
 ---
 
-## C · Franja y carril — **elegida** (ajustes del 2026-12-16)
+## C · Franja y carril — **aprobada**
 
 A y B se quedan como referencia con sus capturas de la primera pasada. C se ha rehecho con los
-ajustes pedidos al elegirla; lo que sigue describe la versión actual.
+ajustes pedidos al elegirla y con las respuestas a sus dudas (2026-12-16); lo que sigue describe
+la versión actual.
 
 ![C a 1280×800](c/capturas/hoy-claro-1280.png)
 
 ![C a 1024×768](c/capturas/hoy-claro-1024.png)
 
 **Qué la distingue**: una franja superior a todo el ancho con el marcador a la izquierda y el
-repaso a la derecha. Debajo, los hábitos en **dos columnas que se rellenan por columnas** y las
-tareas de hoy en un carril o debajo, según el ancho.
+repaso a la derecha. Debajo, los hábitos en **dos columnas que se rellenan por columnas**, justo
+debajo «Nuevo hábito» y «Archivados», y las tareas de hoy en un carril o debajo, según el ancho.
 
 **Reparto según el ancho**
 - **≥ 1280 px**: franja; hábitos en dos columnas con «Nuevo hábito» y «Archivados» debajo; carril
-  de 320 px a la derecha con «Tareas de hoy».
-- **1024–1279 px**: franja; hábitos en dos columnas a todo el ancho; **«Tareas de hoy» debajo de
-  los hábitos y antes de «Nuevo hábito» y «Archivados»**. Es el orden del móvil (marcador, repaso,
-  hábitos, tareas de hoy, «Nuevo hábito», «Archivados»), así que en esta franja de anchos el orden
-  visual, el del DOM y el del Tab coinciden con el del móvil. A partir de 1280 px las tareas pasan
-  al carril, pero siguen después de los hábitos en el DOM y en el Tab.
+  de **290 px** a la derecha con «Tareas de hoy».
+- **1024–1279 px**: franja; hábitos en dos columnas a todo el ancho; «Nuevo hábito» y
+  «Archivados»; «Tareas de hoy» al final.
+- En los dos tramos, el orden visual, el del DOM y el del Tab es el mismo: hábitos → «Nuevo
+  hábito» y «Archivados» → tareas de hoy.
+
+**«Nuevo hábito» y «Archivados»: copia propia del escritorio**
+- En el móvil el orden es hábitos → tareas → «Nuevo hábito» y «Archivados», y no puede cambiar. Como
+  el DOM es uno solo para todos los anchos, el escritorio tiene **su propio bloque**
+  (`.gestionar-escritorio`), colocado en el DOM justo después de los hábitos (principio VI: «el
+  marcado propio del escritorio DEBE quedar oculto por debajo de él»).
+- A partir de 1024 px, la copia de escritorio se ve y la del móvil queda en `display: none`. Por
+  debajo de 1024 px es al revés.
+- **La copia oculta con `display: none` no debe ser alcanzable por lector de pantalla ni por Tab
+  por debajo de 1024 px**, y la del móvil tampoco a partir de 1024 px. `display: none` las saca del
+  árbol de accesibilidad y del orden de foco. No vale ocultarla de otra forma (`visibility`,
+  `opacity`, fuera de pantalla, `.oculto`) que la deje enfocable o legible.
+- Comprobado: a 390 px el Tab recorre hábitos → tareas → gestionar sin pasar nunca por la copia, y
+  esta tiene `display: none`. A todos los anchos de escritorio recorre hábitos → gestionar → tareas,
+  siempre por la copia de escritorio.
 
 **Hábitos por columnas**
 - `grid-auto-flow: column` con tantas filas como la mitad de los hábitos, redondeada hacia arriba
   (`--filas-habitos`, que calcula `c/c.js`). Con 6 hábitos van 3 y 3; con 5, 3 a la izquierda y 2
   a la derecha (`hoy-impar-claro-1024` y `-1280`).
-- El DOM no se reordena: la lista sigue en su orden, y la primera mitad cae en la columna
-  izquierda de arriba abajo. Se ha comprobado que el orden visual, el del DOM y el del Tab son el
-  mismo a todos los anchos.
+- El DOM de la lista no se reordena: la primera mitad cae en la columna izquierda de arriba abajo.
+  El orden visual, el del DOM y el del Tab coinciden a todos los anchos.
 - Las dos columnas dependen de una **container query** sobre el contenedor de los hábitos
   (`.bloque-habitos`, `container: habitos / inline-size`): dos columnas desde 600 px de ancho del
-  contenedor, una por debajo. Con la ventana: a 1024 px el contenedor mide 740 px y a 1280 px,
-  648 px, así que de 1024 a 1536 px siempre hay dos columnas.
-- Se ha quitado el paso a una columna por debajo de 1200 px.
+  contenedor, una por debajo. De 1024 a 1536 px de ventana el contenedor mide siempre más de 600 px.
 
-**Nombres y racha**
+**Nombres, `title` y racha**
 - Los nombres de hábito y los títulos de tarea ocupan como mucho **dos líneas**, con corte entre
-  palabras (`overflow-wrap: normal`, sin guiones). Si no caben, la segunda línea termina en «…»
-  (`line-clamp: 2`); ver `hoy-nombres-largos-claro-1024` y `-1280`.
-- La **racha tiene un ancho fijo de 64 px**, lo que ocupa «999» con la cifra de 26 px. Nunca se
-  encoge, así que el nombre no la pisa.
-- Comprobado en cada captura: ningún nombre pasa de dos líneas, ninguno desborda (no se corta a
-  media palabra) y ninguno llega a la racha.
+  palabras (sin guiones). Si no caben, la segunda línea termina en **«…»** (aprobado).
+- Cada nombre y título lleva el **nombre completo en `title`**. El **nombre accesible** de los
+  botones es el completo, porque el corte es solo visual (comprobado con nombres largos).
+- La **racha mide como mínimo 64 px** («999» con la cifra de 26 px) y no se encoge, así que nunca
+  pisa el nombre. **Con cuatro cifras crece, como hoy en el móvil** (unos 85 px), y el nombre se
+  estrecha (`hoy-racha-1234-claro-1280`). El móvil ya lo resuelve igual (comprobado a 360 y 390 px
+  en el prototipo de la 006, sin choques ni desplazamiento horizontal), así que la cifra no se
+  reduce y el mockup de la 006 no se toca.
+- Con «1234», el nombre de ese hábito tiene unos 20 px menos.
+
+**Carril de tareas: 290 frente a 320 px** (`hoy-carril-290-claro-1280` y `hoy-carril-320-claro-1280`)
+
+| A 1280×800 | 320 px | 290 px |
+|---|---|---|
+| «Caminar 8.000 pasos» | 2 líneas | **1 línea** |
+| «Sin pantallas tras las 23:00» | 2 líneas | 2 líneas |
+| Resto de hábitos | 1 línea | 1 línea |
+| Tareas («Preparar la mochila del gimnasio», 2 líneas; el resto, 1) | igual | igual |
+
+Con 290 px ganan los hábitos y las tareas no empeoran (ocupan las mismas líneas), así que **se
+queda en 290 px** (`--ancho-carril`).
 
 **Ventajas**
 - A 1280 px o más es la más compacta en alto: los seis hábitos ocupan tres filas y todo Hoy cabe
   en la mitad superior de la pantalla.
-- Al rellenar por columnas, la columna izquierda se lee como la lista del móvil y no hay zigzag.
+- Al rellenar por columnas, la columna izquierda se lee como la lista del móvil, sin zigzag.
 - La franja da un resumen arriba («cuánto llevo» y «qué me toca») antes de cualquier lista.
-- Entre 1024 y 1279 px no pierde su forma: la franja y las dos columnas de hábitos se mantienen.
+- «Nuevo hábito» y «Archivados» quedan siempre junto a los hábitos.
 
 **Inconvenientes**
-- Entre 1024 y 1279 px, «Nuevo hábito» y «Archivados» quedan debajo de las tareas, lejos de los
-  hábitos a los que se refieren (es lo que exige mantener el orden del móvil).
 - Con un número impar de hábitos, la columna derecha acaba antes y deja un hueco.
-- Los nombres de más de dos líneas se cortan con «…»; el nombre completo solo se ve en la ficha.
-
-**Decisiones aplicadas**: todas las comunes, Q4-C y los cuatro ajustes al elegirla (relleno por
-columnas, reparto ≥ 1280 / 1024–1279 con container query, nombres en dos líneas con la racha de
-ancho fijo, y las capturas a 1366×768 y 1536×864).
+- Los nombres de más de dos líneas se cortan con «…»; el completo se ve en el `title` y en la ficha.
+- La copia de «Nuevo hábito» y «Archivados» obliga a renderizar ese bloque dos veces en la app.
 
 **Comprobaciones de C** (`capturar.js`, con `SOLO = ['c']`)
 
 | Captura | Resultado |
 |---|---|
-| 1024×768, 1280×800, 1366×768, 1440×900, 1536×864 (claro) | Sin desplazamiento horizontal ni zonas < 44×44; nombres bien; columnas 3+3; orden visual = DOM = Tab |
+| 1024×768, 1280×800, 1366×768, 1440×900, 1536×864 (claro) | Sin desplazamiento horizontal ni zonas < 44×44; nombres bien; columnas 3+3; orden visual = DOM = Tab; Tab: hábitos → gestionar → tareas |
 | 1280×800, 1440×900 (oscuro) | Sin desplazamiento horizontal ni zonas < 44×44; nombres bien |
-| 390×844 (claro y oscuro) | **Idéntica píxel a píxel** al prototipo de la 006 |
-| 5 hábitos a 1024 y 1280 | Columnas 3+2; orden visual = DOM = Tab |
-| Nombres largos y racha de 999 a 1024 y 1280 | Dos líneas como máximo, sin cortar palabras ni chocar con la racha |
+| 390×844 (claro y oscuro) | **Idéntica píxel a píxel** al prototipo de la 006; Tab: hábitos → tareas → gestionar; copia de escritorio con `display: none` |
+| 5 hábitos a 1024 y 1280 | Columnas 3+2 |
+| Nombres largos y racha de 999 a 1024 y 1280 | Dos líneas como máximo, sin cortar palabras ni chocar con la racha; `title` y nombre accesible completos |
+| Racha de 1234 a 1280 | Crece; no choca con el nombre |
 | Hover y foco a 1280 (claro) | `hoy-hover-claro-1280`, `hoy-foco-claro-1280` |
 
-**Dudas abiertas**
-- **Puntos suspensivos**: el corte a dos líneas termina en «…». No estaba especificado; la otra
-  opción es cortar sin marca.
-- **Racha de cuatro cifras**: 64 px cabe hasta «999». Una racha de 1.000 días o más no cabría.
-  ¿Basta con tres cifras o la racha debe reservar sitio para cuatro?
-- **1024–1279 px**: ¿es aceptable que «Nuevo hábito» y «Archivados» queden debajo de las tareas, o
-  prefieres ponerlos justo debajo de los hábitos aunque el orden deje de ser el del móvil?
+**Pendiente para la spec y el plan**
+- «Nuevo hábito» y «Archivados» se renderizan dos veces (móvil y escritorio), compartiendo estado:
+  el plegado de «Archivados» y la hoja de nuevo hábito. Cada copia, con `display: none` fuera de su
+  tramo de anchos, sin alcance por lector de pantalla ni por Tab.
+- Las rachas de cuatro cifras se resuelven como en el móvil: la racha crece y el nombre se estrecha.
 
 ---
 

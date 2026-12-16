@@ -3,7 +3,9 @@
 // 1280×800 (claro). A 390×844 compara píxel a píxel con el prototipo aprobado de la 006
 // (mockups/app/#hoy). En todos: desplazamiento horizontal y zonas interactivas de menos de 44×44.
 // En C (elegida), además: nombres en dos líneas como máximo, sin cortar palabras ni chocar con la
-// racha; hábitos rellenando por columnas; orden del Tab igual al visual; número impar de hábitos.
+// racha; hábitos rellenando por columnas; orden del Tab igual al visual (hábitos → «Nuevo hábito» y
+// «Archivados» → tareas en escritorio; el del móvil a 390 px, sin pasar nunca por la copia de
+// escritorio); title y nombre accesible completos; número impar de hábitos; carril de 290 frente a 320.
 async (page) => {
   const SOLO = ['c']; // A y B se quedan como referencia con sus capturas de la primera ronda
   const RAIZ = 'file:///C:/Users/Saul%20Perez/Desktop/HABITOS/mockups/';
@@ -68,6 +70,39 @@ async (page) => {
     return p;
   };
 
+  // Bloques que recorre el Tab desde el primer hábito hasta salir de la pantalla.
+  const revisarBloques = async (esperado) => {
+    await page.focus('.filas > li:first-child .marcar');
+    const vistos = [];
+    let copiaEnMovil = false;
+    for (let i = 0; i < 40; i++) {
+      const b = await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a.closest('main')) return null;
+        return { b: a.closest('.filas') ? 'hábitos' : a.closest('.gestionar') ? 'gestionar' : a.closest('.bloque-tareas') ? 'tareas' : 'otro', copia: !!a.closest('.gestionar-escritorio'), ancho: innerWidth };
+      });
+      if (!b) break;
+      if (b.ancho < 1024 && b.copia) copiaEnMovil = true;
+      if (b.ancho >= 1024 && b.b === 'gestionar' && !b.copia) vistos.push('GESTIONAR DEL MÓVIL');
+      if (vistos[vistos.length - 1] !== b.b) vistos.push(b.b);
+      await page.keyboard.press('Tab');
+    }
+    const p = [`Tab: ${vistos.join(' → ')}`];
+    if (vistos.join('|') !== esperado.join('|')) p.push('ORDEN DE BLOQUES INESPERADO');
+    if (copiaEnMovil) p.push('LA COPIA DE ESCRITORIO RECIBE FOCO EN EL MÓVIL');
+    return p;
+  };
+  // title y nombre accesible completos.
+  const revisarTitulos = async () => {
+    const p = [];
+    const nombres = await page.evaluate(() => [...document.querySelectorAll('.filas .nombre, .bloque-tareas .tarea-abrir strong')].map((n) => ({ t: n.textContent, title: n.title })));
+    for (const { t, title } of nombres) {
+      if (title !== t) p.push(`title distinto «${t.slice(0, 20)}»`);
+      if (!(await page.getByRole('button', { name: t }).count())) p.push(`nombre accesible sin el texto completo «${t.slice(0, 20)}»`);
+    }
+    return p;
+  };
+
   // Referencia móvil: el prototipo aprobado de la 006.
   const ref = {};
   for (const tema of ['claro', 'oscuro']) {
@@ -84,9 +119,13 @@ async (page) => {
       if (w === 390) {
         const igual = (await page.screenshot({ fullPage: true })).equals(ref[tema]);
         problemas.push(igual ? 'idéntico al prototipo de la 006' : 'DISTINTO del prototipo de la 006');
+        if (d === 'c' && tema === 'claro') {
+          problemas.push(...await revisarBloques(['hábitos', 'tareas', 'gestionar']));
+          problemas.push(await page.evaluate(() => getComputedStyle(document.querySelector('.gestionar-escritorio')).display === 'none' ? 'copia de escritorio con display: none' : 'COPIA DE ESCRITORIO VISIBLE'));
+        }
       } else if (d === 'c') {
         problemas.push(...await revisarNombres());
-        if (tema === 'claro') problemas.push(...await revisarOrden());
+        if (tema === 'claro') problemas.push(...await revisarOrden(), ...await revisarBloques(['hábitos', 'gestionar', 'tareas']));
       }
       informe.push(`${d} ${w}×${h} ${tema}: ${problemas.join('; ') || 'sin problemas'}`);
     }
@@ -124,7 +163,24 @@ async (page) => {
         });
         await page.waitForTimeout(100);
         await page.screenshot({ path: `${OUT}c/capturas/hoy-nombres-largos-claro-${w}.png` });
-        informe.push(`c ${w}×${h} nombres largos: ${(await revisarNombres()).join('; ') || 'sin problemas'}`);
+        informe.push(`c ${w}×${h} nombres largos: ${[...await revisarNombres(), ...await revisarTitulos()].join('; ') || 'sin problemas, title y nombre accesible completos'}`);
+      }
+      // Racha de cuatro cifras: crece como en el móvil y no choca con el nombre.
+      await ir(`${base}?tema=claro#hoy`, 1280, 800);
+      await page.evaluate(() => { S.habitos.find((h) => h.id === 'pantallas').racha = 1234; render(); });
+      await page.waitForTimeout(100);
+      await page.screenshot({ path: `${OUT}c/capturas/hoy-racha-1234-claro-1280.png` });
+      informe.push(`c 1280×800 racha 1234: ${(await revisarNombres()).join('; ') || 'sin problemas'}`);
+      // Carril de tareas: 290 frente a 320 px a 1280×800. Líneas de cada nombre y título.
+      for (const carril of [320, 290]) {
+        await ir(`${base}?tema=claro#hoy`, 1280, 800);
+        await page.evaluate((c) => document.documentElement.style.setProperty('--ancho-carril', `${c}px`), carril);
+        await page.waitForTimeout(100);
+        await page.screenshot({ path: `${OUT}c/capturas/hoy-carril-${carril}-claro-1280.png` });
+        const lineas = await page.evaluate(() => [...document.querySelectorAll('.filas .nombre, .bloque-tareas .tarea-abrir strong')].map((n) => {
+          const cs = getComputedStyle(n); return `${n.textContent} ${Math.round(n.getBoundingClientRect().height / parseFloat(cs.lineHeight))}`;
+        }));
+        informe.push(`c carril ${carril}: ${lineas.join(', ')}; ${(await revisarNombres()).join('; ') || 'nombres bien'}`);
       }
     }
   }
