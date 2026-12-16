@@ -1,5 +1,27 @@
 <!--
 Informe de impacto de la sincronización (borrar antes de confirmar)
+- Versión: 3.1.0 → 3.2.0 (MINOR: añade el principio VI y amplía el flujo de calidad).
+- Principios añadidos: VI. Escritorio como ampliación. El escritorio empieza en 1024 px; entre
+  431 y 1023 px se ve la vista móvil centrada; la vista de escritorio es opcional por pantalla y se
+  decide en la spec; los estilos y el marcado de escritorio solo actúan a partir de 1024 px y no
+  pueden alterar la vista de 360–430 px; en escritorio rigen también modo oscuro, variables CSS,
+  44×44 px y uso con teclado con foco visible.
+- Principios modificados: III. Móvil primero (mismo título y mismas reglas; solo se añade a la
+  justificación la referencia al principio VI).
+- Secciones modificadas: «Flujo de desarrollo y controles de calidad» añade el recorrido en la
+  vista previa a 360 y 430 px de cada pantalla tocada y las capturas con el MCP de Playwright
+  (360×780, 390×844 y 1280×800 si hay vista de escritorio) frente a los mockups aprobados. No se
+  quita ninguna comprobación anterior.
+- Secciones añadidas/eliminadas: ninguna.
+- Plantillas: plan-template.md (la «Constitution Check» pide declarar si hay vista de escritorio),
+  spec-template.md (indicar qué pantallas tienen vista de escritorio) y tasks-template.md (tarea
+  de 360/430 px siempre; tarea de ≥ 1024 px solo si la funcionalidad tiene vista de escritorio).
+  checklist-template.md y constitution-template.md no cambian.
+- Afecta a: specs existentes, no (ninguna declara vista de escritorio; todas siguen siendo solo
+  móvil y cumplen el principio VI con la columna centrada actual de 430 px).
+- TODO pendientes: ninguno.
+
+Informe anterior (aún sin confirmar):
 - Versión: 3.0.1 → 3.1.0 (MINOR: amplía el principio II con una excepción acotada).
 - Principios modificados: II. Datos privados y seguros (mismo título). «La app» queda definida
   como el código desplegado en Vercel y todo lo que llega al navegador; ahí la service role sigue
@@ -95,7 +117,8 @@ usuarios a la vez; limitarlas a funciones SQL dedicadas acota lo que la service 
   principales (marcar un hábito, responder al repaso) DEBEN hacerse con un toque.
 - Los colores DEBEN definirse como variables CSS y la interfaz DEBE ofrecer modo oscuro.
 
-**Justificación**: el uso principal es un registro diario rápido desde el móvil.
+**Justificación**: el uso principal es un registro diario rápido desde el móvil. Las pantallas
+anchas se rigen además por el principio VI, que nunca sustituye a este.
 
 ### IV. Integridad de datos
 
@@ -122,6 +145,27 @@ usuarios a la vez; limitarlas a funciones SQL dedicadas acota lo que la service 
   «Seguimiento de complejidad» del plan.
 
 **Justificación**: una base de código pequeña sigue siendo comprensible y mantenible por una persona.
+
+### VI. Escritorio como ampliación
+
+- El móvil (360–430 px, principio III) sigue siendo la referencia principal; la vista de
+  escritorio es una ampliación y ningún cambio de escritorio PUEDE alterar la vista de 360–430 px.
+- El escritorio empieza en 1024 px de ancho. Los estilos propios del escritorio DEBEN aplicarse
+  solo a partir de ese ancho (`@media (min-width: 1024px)` o variantes `lg:`), el marcado propio
+  del escritorio DEBE quedar oculto por debajo de él, y ninguno de los dos PUEDE cambiar reglas
+  que se apliquen por debajo de 1024 px.
+- Entre 431 y 1023 px se muestra la vista móvil, centrada en su columna de 430 px, sin disposición
+  propia y sin desplazamiento horizontal.
+- La vista de escritorio es opcional por pantalla: la especificación de cada funcionalidad DEBE
+  indicar qué pantallas la tienen. Una pantalla sin vista de escritorio DEBE verse bien a partir
+  de 1024 px como columna móvil centrada, sin elementos rotos ni estirados.
+- En escritorio rigen también el modo oscuro, los colores en variables CSS y las zonas
+  interactivas de al menos 44×44 px; además, todo DEBE poder usarse con teclado y con el foco
+  visible.
+
+**Justificación**: el escritorio amplía la app sin poner en riesgo el uso principal; limitar sus
+cambios a partir de 1024 px permite añadirlo pantalla a pantalla sin tocar lo que ya funciona en
+el móvil.
 
 ## Restricciones técnicas
 
@@ -157,6 +201,12 @@ usuarios a la vez; limitarlas a funciones SQL dedicadas acota lo que la service 
   `npm run lint && npm run typecheck && npm test && npm run build`.
 - Antes de fusionar, la funcionalidad DEBE probarse en ancho de móvil en la URL de vista previa de
   Vercel de la rama, recorriendo sus escenarios de aceptación.
+- Antes de fusionar, cada pantalla que toque la funcionalidad DEBE recorrerse en esa vista previa
+  a 360 y a 430 px de ancho, para comprobar que el móvil no empeora (principio VI).
+- Durante la implementación, cada pantalla tocada DEBE capturarse con el MCP de Playwright a
+  360×780 y 390×844, y también a 1280×800 si tiene vista de escritorio, y compararse con los
+  mockups aprobados. Es la comprobación visual de cada funcionalidad: no es una prueba de CI ni
+  exige montar infraestructura e2e.
 - Todo cambio que toque la base de datos (migraciones, políticas, funciones) DEBE llevar prueba en
   `saas/tests/db.test.ts`.
 - Los commits DEBEN ser pequeños y descriptivos; `master` DEBE estar siempre desplegable.
@@ -174,4 +224,4 @@ usuarios a la vez; limitarlas a funciones SQL dedicadas acota lo que la service 
 - El cumplimiento se revisa al planificar («Comprobación de Constitución»), otra vez antes de dar
   por terminada la implementación y en la revisión del PR.
 
-**Versión**: 3.1.0 | **Ratificada**: 2026-11-04 | **Última enmienda**: 2026-11-14
+**Versión**: 3.2.0 | **Ratificada**: 2026-11-04 | **Última enmienda**: 2026-12-16
