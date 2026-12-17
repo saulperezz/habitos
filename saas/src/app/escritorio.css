@@ -1,0 +1,7 @@
+/* =====================================================================
+   Vista de escritorio (007, principio VI de la constitución).
+   REGLA DE ORO: todo el CSS de este archivo va dentro de
+   `@media (min-width: 1024px)` o `@media (min-width: 1280px)`. Fuera de ellas solo cabe
+   `display: none` (marcado propio del escritorio) y `display: contents` (envoltorios nuevos).
+   `tablero.css` no se toca. Lo vigila tests/escritorio-css.test.ts.
+   ===================================================================== */

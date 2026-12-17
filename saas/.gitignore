@@ -11,3 +11,10 @@ next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 !.env.example
+
+# Playwright (007): sesiones y capturas con datos de cuentas de prueba, nunca se suben
+e2e/.auth/
+e2e/capturas-master/
+test-results/
+playwright-report/
+.env.e2e.local
