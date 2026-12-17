@@ -490,8 +490,8 @@ contenido»; prueba de cruzar los 1024 px con formularios a medias.
   ventana, sin asa, con ✕, velo sobre toda la ventana, al menos 32 px de margen arriba y abajo y
   desplazamiento interno, con el mismo contenido que en el móvil.
 - **FR-071**: Los diálogos DEBEN ser diálogos modales nativos: se cierran con Esc, ✕ o el velo; el
-  foco queda atrapado dentro y vuelve al control que los abrió al cerrar; al abrir, el foco va al
-  primer campo o, si no hay campos, al propio diálogo.
+  foco queda atrapado dentro y vuelve al control que los abrió al cerrar; al abrir, desde 1024 px, el foco va
+  al primer campo o, si no hay campos, al propio diálogo.
 - **FR-072**: Un diálogo abierto al cruzar los 1024 px DEBE seguir abierto y solo cambiar de forma.
 - **FR-073**: La hoja de tareas vencidas DEBE mantener todas sus reglas de la 006 en escritorio.
 
@@ -505,8 +505,8 @@ contenido»; prueba de cruzar los 1024 px con formularios a medias.
 #### Entrar y Error
 
 - **FR-090**: Desde 1024 px, Entrar DEBE verse sin barra lateral como columna de 430 px centrada en la
-  ventana, también en vertical; Error, con la barra lateral (Hoy activo) y la columna de 430 px
-  centrada en el área de contenido, como en `entrar-*` y `error-*`.
+  ventana, también en vertical; Error, con la barra lateral (que marca la pestaña de la ruta que ha
+  fallado, o ninguna si no corresponde) y la columna de 430 px centrada en el área de contenido, como en `entrar-*` y `error-*`.
 
 #### Calidad
 
