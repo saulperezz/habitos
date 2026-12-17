@@ -7,8 +7,8 @@ código son de `saas/` salvo que se diga otra cosa. Las referencias visuales son
 `mockups/escritorio/ronda2/` (y `ronda1/c/` para Hoy).
 
 No queda ningún «NEEDS CLARIFICATION»: todo lo que la spec no fijaba se decide aquí. Las decisiones
-que conviene que la persona confirme antes de implementar van marcadas con **[confirmar]** y se
-repiten al final.
+que la persona tenía que confirmar quedaron confirmadas el 2026-12-18 (ver «Decisiones confirmadas»
+al final).
 
 ---
 
@@ -144,7 +144,7 @@ tiene otro marcado (icono encima del texto, sin «Mis Hábitos» ni Ajustes).
   el foco sin entrar en el orden del Tab, y en el Diario se elige el `h1` de la pieza visible.
 - **Hoy no tiene `h1`**: `Cabecera` pinta la fecha como `<p className="fecha">`. Pasa a ser
   `<h1 className="fecha">`. El aspecto no cambia (Tailwind ya anula los estilos de `h1` y la clase
-  manda), pero el móvil gana un encabezado para el lector de pantalla. **[confirmar]**: es un cambio
+  manda), pero el móvil gana un encabezado para el lector de pantalla. Confirmado: es un cambio
   invisible por debajo de 1024 px; la prueba de capturas de D18 comprueba que no se ve.
 
 **Motivo**: un enlace con `href` funciona aunque falle el JavaScript; el `onClick` asegura que el
@@ -257,7 +257,7 @@ la CI sin navegador.
   (edición).
 - **Hoy en el móvil**: como Hoy no tiene formulario de alta en el móvil, si se cruza a menos de
   1024 px con «Nueva tarea» abierto desde el carril, el diálogo sigue abierto como hoja inferior,
-  igual que los demás diálogos (FR-072). **[confirmar]**
+  igual que los demás diálogos (FR-072). Confirmado.
 - **Cerrar el diálogo de tarea**: «Cancelar» y ✕ cierran (en la edición descartan solo lo que no
   se haya guardado, como «Cancelar» en la 006, I19). Esc y el velo, con algo escrito o cambiado,
   no cierran, como las hojas de hábito (I11 de la 006); sin cambios, cierran. Nada depende de
@@ -415,7 +415,7 @@ izquierda** (la de la semana, 290 px), no centrados en el área de contenido:
 `html:has(.diario-escritorio) .avisos { left: calc(var(--ancho-lateral) +
 var(--margen-escritorio)); right: auto; width: var(--ancho-carril); padding: 0 }`. El texto está en
 la columna derecha, así que ningún aviso lo tapa, escriba donde escriba (FR-049). En el resto de
-pantallas siguen centrados (FR-015). **[confirmar]**: no está en los mockups.
+pantallas siguen centrados (FR-015). Confirmado: no está en los mockups.
 
 **Motivo**: el texto del Diario crece con la página y una capa fija centrada lo taparía en algún
 momento. Desplazar el cursor por encima del aviso no basta para lo que ya está escrito.
@@ -540,13 +540,35 @@ necesita: el alta idempotente con id del cliente ya existe desde la 005.
 
 ---
 
-## Para confirmar con la persona antes de implementar
+## Decisiones confirmadas (2026-12-18)
 
-1. **D5**: la fecha de Hoy pasa de `<p>` a `<h1>` en todas las anchuras (invisible, mejora el
-   lector de pantalla en el móvil).
-2. **D8**: «Nueva tarea» abierto desde el carril de Hoy sigue abierto como hoja inferior si se
-   estrecha la ventana por debajo de 1024 px (Hoy no tiene formulario de tarea en el móvil).
-3. **D14**: en el Diario de escritorio, los avisos breves van abajo sobre la columna izquierda en
-   lugar de centrados, para no tapar nunca el texto.
-4. **D18**: `@playwright/test` como dependencia de desarrollo, y credenciales de `prueba1` y
-   `prueba2` en `saas/.env.e2e.local` (no se sube).
+- **D5** (fecha de Hoy como `h1`, también en el móvil, sin cambio visual), **D8** («Nueva tarea» del
+  carril de Hoy sigue como hoja inferior al estrechar, con lo escrito intacto), **D14** (avisos del
+  Diario sobre la columna izquierda) y **D18** (`@playwright/test` como dependencia de desarrollo):
+  confirmadas.
+- **M1**: FR-090 ya no dice «Hoy activo». En Error, la barra lateral marca la pestaña de la ruta que
+  ha fallado, o ninguna si no corresponde (es lo que da `activa(pathname, href)`).
+- **M2**: FR-071, foco en el primer campo solo desde 1024 px; por debajo se queda el comportamiento
+  actual (FR-004).
+- **M3**: D14 aceptada; FR-015 actualizado.
+- **M4**: «‹ Esta semana» lleva a `/notes?w=<lunes actual>&d=<der>`: la semana actual, conservando el
+  día (spec FR-044 y contrato de rutas §4 actualizados).
+- **M5**: SC-008 se queda como comprobación manual en T073.
+- **L1, L2 y L3**: aceptados tal como estaban propuestos (sin cambios en los documentos).
+
+## Paso 0 de la implementación: cobertura de la spec por las tareas (2026-12-18)
+
+Cada FR y cada SC tiene al menos una tarea, salvo dos huecos menores (nada CRITICAL), que se cubren
+con la tarea más conservadora posible:
+
+- **FR-073 / US7-6** (hoja de tareas vencidas como diálogo centrado en escritorio): ninguna tarea la
+  probaba en escritorio. Se añade **T013a** (fase 2): prueba de Playwright con las mismas reglas de
+  diálogo que T013; se salta si la cuenta no tiene vencidas. La hoja ya usa `HojaInferior`, así que
+  no necesita código nuevo.
+- **FR-007** (sin atajos de teclado propios): es una ausencia. Se añade a **T066** la comprobación
+  de que el código nuevo no registra manejadores globales de `keydown`/`keyup` nuevos.
+- FR-009 y FR-053 son reglas de conservación sin tarea propia: las cubren T020, T056 y T057.
+
+## Decisiones tomadas durante la implementación
+
+(se van anotando aquí)

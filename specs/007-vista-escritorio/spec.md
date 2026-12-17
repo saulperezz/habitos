@@ -366,7 +366,8 @@ contenido»; prueba de cruzar los 1024 px con formularios a medias.
 - **FR-014**: El contenido DEBE medir 1120 px como máximo y quedar centrado en el espacio a la
   derecha de la barra lateral, con al menos 32 px de margen.
 - **FR-015**: La pastilla de red DEBE ir bajo la cabecera de cada pantalla, como en el móvil; los
-  avisos breves DEBEN ir abajo, centrados en el área de contenido.
+  avisos breves DEBEN ir abajo, centrados en el área de contenido, salvo en el Diario, donde van
+  abajo sobre la columna izquierda para no tapar el texto (FR-049).
 - **FR-016**: Desde 1024 px, el primer elemento enfocable de cada pantalla con barra lateral DEBE
   ser un enlace «Saltar al contenido», invisible hasta recibir el foco; con el foco DEBE verse
   encima de todo y con el estilo de foco normal, y al activarlo el foco DEBE pasar al título (`h1`)
@@ -435,7 +436,8 @@ contenido»; prueba de cruzar los 1024 px con formularios a medias.
   semana visible.
 - **FR-044**: En escritorio, elegir un día DEBE llevar a `/notes?d=<día>`; las flechas y elegir una
   semana de la lista, a `/notes?w=<lunes>&d=<día actual>`; «Ver notas anteriores», a
-  `/notes?vista=anteriores&d=<día actual>`; «‹ Esta semana», a `/notes?d=<día actual>`. Cada paso
+  `/notes?vista=anteriores&d=<día actual>`; «‹ Esta semana», a
+  `/notes?w=<lunes actual>&d=<día actual>` (la semana actual, conservando el día). Cada paso
   DEBE añadir una entrada al historial, de modo que «Atrás» deshaga el último.
 - **FR-045**: No se crean rutas nuevas. Las URL del móvil DEBEN funcionar en escritorio: `/notes` (hoy
   y su semana), `?d=` (ese día y su semana), `?vista=semana` (semana en curso y hoy), `?w=` (esa
@@ -559,7 +561,7 @@ Solo se añade estado de interfaz en el navegador:
 - **SC-007**: En el 100 % de las pruebas de cambio de anchura y de cambio de día en el Diario no se
   pierde ningún carácter escrito ni se crea ningún duplicado.
 - **SC-008**: Marcar un hábito o completar una tarea en escritorio se percibe en menos de 100 ms, como
-  en el móvil.
+  en el móvil (comprobación manual, T073).
 
 ## Supuestos
 

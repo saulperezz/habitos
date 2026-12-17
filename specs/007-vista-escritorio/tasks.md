@@ -71,6 +71,7 @@ centrados. Por debajo de 1024 px nada cambia.
 
 ### Implementación
 
+- [ ] T013a [US7] Añadir a `e2e/escritorio.spec.ts` la prueba **(d)** para la hoja de tareas vencidas (FR-073, US7-6): a 1280×800, en un contexto sin suprimir las vencidas, mismas reglas de diálogo que T013 (430 px, centrada, foco, Tab atrapado, Esc/✕/velo, foco de vuelta); se salta si la cuenta no tiene vencidas
 - [ ] T014 Crear `src/lib/escritorio.ts` con `ESCRITORIO = '(min-width: 1024px)'`, `CARRIL = '(min-width: 1280px)'`, `useEsEscritorio()` (`useSyncExternalStore` sobre `matchMedia`; `false` en el servidor), `hayTeclado()`, `filasPorColumna()` y `enfocarVisible(selector)` (primer elemento con `checkVisibility()`); dejar en verde T010 (research D1, D3)
 - [ ] T015 Crear `src/lib/borradores.ts`: parte pura `aplicar(estado, accion)` y almacén con `abrir`, `cambiar`, `enfocar`, `empezarEnvio`, `terminarEnvio`, `cerrar`, `masReciente(prefijo)` y el gancho `useBorrador(clave)` con `useSyncExternalStore`; `idAlta` con `randomId()` de `features/notes/pending-store.ts`; sin `localStorage`; dejar en verde T011 (research D7, data-model)
 - [ ] T016 [P] Sacar las pestañas de `src/components/bottom-nav.tsx` a `src/components/pestanas.ts` (`PESTANAS` y la función `activa(path, href)`) sin cambiar el marcado de la barra inferior
@@ -224,7 +225,7 @@ derecha; textos en Chrome de escritorio y con agente de iPad.
 
 **Propósito**: lo transversal que no necesita entrar en la app.
 
-- [ ] T066 [P] Revisar `src/app/escritorio.css` frente a `mockups/escritorio/ronda2/comun.css`, `hoy.css` y `pantallas.css` y `contracts/interfaz.md` §1–§4: que no falte ninguna regla de las pantallas con vista propia, que todas usan tokens y variables (nada de colores literales) y que la guarda de T008 sigue en verde
+- [ ] T066 [P] Revisar `src/app/escritorio.css` frente a `mockups/escritorio/ronda2/comun.css`, `hoy.css` y `pantallas.css` y `contracts/interfaz.md` §1–§4: que no falte ninguna regla de las pantallas con vista propia, que todas usan tokens y variables (nada de colores literales) que la guarda de T008 sigue en verde, y que el código nuevo no registra manejadores globales de `keydown`/`keyup` nuevos (FR-007)
 - [ ] T067 [P] Repasar que ningún archivo de la lista «Sin cambios» de `plan.md` (estructura del proyecto) se ha modificado (`git diff --stat master -- supabase src/app/api src/lib/offline public src/app/(app)/notes/use-note-saver.ts src/app/tablero.css`), y que no hay ninguna migración nueva
 - [ ] T068 Actualizar `saas/README.md` con la vista de escritorio (desde 1024 px, pantallas con vista propia) y cómo ejecutar las pruebas de Playwright (`.env.e2e.local`, `e2e:referencias`, `test:e2e`); cerrar la fase 8 (lint, typecheck, test, build, commit, push, CI en verde)
 

@@ -63,7 +63,7 @@ Todos son `<Link>` de Next: cada paso añade una entrada al historial y «Atrás
 | Flecha ‹ / › de la semana | `/notes?w=<lunes>&d=<der>` (› desactivada en la semana en curso) |
 | «Ver notas anteriores» | `/notes?vista=anteriores&d=<der>` |
 | Una semana de la lista | `/notes?w=<lunes>&d=<der>` |
-| «‹ Esta semana» | `/notes?d=<der>` (la semana de `der`, que es la actual salvo que `der` sea de otra semana) |
+| «‹ Esta semana» | `/notes?w=<lunes actual>&d=<der>` (siempre la semana actual; conserva el día de la derecha) |
 
 `<der>` es siempre el día de la columna derecha, así que ningún paso por la izquierda cambia el día
 que se está leyendo (US4-3).
