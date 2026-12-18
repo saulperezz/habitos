@@ -146,14 +146,14 @@ sin conexión.
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T011 [P] [US1] En `tests/offline-overlay.test.ts`:
+- [X] T011 [P] [US1] En `tests/offline-overlay.test.ts`:
   - `avanzarDia` solo cambia `today` y pone `reviewDue` y `reviewCompleted` a `false`, sin tocar
     `hechos`. Caso: Menjar con H hecho, avanzar a H+1 → `rachaActual(hechosDe(h), H+1)` = la racha
     hasta H, nunca `streakBefore + 1`;
   - `hoyConPendientes` con un `habit.log` de hoy añade y quita el día del conjunto.
 
   Falla porque `avanzarDia` aún arrastra `streakBefore` y `mejorAntes`.
-- [ ] T012 [P] [US1] Crear `e2e/dia-anterior.spec.ts` (cuenta `prueba2`, `sembrar` y `limpiar` de T001
+- [X] T012 [P] [US1] Crear `e2e/dia-anterior.spec.ts` (cuenta `prueba2`, `sembrar` y `limpiar` de T001
   en `beforeEach` y `afterEach`) con el caso «Rachas en Hoy» a 390×844 y 1280×800:
   - la fila de «Menjar» dice 0;
   - la ficha dice 0 y 3;
@@ -164,7 +164,7 @@ sin conexión.
 
 ### Implementación
 
-- [ ] T013 [US1] En `src/lib/offline/overlay.ts`:
+- [X] T013 [US1] En `src/lib/offline/overlay.ts`:
   - `avanzarDia` solo cambia `today`, `reviewDue` y `reviewCompleted`;
   - `aplicarPendientesHoy` aplica `habit.log` sobre `hechos`, por ahora solo para `today`; los demás
     días llegan en T028;
@@ -172,13 +172,13 @@ sin conexión.
   - al desarchivar se conservan sus `hechos`.
 
   T011 pasa a verde.
-- [ ] T014 [US1] En `src/app/(app)/today/today-view.tsx`:
+- [X] T014 [US1] En `src/app/(app)/today/today-view.tsx`:
   - el `useOptimistic` pasa a entradas `{ id, dia, hecho }` aplicadas sobre `hechosDe(h)` (research
     D5);
   - la fila usa `hechoEl(h, today)` y `rachaActual(hechosDe(h), today)` en vez de `h.done` y
     `h.streakBefore + (h.done ? 1 : 0)` (línea 183);
   - el marcador «x/y» cuenta con `hechoEl`.
-- [ ] T015 [US1] En `src/app/(app)/today/ficha-habito.tsx`:
+- [X] T015 [US1] En `src/app/(app)/today/ficha-habito.tsx`:
   - racha = `rachaActual(hechosDe(habit), today)`;
   - mejor racha = `mejorDe(habit, today)`, sin el `Math.max(habit.mejorAntes, racha)` de la línea 88;
   - `Ultimos14` lee el conjunto en vez de `recientes` y `hecho`.

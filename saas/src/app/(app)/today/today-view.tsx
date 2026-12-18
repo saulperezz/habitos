@@ -16,7 +16,11 @@ import { toggleHabitAction } from '@/features/habits/actions';
 import { isOverdue } from '@/features/tasks/queries';
 import { addDays, formatDay, type Day } from '@/lib/dates';
 import { escribir } from '@/lib/offline/client';
+import { rachaActual } from '@/lib/rachas';
 import {
+  conMarca,
+  hechoEl,
+  hechosDe,
   hoyConPendientes,
   repasoPendiente,
   todoMarcado,
@@ -44,9 +48,10 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
   const visto = hoyConPendientes(copia.datos, cambios, dia);
   const { today, archived, tasks, reviewCompleted } = visto;
   const [, startTransition] = useTransition();
-  // La fila y el marcador cambian al tocar, sin esperar al servidor (SC-002).
-  const [habits, marcarYa] = useOptimistic(visto.habits, (lista, { id, done }: { id: string; done: boolean }) =>
-    lista.map((h) => (h.id === id ? { ...h, done } : h)),
+  // La fila y el marcador cambian al tocar, sin esperar al servidor (SC-002). Cada toque es una
+  // entrada `{ id, dia, hecho }` que se aplica al conjunto de fechas del hábito (research D5).
+  const [habits, marcarYa] = useOptimistic(visto.habits, (lista, { id, dia, hecho }: { id: string; dia: Day; hecho: boolean }) =>
+    lista.map((h) => (h.id === id ? conMarca(h, dia, hecho, today) : h)),
   );
   const [hoja, setHoja] = useState<Hoja>(null);
   // «Archivados» y el borrado se pintan una sola vez y comparten estado entre las dos copias (007, D9).
@@ -61,7 +66,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
   if (completo && repasoHecho !== diaRepaso) setRepasoHecho(diaRepaso);
   const pendiente = repasoPendiente({ ...visto, habits }, diaRepaso, repasoHecho);
 
-  const hechos = habits.filter((h) => h.done).length;
+  const hechos = habits.filter((h) => hechoEl(h, today, today)).length;
   const total = habits.length;
   const faltan = total - hechos;
   const enFicha = hoja?.tipo === 'ficha' ? habits.find((h) => h.id === hoja.id) : undefined;
@@ -70,12 +75,12 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
   const marcar = (h: HabitoHoy) =>
     startTransition(async () => {
-      const done = !h.done;
+      const done = !hechoEl(h, today, today);
       const r = await escribir({
         // El día es el que se veía al tocar, aunque se envíe más tarde (research D11 de la 005).
         op: { tipo: 'habit.log', entityId: h.id, datos: { day: today, done }, etiqueta: h.name },
         accion: () => toggleHabitAction(h.id, today, done),
-        optimista: () => marcarYa({ id: h.id, done }),
+        optimista: () => marcarYa({ id: h.id, dia: today, hecho: done }),
       });
       const fallo = falloDe(r);
       if (fallo) avisar({ texto: fallo });
@@ -179,8 +184,8 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
                 <Fila
                   key={h.id}
                   nombre={h.name}
-                  hecho={h.done}
-                  racha={h.streakBefore + (h.done ? 1 : 0)}
+                  hecho={hechoEl(h, today, today)}
+                  racha={rachaActual(hechosDe(h, today), today)}
                   onMarcar={() => marcar(h)}
                   onAbrir={() => setHoja({ tipo: 'ficha', id: h.id })}
                   idAbre={`ficha:${h.id}`}

@@ -25,13 +25,13 @@ export type HabitoHoy = {
   position: number;
   /** Todas las fechas hechas hasta `today`. Las copias anteriores a la 008 no lo tienen. */
   hechos?: Day[];
-  // Hasta la fase 3 de la 008 todavía se envían (la interfaz los lee); después, solo copias antiguas.
-  done: boolean;
-  /** Racha que termina el día anterior a `today`. No se lee con `hechos` (valor inflado en copias antiguas). */
-  streakBefore: number;
-  /** Días hechos de los 13 anteriores a `today`. No está en las copias anteriores a la 006. */
+  /** Solo copias anteriores a la 008. */
+  done?: boolean;
+  /** Solo copias anteriores a la 008: valor inflado, **no se lee nunca**. */
+  streakBefore?: number;
+  /** Solo copias anteriores a la 008: días hechos de los 13 anteriores a `today` (no están antes de la 006). */
   recientes?: Day[];
-  /** La racha más larga antes de `today`. */
+  /** Solo copias anteriores a la 008: la racha más larga antes de `today`. */
   mejorAntes?: number;
 };
 
@@ -83,22 +83,29 @@ export type DatosHoy = {
   reviewCompleted: boolean;
 };
 
-/** Los datos conocidos vistos desde un día posterior: nada marcado y la racha hasta el día anterior. */
+/**
+ * Una copia anterior a la 008 pasa a conjunto de fechas (`hechos`) con lo que sabía de `today`, y
+ * deja de arrastrar `done`, `streakBefore` y `recientes`: nada de eso vale ya para otro día.
+ * `mejorAntes` se conserva (`mejorDe` lo usa). Con `hechos` devuelve el mismo objeto.
+ */
+function conConjunto<T extends HabitoArchivado>(h: T, today: Day): T {
+  if (h.hechos) return h;
+  const { done: _d, streakBefore: _s, recientes: _r, ...resto } = h;
+  return { ...resto, hechos: [...hechosDe(h, today)].sort() } as T;
+}
+
+/**
+ * Los datos conocidos vistos desde un día posterior. Solo cambia `today` y el repaso: las rachas y
+ * lo marcado salen del conjunto de fechas de cada hábito (spec 008, research D4), así que no hay
+ * nada que arrastrar ni inflar.
+ */
 export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
   if (dia <= datos.today) return datos;
-  const seguido = dia === addDays(datos.today, 1);
   return {
     ...datos,
     today: dia,
-    habits: datos.habits.map((h) => ({
-      ...h,
-      done: false,
-      streakBefore: seguido && h.done ? h.streakBefore + 1 : 0,
-      ...(h.recientes && {
-        recientes: [...h.recientes, ...(h.done ? [datos.today] : [])].filter((d) => d >= addDays(dia, -13)),
-      }),
-      ...(h.mejorAntes !== undefined && { mejorAntes: Math.max(h.mejorAntes, h.done ? h.streakBefore + 1 : 0) }),
-    })),
+    habits: datos.habits.map((h) => conConjunto(h, datos.today)),
+    archived: datos.archived.map((h) => conConjunto(h, datos.today)),
     reviewDue: false,
     reviewCompleted: false,
   };
@@ -106,7 +113,7 @@ export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
 
 /** Todos los hábitos marcados en el día del repaso: el repaso de ese día queda hecho (FR-052). */
 export function todoMarcado(datos: DatosHoy, diaRepaso: Day): boolean {
-  return datos.today === diaRepaso && datos.habits.length > 0 && datos.habits.every((h) => h.done);
+  return datos.today === diaRepaso && datos.habits.length > 0 && datos.habits.every((h) => hechoEl(h, diaRepaso, datos.today));
 }
 
 /**
@@ -167,11 +174,19 @@ export function debePreguntar(datos: DatosVencidas, cambios: Operacion[], marcaL
 
 // ===== Cambios sin confirmar encima de los datos (FR-002) =====
 
+/** El hábito con `dia` añadido o quitado de su conjunto de fechas (también si venía de una copia antigua). */
+export function conMarca<T extends HabitoArchivado>(h: T, dia: Day, hecho: boolean, today: Day): T {
+  const conjunto = new Set(conConjunto(h, today).hechos);
+  if (hecho) conjunto.add(dia);
+  else conjunto.delete(dia);
+  return { ...conConjunto(h, today), hechos: [...conjunto].sort() };
+}
+
 const porPosicion = <T extends { position: number }>(lista: T[]) => [...lista].sort((a, b) => a.position - b.position);
 
 /**
- * Los cambios de hábitos en orden. Los marcados solo cuentan para el día que se está viendo.
- * Aplicarlos dos veces da el mismo resultado.
+ * Los cambios de hábitos en orden. Un marcado añade o quita su día del conjunto de fechas del hábito
+ * (de hoy, desde esta fase; los de otros días, en la siguiente). Aplicarlos dos veces da el mismo resultado.
  */
 export function aplicarPendientesHoy(datos: DatosHoy, cambios: Operacion[]): DatosHoy {
   let { habits, archived } = datos;
@@ -179,12 +194,12 @@ export function aplicarPendientesHoy(datos: DatosHoy, cambios: Operacion[]): Dat
     const id = op.entityId;
     if (op.tipo === 'habit.log') {
       if (op.datos.day !== datos.today) continue;
-      habits = habits.map((h) => (h.id === id ? { ...h, done: op.datos.done } : h));
+      habits = habits.map((h) => (h.id === id ? conMarca(h, op.datos.day, op.datos.done, datos.today) : h));
     } else if (op.tipo === 'habit.create') {
       if ([...habits, ...archived].some((h) => h.id === id)) continue;
       const position = Math.max(-1, ...habits.map((h) => h.position)) + 1;
       const { name, description = null } = op.datos;
-      habits = [...habits, { id: id!, name, description, position, done: false, streakBefore: 0 }];
+      habits = [...habits, { id: id!, name, description, position, hechos: [] }];
     } else if (op.tipo === 'habit.delete') {
       habits = habits.filter((h) => h.id !== id);
       archived = archived.filter((h) => h.id !== id);
@@ -206,8 +221,7 @@ export function aplicarPendientesHoy(datos: DatosHoy, cambios: Operacion[]): Dat
         archived = porPosicion([...archived, activo]);
       } else if (archivar === false && guardado) {
         archived = archived.filter((h) => h !== guardado);
-        const { done = false, streakBefore = 0 } = guardado;
-        habits = porPosicion([...habits, { ...guardado, done, streakBefore }]);
+        habits = porPosicion([...habits, guardado]); // conserva sus `hechos`
       }
     }
   }

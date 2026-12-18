@@ -49,19 +49,44 @@ const datosHoy = (): DatosHoy => ({
 });
 
 describe('avanzarDia(datosHoy, diaCalculado)', () => {
-  it('día posterior: hábitos sin marcar y racha = streakBefore + (hechoAyer ? 1 : 0)', () => {
+  // 008 (T011): al cambiar de día solo cambia `today` (y el repaso); nada se arrastra. Las rachas
+  // salen de las fechas hechas, no de `streakBefore + 1`.
+  it('día posterior: solo cambia today y el repaso; los hechos no se tocan', () => {
     const nuevo = avanzarDia(datosHoy(), '2026-11-02');
     expect(nuevo.today).toBe('2026-11-02');
-    expect(nuevo.habits.map((h) => [h.done, h.streakBefore])).toEqual([
-      [false, 4],
-      [false, 0],
+    expect(nuevo.habits.map((h) => [hechoEl(h, '2026-11-01', nuevo.today), hechoEl(h, '2026-11-02', nuevo.today)])).toEqual([
+      [true, false],
+      [false, false],
     ]);
     expect(nuevo.reviewDue).toBe(false);
     expect(nuevo.reviewCompleted).toBe(false);
   });
 
-  it('si pasan varios días, la racha conocida se corta', () => {
-    expect(avanzarDia(datosHoy(), '2026-11-04').habits.map((h) => h.streakBefore)).toEqual([0, 0]);
+  it('Menjar con hoy hecho, al avanzar un día: la racha es la que había hasta ayer, nunca streakBefore + 1', () => {
+    const datos: DatosHoy = {
+      ...datosHoy(),
+      habits: [{ id: 'm', name: 'Menjar', description: null, position: 0, hechos: ['2026-10-30', '2026-10-31', '2026-11-01'] }],
+    };
+    const nuevo = avanzarDia(datos, '2026-11-02');
+    expect(nuevo.habits[0]).toBe(datos.habits[0]); // el hábito es el mismo objeto: no se toca
+    expect(rachaActual(hechosDe(nuevo.habits[0]!, nuevo.today), nuevo.today)).toBe(3);
+  });
+
+  it('copia anterior a la 008 con streakBefore inflado: tras avanzar, racha 0 (nunca 4)', () => {
+    const datos: DatosHoy = {
+      ...datosHoy(),
+      habits: [{ id: 'm', name: 'Menjar', description: null, position: 0, done: false, streakBefore: 3, recientes: ['2026-10-29'] }],
+    };
+    const nuevo = avanzarDia(datos, '2026-11-02');
+    expect(rachaActual(hechosDe(nuevo.habits[0]!, nuevo.today), nuevo.today)).toBe(0);
+    const hecho: DatosHoy = { ...datos, habits: [{ ...datos.habits[0]!, done: true }] };
+    const dia2 = avanzarDia(hecho, '2026-11-02');
+    expect(rachaActual(hechosDe(dia2.habits[0]!, dia2.today), dia2.today)).toBe(1); // solo el 1: no 3 + 1
+  });
+
+  it('si pasan varios días, la racha se corta sola (el conjunto no cambia)', () => {
+    const nuevo = avanzarDia(datosHoy(), '2026-11-04');
+    expect(nuevo.habits.map((h) => rachaActual(hechosDe(h, nuevo.today), nuevo.today))).toEqual([0, 0]);
   });
 
   it('mismo día o anterior: sin cambios', () => {
@@ -78,7 +103,7 @@ const op = (cambio: Omit<CambioNuevo, 'etiqueta'>): Operacion =>
 const marcar = (id: string, day: string, done: boolean) => op({ tipo: 'habit.log', entityId: id, datos: { day, done } });
 
 describe('aplicarPendientesHoy: habit.log', () => {
-  const hechos = (datos: DatosHoy) => datos.habits.map((h) => h.done);
+  const hechos = (datos: DatosHoy) => datos.habits.map((h) => hechoEl(h, datos.today, datos.today));
 
   it('marca y desmarca; varias veces = el último', () => {
     const cola = [marcar('b', '2026-11-01', true), marcar('a', '2026-11-01', false)];
@@ -97,7 +122,10 @@ describe('aplicarPendientesHoy: habit.log', () => {
     const cola = [marcar('b', '2026-11-01', true), marcar('b', '2026-11-02', true)];
     const nuevo = hoyConPendientes(datosHoy(), cola, '2026-11-03');
     expect(nuevo.today).toBe('2026-11-03');
-    expect(nuevo.habits[1]).toMatchObject({ done: false, streakBefore: 7 });
+    // Marcado el 1 y el 2: el 3 está pendiente y no corta → racha 2 (antes 5 + 2 = 7, arrastrada).
+    expect([...hechosDe(nuevo.habits[1]!, nuevo.today)].sort()).toEqual(['2026-11-01', '2026-11-02']);
+    expect(hechoEl(nuevo.habits[1]!, '2026-11-03', nuevo.today)).toBe(false);
+    expect(rachaActual(hechosDe(nuevo.habits[1]!, nuevo.today), nuevo.today)).toBe(2);
   });
 });
 
@@ -165,7 +193,8 @@ describe('aplicarPendientesHoy: organizar hábitos', () => {
     const cola = [crear('n', 'Nuevo'), marcar('n', '2026-11-01', true)];
     const d = aplicarPendientesHoy(aplicarPendientesHoy(datosHoy(), cola), cola);
     expect(nombres(d)).toEqual(['Leer', 'Correr', 'Nuevo']);
-    expect(d.habits[2]).toMatchObject({ done: true, position: 2, streakBefore: 0 });
+    expect(d.habits[2]).toMatchObject({ position: 2, hechos: ['2026-11-01'] });
+    expect(rachaActual(hechosDe(d.habits[2]!, d.today), d.today)).toBe(1);
   });
 
   it('edita nombre y descripción', () => {
@@ -183,7 +212,8 @@ describe('aplicarPendientesHoy: organizar hábitos', () => {
     expect(d.archived).toMatchObject([{ id: 'a', name: 'Leer' }]);
     const vuelto = aplicarPendientesHoy(d, [editar('a', { archived: false })]);
     expect(nombres(vuelto)).toEqual(['Leer', 'Correr']);
-    expect(vuelto.habits[0]).toMatchObject({ done: true, streakBefore: 3 });
+    expect(hechoEl(vuelto.habits[0]!, '2026-11-01', vuelto.today)).toBe(true);
+    expect(vuelto.habits[0]).toMatchObject({ id: 'a' });
     expect(vuelto.archived).toEqual([]);
   });
 
@@ -276,22 +306,29 @@ describe('006: Hoy con las tareas de hoy', () => {
   });
 });
 
-describe('006: historial de la ficha al cambiar de día', () => {
+describe('006/008: historial de la ficha al cambiar de día', () => {
   const con = (): DatosHoy => {
     const d = datosHoy();
-    return { ...d, habits: d.habits.map((h) => ({ ...h, recientes: ['2026-10-19', '2026-10-31'], mejorAntes: 3 })) };
+    return {
+      ...d,
+      habits: d.habits.map((h, i) => ({ ...h, hechos: i === 0 ? ['2026-10-19', '2026-10-31', '2026-11-01'] : ['2026-10-19', '2026-10-31'] })),
+    };
   };
 
-  it('añade el día hecho, descarta lo anterior a 13 días y actualiza la mejor racha', () => {
-    const [leer, correr] = avanzarDia(con(), '2026-11-02').habits;
-    expect(leer).toMatchObject({ recientes: ['2026-10-31', '2026-11-01'], mejorAntes: 4 });
-    expect(correr).toMatchObject({ recientes: ['2026-10-31'], mejorAntes: 3 });
+  it('el conjunto de fechas no cambia al avanzar: «Últimos 14 días» y la mejor racha salen de él', () => {
+    const nuevo = avanzarDia(con(), '2026-11-02');
+    const [leer, correr] = nuevo.habits;
+    expect([...hechosDe(leer!, nuevo.today)]).toEqual(['2026-10-19', '2026-10-31', '2026-11-01']);
+    expect(mejorDe(leer!, nuevo.today)).toBe(2);
+    expect(mejorDe(correr!, nuevo.today)).toBe(1);
   });
 
-  it('sin esos datos (copia antigua) no se inventan', () => {
+  it('copia antigua: el avance la convierte en conjunto sin inventar recientes ni mejorAntes', () => {
     const [leer] = avanzarDia(datosHoy(), '2026-11-02').habits;
     expect(leer).not.toHaveProperty('recientes');
     expect(leer).not.toHaveProperty('mejorAntes');
+    expect(leer).not.toHaveProperty('done');
+    expect(leer).toMatchObject({ hechos: ['2026-11-01'] });
   });
 });
 
@@ -370,5 +407,29 @@ describe('008: hechosDe(h, today), hechoEl(h, dia, today) y mejorDe(h, today)', 
     expect(mejorDe(corta, '2026-12-18')).toBe(2);
     const sinMejor = { ...base, done: true, streakBefore: 0 };
     expect(mejorDe(sinMejor, '2026-12-18')).toBe(1);
+  });
+});
+
+describe('008: hoyConPendientes con marcas de hoy sobre el conjunto', () => {
+  const nuevos = (): DatosHoy => ({
+    ...datosHoy(),
+    habits: [
+      { id: 'a', name: 'Leer', description: null, position: 0, hechos: ['2026-10-30', '2026-10-31'] },
+      { id: 'b', name: 'Correr', description: null, position: 1, hechos: ['2026-11-01'] },
+    ],
+  });
+
+  it('un habit.log de hoy añade el día al conjunto y otro lo quita', () => {
+    const d = hoyConPendientes(nuevos(), [marcar('a', '2026-11-01', true), marcar('b', '2026-11-01', false)], '2026-11-01');
+    expect([...hechosDe(d.habits[0]!, d.today)]).toEqual(['2026-10-30', '2026-10-31', '2026-11-01']);
+    expect([...hechosDe(d.habits[1]!, d.today)]).toEqual([]);
+    expect(rachaActual(hechosDe(d.habits[0]!, d.today), d.today)).toBe(3);
+  });
+
+  it('marcar, desmarcar y volver a marcar deja el último, y aplicarlo dos veces da lo mismo', () => {
+    const cola = [marcar('a', '2026-11-01', true), marcar('a', '2026-11-01', false), marcar('a', '2026-11-01', true)];
+    const una = aplicarPendientesHoy(nuevos(), cola);
+    expect(aplicarPendientesHoy(una, cola)).toEqual(una);
+    expect(hechoEl(una.habits[0]!, '2026-11-01', una.today)).toBe(true);
   });
 });
