@@ -16,7 +16,9 @@ for (const ancho of ANCHOS) {
     for (const ruta of [...RUTAS, '/login']) {
       test(`${ruta}`, async ({ page, browser }) => {
         if (ruta === '/login') {
-          const anonimo = await browser.newContext({ viewport: { width: ancho, height: alto } });
+          const anonimo = await browser.newContext({
+            viewport: { width: ancho, height: alto },
+          });
           const p = await anonimo.newPage();
           await p.goto('/login');
           await p.waitForLoadState('networkidle');
@@ -41,7 +43,8 @@ for (const ancho of ANCHOS) {
             await expect(lateral).toBeHidden();
           }
         }
-        if (ancho > 430 && ancho < 1024) {
+        // El Repaso es de pantalla completa en el móvil y la tableta, como en master.
+        if (ancho > 430 && ancho < 1024 && ruta !== '/review') {
           const caja = await page.locator('main').first().boundingBox();
           expect(caja?.width ?? 0).toBeLessThanOrEqual(430);
           const centro = (caja?.x ?? 0) + (caja?.width ?? 0) / 2;

@@ -1,7 +1,16 @@
 // Pruebas de la vista de escritorio (007, FR-102). Se escriben por fases y se ejecutan en la fase 9
 // (necesitan las sesiones de prueba1 y prueba2: quickstart §0). Cada cuenta, en su describe.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { cajasSeCruzan, crearTitulo, datosCuenta, hoyEn, rutaSesion } from './utilidades';
+import { bloquearEscrituras, cajasSeCruzan, crearTitulo, datosCuenta, hoyEn, rutaSesion } from './utilidades';
+
+// El <dialog> modal nativo (FR-071) deja pasar el foco un paso por el navegador (en Playwright,
+// `body`) antes de volver al primer control: lo que no puede ocurrir es que llegue a la página.
+async function focoFueraDelDialogo(page: Page) {
+  return page.evaluate(() => {
+    const a = document.activeElement;
+    return !!a && a !== document.body && !a.closest('dialog');
+  });
+}
 
 const ESCRITORIO = { width: 1280, height: 800 };
 const MOVIL = { width: 390, height: 844 };
@@ -25,7 +34,11 @@ async function comprobarDialogo(page: Page, abrir: Locator, nombreDialogo?: stri
   // El foco entra: primer campo o el propio diálogo, nunca un botón.
   const foco = await page.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
-    return { etiqueta: a?.tagName, dentro: !!a?.closest('dialog'), esDialogo: a?.tagName === 'DIALOG' };
+    return {
+      etiqueta: a?.tagName,
+      dentro: !!a?.closest('dialog'),
+      esDialogo: a?.tagName === 'DIALOG',
+    };
   });
   expect(foco.dentro).toBe(true);
   expect(foco.etiqueta).not.toBe('BUTTON');
@@ -33,11 +46,11 @@ async function comprobarDialogo(page: Page, abrir: Locator, nombreDialogo?: stri
   // Tab y Mayús+Tab no salen del diálogo.
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => !!document.activeElement?.closest('dialog'))).toBe(true);
+    expect(await focoFueraDelDialogo(page)).toBe(false);
   }
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Shift+Tab');
-    expect(await page.evaluate(() => !!document.activeElement?.closest('dialog'))).toBe(true);
+    expect(await focoFueraDelDialogo(page)).toBe(false);
   }
 
   // Esc cierra y el foco vuelve a quien la abrió.
@@ -54,7 +67,10 @@ async function comprobarDialogo(page: Page, abrir: Locator, nombreDialogo?: stri
   await expect(abrir).toBeFocused();
 
   // Un clic en el velo cierra, también por debajo de la caja.
-  for (const [x, y] of [[20, 20], [ESCRITORIO.width / 2, ESCRITORIO.height - 6]] as const) {
+  for (const [x, y] of [
+    [20, 20],
+    [ESCRITORIO.width / 2, ESCRITORIO.height - 6],
+  ] as const) {
     await abrir.focus();
     await page.keyboard.press('Enter');
     await expect(dialogo).toBeVisible();
@@ -123,6 +139,9 @@ test.describe('marco de escritorio (prueba2)', () => {
   });
 
   test('cerrar sesión como diálogo', async ({ page }) => {
+    // Sin cambios pendientes el botón cierra la sesión de verdad (y la revoca para el resto de la
+    // ejecución): se bloquean las escrituras antes de pulsarlo.
+    await bloquearEscrituras(page);
     await page.goto('/settings');
     await page.waitForLoadState('networkidle');
     // Solo hay diálogo si hay cambios pendientes de enviar: si no, la prueba se salta.
@@ -155,7 +174,7 @@ test.describe('hoja de tareas vencidas (prueba1)', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('dialog'))).toBe(true);
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('dialog'))).toBe(true);
+      expect(await focoFueraDelDialogo(page)).toBe(false);
     }
   });
 });
@@ -212,8 +231,16 @@ test.describe('Hoy en escritorio (prueba2)', () => {
     await marcar.focus();
     await page.keyboard.press('Space');
     await expect(marcar).not.toHaveAttribute('aria-pressed', antes!);
+    await page.waitForLoadState('networkidle'); // que la escritura termine antes de la siguiente
     await page.keyboard.press('Enter');
     await expect(marcar).toHaveAttribute('aria-pressed', antes!);
+    await page.waitForLoadState('networkidle');
+    // Se deja la cuenta como estaba: nada marcado hoy que no estuviera marcado antes.
+    if (antes === 'false') {
+      const hoy = hoyEn(datosCuenta('prueba2').timezone);
+      const lista = ((await (await page.request.get(`/api/v1/habits?from=${hoy}&to=${hoy}`)).json()) as { data: { id: string; days: string[] }[] }).data;
+      for (const h of lista.filter((x) => x.days.includes(hoy))) await page.request.delete(`/api/v1/habits/${h.id}/logs/${hoy}`);
+    }
   });
 });
 
@@ -286,11 +313,17 @@ test.describe('Tareas y Calendario en escritorio (prueba2)', () => {
     await expect(page.getByRole('dialog').getByLabel('Título')).toHaveValue(titulo);
 
     // Enviar mientras se cambia el ancho crea una sola tarea.
-    await Promise.all([page.getByRole('dialog').getByRole('button', { name: 'Añadir tarea' }).click(), page.setViewportSize({ width: 900, height: 800 })]);
+    // El clic se completa y, con la petición en vuelo, se cambia el ancho (sin esperar a la respuesta).
+    await page.getByRole('dialog').getByRole('button', { name: 'Añadir tarea' }).click();
+    await page.setViewportSize({ width: 900, height: 800 });
     await expect(page.locator('main form[aria-label="Nueva tarea"]')).toHaveCount(0);
-    const respuesta = (await (await page.request.get('/api/v1/tasks')).json()) as { id: string; title: string }[] | { data: { id: string; title: string }[] };
-    const lista = Array.isArray(respuesta) ? respuesta : respuesta.data;
-    const creadas = lista.filter((t) => t.title === titulo);
+    const buscar = async () =>
+      (
+        (await (await page.request.get('/api/v1/tasks?status=pending&limit=50')).json()) as { data: { items: { id: string; title: string }[] } }
+      ).data.items.filter((t) => t.title === titulo);
+    await expect.poll(async () => (await buscar()).length).toBe(1); // la escritura iba en vuelo al cambiar el ancho
+    await page.waitForTimeout(1500); // y no llega una segunda
+    const creadas = await buscar();
     expect(creadas).toHaveLength(1);
     for (const t of creadas) await page.request.delete(`/api/v1/tasks/${t.id}`);
   });
@@ -323,7 +356,11 @@ test.describe('Tareas y Calendario en escritorio (prueba2)', () => {
 
     await page.goto('/calendar');
     await page.waitForLoadState('networkidle');
-    await page.getByRole('link', { name: /^15 de|^\w+, 15 /i }).first().click().catch(() => page.locator('.celda', { hasText: /^15/ }).first().click());
+    await page
+      .getByRole('link', { name: /^15 de|^\w+, 15 /i })
+      .first()
+      .click()
+      .catch(() => page.locator('.celda', { hasText: /^15/ }).first().click());
     await page.locator('[data-abre="tarea:nueva:calendario"]:visible').first().click();
     const dialogo = page.getByRole('dialog', { name: 'Nueva tarea' });
     await expect(dialogo).toBeVisible();
@@ -378,6 +415,24 @@ const lunesDe = (dia: string) => desplazar(dia, -((new Date(`${dia}T12:00:00Z`).
 test.describe('Diario en escritorio (prueba2)', () => {
   test.use({ storageState: rutaSesion('prueba2'), viewport: ESCRITORIO });
 
+  // prueba2 no tiene notas: la prueba siembra una de ayer y otra de la semana pasada (solo en los
+  // días vacíos) y las borra al terminar, para que haya días que elegir en la columna izquierda.
+  const sembradas: string[] = [];
+  test.beforeEach(async ({ page }) => {
+    const hoy = hoyEn(datosCuenta('prueba2').timezone);
+    for (const dia of [desplazar(hoy, -1), desplazar(lunesDe(hoy), -5)]) {
+      const actual = await (await page.request.get(`/api/v1/notes/${dia}`)).json();
+      if (actual?.data) continue;
+      await page.request.put(`/api/v1/notes/${dia}`, {
+        data: { body: `e2e nota sembrada ${dia}` },
+      });
+      sembradas.push(dia);
+    }
+  });
+  test.afterEach(async ({ page }) => {
+    for (const dia of sembradas.splice(0)) await page.request.put(`/api/v1/notes/${dia}`, { data: { body: '' } });
+  });
+
   test('cada URL del móvil y las combinadas enseñan lo esperado a 1280 px', async ({ page }) => {
     const hoy = hoyEn(datosCuenta('prueba2').timezone);
     const lunes = lunesDe(hoy);
@@ -385,14 +440,34 @@ test.describe('Diario en escritorio (prueba2)', () => {
     const diaPasado = desplazar(lunes, -5);
     const der = (p: Page) => p.locator('.diario-der .dia-cabeza h1');
     const izq = (p: Page) => p.locator('.diario-izq');
-    const casos: { url: string; derecha: 'hoy' | string; izquierda: 'semana-actual' | 'semana-pasada' | 'anteriores' }[] = [
+    const casos: {
+      url: string;
+      derecha: 'hoy' | string;
+      izquierda: 'semana-actual' | 'semana-pasada' | 'anteriores';
+    }[] = [
       { url: '/notes', derecha: hoy, izquierda: 'semana-actual' },
-      { url: `/notes?d=${diaPasado}`, derecha: diaPasado, izquierda: 'semana-pasada' },
+      {
+        url: `/notes?d=${diaPasado}`,
+        derecha: diaPasado,
+        izquierda: 'semana-pasada',
+      },
       { url: '/notes?vista=semana', derecha: hoy, izquierda: 'semana-actual' },
-      { url: `/notes?w=${lunesPasado}`, derecha: hoy, izquierda: 'semana-pasada' },
+      {
+        url: `/notes?w=${lunesPasado}`,
+        derecha: hoy,
+        izquierda: 'semana-pasada',
+      },
       { url: '/notes?vista=anteriores', derecha: hoy, izquierda: 'anteriores' },
-      { url: `/notes?w=${lunesPasado}&d=${diaPasado}`, derecha: diaPasado, izquierda: 'semana-pasada' },
-      { url: `/notes?vista=anteriores&d=${diaPasado}`, derecha: diaPasado, izquierda: 'anteriores' },
+      {
+        url: `/notes?w=${lunesPasado}&d=${diaPasado}`,
+        derecha: diaPasado,
+        izquierda: 'semana-pasada',
+      },
+      {
+        url: `/notes?vista=anteriores&d=${diaPasado}`,
+        derecha: diaPasado,
+        izquierda: 'anteriores',
+      },
     ];
     for (const caso of casos) {
       await page.goto(caso.url);
@@ -417,7 +492,8 @@ test.describe('Diario en escritorio (prueba2)', () => {
     await page.locator('.diario-izq').getByRole('link', { name: 'Ver notas anteriores' }).click();
     await page.waitForURL(`**/notes?vista=anteriores&d=${hoy}`);
     await expect(dia).toHaveText(textoDia!);
-    await page.locator('.diario-izq .semanas-lista a').first().click().catch(() => undefined);
+    await page.locator('.diario-izq .semanas-lista a').first().click();
+    await expect(page).not.toHaveURL(/vista=anteriores/);
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(`vista=anteriores&d=${hoy}`));
     await page.goBack();
@@ -451,7 +527,12 @@ test.describe('Diario en escritorio (prueba2)', () => {
     await page.keyboard.press('Control+End');
     await page.keyboard.type(texto, { delay: 5 });
     // Sin esperar al guardado con retardo: cambio de día inmediato.
-    if (lunesDe(ayer) === lunesDe(hoy)) await page.locator('.diario-izq').getByRole('link', { name: /ayer|^\w+ \d+ de/i }).first().click();
+    if (lunesDe(ayer) === lunesDe(hoy))
+      await page
+        .locator('.diario-izq')
+        .getByRole('link', { name: /ayer|^\w+ \d+ de/i })
+        .first()
+        .click();
     else await page.goto(`/notes?d=${ayer}`);
     await page.waitForLoadState('networkidle');
     await page.goto('/notes');
@@ -482,7 +563,12 @@ test.describe('Diario en escritorio (prueba2)', () => {
     const derecha = (await page.locator('.diario-der').boundingBox())!;
     expect(cajasSeCruzan(avisos, derecha)).toBe(false);
     for (const selector of ['.lateral', '[data-estado-red]', '.avisos']) {
-      expect(await page.locator(selector).first().evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
+      expect(
+        await page
+          .locator(selector)
+          .first()
+          .evaluate((el) => getComputedStyle(el).visibility),
+      ).toBe('visible');
     }
     await campo.fill(previo);
     await page.waitForTimeout(1200);
@@ -529,13 +615,18 @@ test.describe('Repaso (prueba2)', () => {
     }
   }
 
+  // Desmarca lo marcado hoy. Las escrituras del repaso pueden terminar después de la última pantalla:
+  // se espera a la red y se repite hasta que una pasada no encuentra nada.
   async function desmarcar(page: Page) {
     const hoy = hoyEn(datosCuenta('prueba2').timezone);
-    const respuesta = (await (await page.request.get(`/api/v1/habits?from=${hoy}&to=${hoy}`)).json()) as
-      | { id: string; days: string[] }[]
-      | { data: { id: string; days: string[] }[] };
-    const lista = Array.isArray(respuesta) ? respuesta : respuesta.data;
-    for (const h of lista.filter((x) => x.days.includes(hoy))) await page.request.delete(`/api/v1/habits/${h.id}/logs/${hoy}`);
+    for (let intento = 0; intento < 5; intento++) {
+      await page.waitForLoadState('networkidle');
+      const respuesta = (await (await page.request.get(`/api/v1/habits?from=${hoy}&to=${hoy}`)).json()) as { data: { id: string; days: string[] }[] };
+      const marcados = respuesta.data.filter((x) => x.days.includes(hoy));
+      if (marcados.length === 0 && intento > 0) return;
+      for (const h of marcados) await page.request.delete(`/api/v1/habits/${h.id}/logs/${hoy}`);
+      await page.waitForTimeout(600);
+    }
   }
 
   test('a 1280×800 sin barra lateral, lista y foco', async ({ page }) => {
@@ -578,7 +669,7 @@ test.describe('Ajustes en escritorio (prueba2)', () => {
     await page.goto('/settings');
     await page.waitForLoadState('networkidle');
     for (const nombre of ['Exportar copia', /Traer datos/]) {
-      const boton = page.getByRole('button', { name: nombre }).first();
+      const boton = page.locator('button, label.btn').filter({ hasText: nombre }).first();
       const altura = await boton.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
       expect(altura).toBeLessThan(2.5);
       expect(await boton.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
