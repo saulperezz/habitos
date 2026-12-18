@@ -90,8 +90,11 @@ export type DatosHoy = {
  */
 function conConjunto<T extends HabitoArchivado>(h: T, today: Day): T {
   if (h.hechos) return h;
-  const { done: _d, streakBefore: _s, recientes: _r, ...resto } = h;
-  return { ...resto, hechos: [...hechosDe(h, today)].sort() } as T;
+  const copia: T = { ...h, hechos: [...hechosDe(h, today)].sort() };
+  delete copia.done;
+  delete copia.streakBefore;
+  delete copia.recientes;
+  return copia;
 }
 
 /**
