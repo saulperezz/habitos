@@ -372,7 +372,11 @@ o mañana.
 
 - **FR-027**: En TODOS los campos de texto de la app (inventario en FR-030 y cualquiera que se
   añada), mientras el teclado en pantalla esté abierto, la barra inferior NO DEBE verse nunca, ni al
-  enfocar, ni al escribir, ni al desplazar o arrastrar, ni al pasar de un campo a otro.
+  enfocar, ni al escribir, ni al desplazar o arrastrar, ni al pasar de un campo a otro. Como ya pasa
+  en el Diario, también se ocultan los avisos breves y la pastilla de red; pero fuera del Diario un
+  aviso que llegue mientras se escribe (por ejemplo, un fallo al guardar) NO DEBE perderse: se
+  muestra entero al cerrarse el teclado. Si el campo enfocado desaparece (al guardar o cerrar el
+  formulario) sin que el navegador avise de que ha perdido el foco, la barra DEBE volver igualmente.
 - **FR-028**: Mientras se escribe, el campo enfocado (en un texto de varias líneas, la línea del
   cursor) DEBE quedar visible por encima del teclado y por debajo de las cabeceras fijas. La barra
   vuelve cuando el teclado se ha cerrado, sin saltos.

@@ -297,6 +297,20 @@ layout. Sigue siendo **una sola pieza** que escucha `focusin` y `focusout` en `d
     existe) queda por debajo de `vv.offsetTop + vv.height − 16 px`, o por encima de la cabecera o
     de la parte alta de la hoja, se desplaza **el contenedor desplazable más cercano** (la hoja
     `<dialog>` con `overflow-y: auto` o la ventana) lo justo.
+- **Dos valores de `data-escribiendo`** (revisión del análisis): `"diario"` en `[data-diario-campo]`
+  y `"campo"` en el resto. El CSS de `globals.css` usa la presencia del atributo, así que no cambia,
+  y el Diario sigue exactamente igual.
+- **Avisos que no se pierden**: los avisos breves duran 6 s (`AVISO_MS` en
+  `components/offline-provider.tsx`) y con `data-escribiendo` están ocultos. En el Diario eso ya era
+  así y se mantiene. Con `data-escribiendo="campo"`, el temporizador de un aviso no empieza a contar
+  hasta que se quita el atributo. Así un «No se pudo guardar» que llega mientras se escribe una
+  tarea se ve entero al cerrar el teclado (principio IV).
+- **El campo desaparece con el foco**: al guardar una tarea o un hábito, el formulario se desmonta
+  con el campo enfocado, y Safari (y Chrome) no lanzan `focusout`. Hoy solo el Diario se protege de
+  esto, con la limpieza de `note-field.tsx:34`, que no se toca. La pieza compartida lo cubre para
+  todos: mientras `data-escribiendo` esté puesto, en cada `resize` y `scroll` de `visualViewport` y
+  con un `MutationObserver` sobre `document.body` (`childList`, `subtree`), si
+  `document.activeElement` ya no es un campo de texto conectado, se llama a `mostrarBarra()`.
 - **Hojas inferiores** (`dialog.hoja`, ancladas con `inset: auto 0 0 0`): con el teclado abierto
   quedarían detrás. Mientras se escribe se anclan sobre el teclado: `html[data-escribiendo]
   dialog.hoja { bottom: var(--teclado); max-height: calc(100dvh - var(--teclado) - var(--zona-sup) -

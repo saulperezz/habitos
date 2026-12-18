@@ -45,7 +45,7 @@ Todas las rutas son relativas a `saas/`. Solo se toca `saas/`.
   `e2e/capturas-master/`. Si faltan, generarlas desde `master` con `npm run e2e:referencias`, como en
   el quickstart §2 de la 007. Hacer también capturas con el MCP de Playwright a 360×780, 390×844 y
   1280×800 de los formularios de tarea y hábito (nueva tarea en Hoy, Tareas y Calendario; editar
-  tarea; nuevo hábito; editar hábito; vencidas → «Otro día») y guardarlas en
+  tarea; nuevo hábito; editar hábito; vencidas → «Otro día»), del Diario (día) y de Ajustes, y guardarlas en
   `specs/008-dia-anterior/capturas-antes/`. Son la referencia de las pantallas sin mockups nuevos
   (constitución, comprobación visual).
 
@@ -312,7 +312,15 @@ Independiente de las fases 2 a 5.
     `readOnly` (las barras de `task-form.tsx`).
 
   Añadir `contenedorDesplazable(el)`: devuelve la `dialog.hoja` más cercana con `overflow-y: auto`,
-  o la ventana. Falla porque no existen.
+  o la ventana. Añadir también `modoEscritura(el)`: `'diario'` para `[data-diario-campo]`, `'campo'`
+  para el resto de campos de texto y `null` para los demás. Y `sigueEscribiendo(activo)`: falso si
+  `activo` es `null`, no está conectado o no es un campo de texto (research D10, «El campo
+  desaparece con el foco»).
+
+  En `tests/offline-client.test.ts` (o el archivo de pruebas de `offline-provider` que corresponda):
+  un aviso emitido con `data-escribiendo="campo"` sigue en la lista pasados 6 s y se cierra 6 s
+  después de quitar el atributo; con `data-escribiendo="diario"`, se cierra a los 6 s como ahora.
+  Falla porque nada de esto existe.
 
 ### Implementación
 
@@ -327,6 +335,15 @@ Independiente de las fases 2 a 5.
     debajo de la cabecera o de la parte alta de la hoja, desplazando el contenedor de
     `contenedorDesplazable`.
 
+  Además:
+  - `data-escribiendo` vale `"diario"` o `"campo"` según `modoEscritura`;
+  - mientras está puesto, si `sigueEscribiendo(document.activeElement)` es falso (comprobado en cada
+    `resize` y `scroll` de `visualViewport` y con un `MutationObserver` sobre `document.body`), se
+    llama a `mostrarBarra()`. La limpieza propia de `note-field.tsx:34` no se toca;
+  - en `src/components/offline-provider.tsx`, el temporizador de `AVISO_MS` de cada aviso empieza
+    cuando `document.documentElement.dataset.escribiendo !== 'campo'`. Con `"diario"`, igual que
+    ahora.
+
   Borrar `teclado-diario.tsx` y cambiar el import y el montaje en `src/app/(app)/layout.tsx`. Revisar
   que `vencidas-hoja.tsx` y `notes/dia-diario.tsx`, que miran `data-diario-campo`, siguen igual.
   T029 pasa a verde.
@@ -338,7 +355,12 @@ Independiente de las fases 2 a 5.
 - [ ] T032 [US6] Comprobar con Playwright (MCP) a 390×844 que, al enfocar cada campo de texto del
   inventario de FR-030, `html` tiene `data-escribiendo`, y que al pasar de Título a Nota no
   desaparece en ningún momento (sin parpadeo). Comprobar también que los campos de fecha y hora no lo
-  ponen. El comportamiento real con el teclado de iOS se valida en T057.
+  ponen. Comprobar además:
+  - guardar una tarea con el foco en Nota → `data-escribiendo` desaparece y la barra vuelve;
+  - en el Diario, `data-escribiendo="diario"`, y `e2e/movil-capturas.spec.ts` de `/notes` sin
+    diferencias.
+
+  El comportamiento real con el teclado de iOS se valida en T057.
 
 **Punto de control**: una sola pieza para todos los campos; el Diario, sin cambios de código en su
 camino.
@@ -492,9 +514,16 @@ cada marcado).
 - [ ] T049 Ejecutar `npx playwright test` completo (los e2e nuevos y los de la 007: `escritorio`,
   `geometria` y `movil-capturas`) contra `npm run dev` en local, con las cuentas de
   `.env.e2e.local`.
-  - En `movil-capturas`, las únicas diferencias admitidas son el conmutador de Hoy y el bloque de
-    hábitos del Calendario. Cualquier otra es un fallo (FR-025).
-  - Regenerar solo esas referencias, documentando por qué en el commit.
+  Diferencias admitidas, cada una explicada en el commit; cualquier otra es un fallo (FR-025):
+  - **El conmutador «Ayer | Hoy» en Hoy.** En `movil-capturas`, y en `escritorio` y `geometria`
+    solo las medidas verticales de Hoy que mueve la fila de 320 px. Las posiciones relativas de la
+    rejilla no cambian.
+  - **El bloque de hábitos del Calendario** en el día elegido.
+  - **Los números de racha de la fila de Hoy y de la ficha** de `prueba1`, solo donde el arreglo los
+    corrige. Hay que comprobar cada número nuevo con `rachaActual` y `mejorRacha` sobre las fechas de
+    `GET /api/v1/habits?from&to` de esa cuenta.
+
+  Regenerar solo esas referencias.
 - [ ] T050 [P] Capturas con el MCP de Playwright a 360×780, 390×844 y 1280×800, en claro y oscuro, de
   Hoy, Ayer, Ayer marcado, Hoy después, la ficha (antes, hoy marcado y después) y el Calendario
   (H−3, H−1, H y un día futuro).
@@ -502,8 +531,9 @@ cada marcado).
   - Comprobar que la rueda dentada de Ajustes es la de siempre, en la cabecera móvil y en la barra
     lateral, activa o no (FR-025).
   - Guardarlas en `specs/008-dia-anterior/capturas/`.
-- [ ] T051 [P] Capturas con el MCP de Playwright de los formularios de tarea y hábito (sin teclado) y
-  de «Otro día» a 360×780, 390×844 y 1280×800, comparadas con `capturas-antes/` de T002. Deben ser
+- [ ] T051 [P] Capturas con el MCP de Playwright de los formularios de tarea y hábito (sin teclado), de
+  «Otro día», del Diario (día) y de Ajustes (también tocados por la pieza del teclado) a 360×780,
+  390×844 y 1280×800, comparadas con `capturas-antes/` de T002. Deben ser
   idénticas, salvo el campo de respaldo de «Otro día» cuando se abre.
 - [ ] T052 [P] Comprobar en local, con DevTools (Network, `Accept-Encoding: gzip`), el tamaño
   comprimido de `/today` con `prueba2` y anotarlo en `specs/008-dia-anterior/validacion.md`. La
