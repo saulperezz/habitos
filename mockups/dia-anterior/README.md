@@ -66,7 +66,11 @@ Volver «atrás» sin poner Ayer en la URL, como se acordó en la entrevista:
 
 En el mockup se usa el hash porque es estático.
 
-### Recomendación: **C**
+### Elegida: **A** (2026-12-18), con el carril «Las tareas están en Hoy» en escritorio
+
+La recomendación era C (abajo, para el registro); se elige A por ser la más evidente.
+
+#### Recomendación original: C
 
 1. **No quita espacio**: Hoy queda igual que en la 006, más un botón en la cabecera.
 2. **Es la que más separa los dos días**: lo de ayer vive en una hoja con título, marcador y vuelta
@@ -121,8 +125,24 @@ Para revisar primero:
 | Q10 | Sin cambios en la base de datos ni en la API. Ficha con el mismo diseño y datos del módulo. Las vencidas no se abren en Ayer. «¡Ayer completo!». Tab en orden visual, sin atajos nuevos |
 | Cierre | En Ayer, el día que se ve no corta la racha si está pendiente. «Menjar»: Ayer con el 17 sin marcar → 3; al marcarlo → 4; Hoy con el 18 pendiente → 4; con el 18 marcado → 5 (mejor 5). Va también a los tests |
 
-## Pendiente
+## Correcciones tras la elección (2026-12-18)
 
-- Elegir A, B o C (y, si es A o B, la variante del carril).
-- Si se elige C: comprobar con la fuente real que la cabecera cabe a 360 px.
-- Si se elige C: la regla 3 (aviso al cambiar el día) se aplica a la hoja: se cierra con el aviso.
+1. **Un único estado entre Ayer y Hoy.** Antes, cada cambio de ruta rehacía los datos y lo marcado en
+   Ayer se perdía al volver a Hoy. Ahora los conjuntos de fechas se crean una vez por carga de página
+   (`fechasDe()` en `dia-anterior.js`). Lo marcado en Ayer se ve en Hoy, en la fila y en la ficha: el 17
+   hecho en «Últimos 14 días» y la racha hasta ayer y la mejor racha actualizadas. `capturar.js` lo
+   comprueba: marcar «Meditar» en Ayer da racha 2 → Hoy 2 → ficha 2/2 con el jueves hecho, en los tres
+   tamaños y los dos temas (`G-1-…`, `G-2-…`, `G-3-…`). También comprueba los números de «Menjar» en
+   cada estado.
+2. **La rueda dentada de Ajustes vuelve a ser la de siempre** en la barra lateral, la misma de la 007 y de la
+   app, también activa con la pastilla amarilla. Se había sustituido por otro icono sin motivo.
+
+## Para la spec (además de la tabla de decisiones)
+
+- **Requisito explícito: un único estado.** Lo marcado o desmarcado en Ayer se ve al volver a Hoy, en la
+  fila (racha) y en la ficha («Últimos 14 días», racha y mejor racha), y al revés. Test e2e: marcar en
+  Ayer → volver a Hoy → la fila y la ficha muestran el 17 hecho y la racha correcta. Otro test igual
+  **sin conexión**.
+- **Regla: no cambiar nada de lo que ya existe** (iconos incluidos: la rueda dentada de Ajustes, en
+  cabecera y barra lateral, activa o no) salvo lo necesario para la 008.
+- research.md de la 008: el criterio para pasar a «ventana + resumen» (Q2).

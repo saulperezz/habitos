@@ -59,5 +59,37 @@ async (page) => {
     await page.screenshot({ path: `${OUT}medir-${o}-360.png` });
   }
   const espacio = Object.fromEntries(['A', 'B', 'C'].map((o) => [o, medidas[o] - medidas['006']]));
-  return { informe, errores: [...new Set(errores)], medidas, espacio };
+
+  // Los números de «Menjar» en cada estado (reglas acordadas).
+  const racha = () => page.locator('.fila:has([data-id="menjar"]) .racha b').innerText();
+  const cifras = () => page.evaluate(() => [...document.querySelectorAll('.hoja .cifra-caja b')].map((b) => b.textContent).join('/'));
+  const cuadre = {};
+  for (const [e, esperado] of [['A-hoy', '0'], ['A-ayer', '3'], ['A-ayer-marcado', '4'], ['A-hoy-despues', '5']]) {
+    await ir(`hoy/${e}`, 390, 844, 'claro');
+    cuadre[e] = `${await racha()} (esperado ${esperado})`;
+  }
+  for (const [e, esperado] of [['antes', '0/3'], ['hoy-marcado', '1/3'], ['despues', '5/5']]) {
+    await ir(`ficha/${e}`, 390, 844, 'claro');
+    cuadre[`ficha-${e}`] = `${await cifras()} (esperado ${esperado})`;
+  }
+
+  // Un único estado: marcar «Meditar» en Ayer → volver a Hoy → fila y ficha con el 17 hecho.
+  const coherencia = {};
+  for (const [w, h] of TAM) for (const tema of ['claro', 'oscuro']) {
+    await ir('hoy/A-ayer', w, h, tema);
+    await page.click('[data-acc="marcar-dia"][data-id="meditar"]');
+    const enAyer = await page.locator('.fila:has([data-id="meditar"]) .racha b').innerText();
+    await page.screenshot({ path: `${OUT}G-1-ayer-meditar-marcado-${tema}-${w}.png` });
+    await page.click('.conmutador a:has-text("Hoy")');
+    await page.waitForTimeout(200);
+    const enHoy = await page.locator('.fila:has([data-id="meditar"]) .racha b').innerText();
+    await page.screenshot({ path: `${OUT}G-2-hoy-tras-ayer-${tema}-${w}.png` });
+    await page.click('[data-acc="ficha"][data-id="meditar"]');
+    await page.waitForTimeout(500);
+    const ficha = await cifras();
+    const jueves = await page.evaluate(() => document.querySelectorAll('.hoja .dia')[12].classList.contains('si'));
+    await page.screenshot({ path: `${OUT}G-3-ficha-meditar-${tema}-${w}.png` });
+    coherencia[`${tema}-${w}`] = `Ayer ${enAyer} · Hoy ${enHoy} · ficha ${ficha} · 17 hecho ${jueves} (esperado 2 · 2 · 2/2 · true)`;
+  }
+  return { informe, errores: [...new Set(errores)], medidas, espacio, cuadre, coherencia };
 }

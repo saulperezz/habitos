@@ -41,23 +41,32 @@ function mejorRacha(fechas) {
 const rango = (a, b) => { const r = []; for (let d = a; d <= b; d = suma(d, 1)) r.push(d); return r; };
 const dic = (...ds) => ds.map((d) => `2026-12-${String(d).padStart(2, '0')}`);
 
+/* Un único estado de marcas para toda la sesión de la página: lo que se marca en Ayer se ve en Hoy,
+   en la fila y en la ficha, y al revés. preparar() rehace S en cada cambio de ruta, pero los conjuntos
+   de fechas se crean una sola vez (al cargar) y se reutilizan. Cada captura recarga la página. */
+let FECHAS = null;
+const fechasDe = (id, iniciales) => {
+  FECHAS ??= {};
+  FECHAS[id] ??= new Set(iniciales);
+  return FECHAS[id];
+};
 const _inicial = inicial;
 inicial = function () {
   const base = _inicial();
-  return {
+  const S0 = {
     ...base,
     calDia: HOY8,
     opcion: 'A', dia: 'hoy',
     habitos: [
-      { id: 'agua', nombre: 'Beber 2 L de agua', desc: '', creado: '2026-11-09', fechas: new Set(rango('2026-11-20', HOY8)) },
-      { id: 'caminar', nombre: 'Caminar 8.000 pasos', desc: 'Vale sumar el paseo de la mañana y el de vuelta del trabajo.', creado: '2026-11-09', fechas: new Set([...rango('2026-11-01', '2026-11-10'), ...rango('2026-11-12', HOY8)]) },
-      { id: 'leer', nombre: 'Leer 20 minutos', desc: 'Novela o ensayo, en papel.', creado: '2026-11-09', fechas: new Set([...rango('2026-11-10', '2026-11-24'), ...rango('2026-12-08', AYER8)]) },
-      { id: 'menjar', nombre: 'Menjar', desc: '', creado: '2026-11-09', fechas: new Set(dic(5, 6, 9, 10, 11, 14, 15, 16)) },
-      { id: 'meditar', nombre: 'Meditar 10 minutos', desc: 'Con la app o en silencio, sentado.', creado: '2026-11-09', fechas: new Set(dic(10, 11, 13, 16)) },
-      { id: 'pantallas', nombre: 'Sin pantallas tras las 23:00', desc: 'Dejar el móvil cargando fuera del dormitorio.', creado: '2026-12-16', fechas: new Set(dic(16)) },
+      { id: 'agua', nombre: 'Beber 2 L de agua', desc: '', creado: '2026-11-09', fechas: fechasDe('agua', rango('2026-11-20', HOY8)) },
+      { id: 'caminar', nombre: 'Caminar 8.000 pasos', desc: 'Vale sumar el paseo de la mañana y el de vuelta del trabajo.', creado: '2026-11-09', fechas: fechasDe('caminar', [...rango('2026-11-01', '2026-11-10'), ...rango('2026-11-12', HOY8)]) },
+      { id: 'leer', nombre: 'Leer 20 minutos', desc: 'Novela o ensayo, en papel.', creado: '2026-11-09', fechas: fechasDe('leer', [...rango('2026-11-10', '2026-11-24'), ...rango('2026-12-08', AYER8)]) },
+      { id: 'menjar', nombre: 'Menjar', desc: '', creado: '2026-11-09', fechas: fechasDe('menjar', dic(5, 6, 9, 10, 11, 14, 15, 16)) },
+      { id: 'meditar', nombre: 'Meditar 10 minutos', desc: 'Con la app o en silencio, sentado.', creado: '2026-11-09', fechas: fechasDe('meditar', dic(10, 11, 13, 16)) },
+      { id: 'pantallas', nombre: 'Sin pantallas tras las 23:00', desc: 'Dejar el móvil cargando fuera del dormitorio.', creado: '2026-12-16', fechas: fechasDe('pantallas', dic(16)) },
     ],
     archivados: [
-      { id: 'flexiones', nombre: '20 flexiones', archivado: 'Archivado el 16 de diciembre', creado: '2026-11-09', fechas: new Set(dic(8, 9, 12, 15)) },
+      { id: 'flexiones', nombre: '20 flexiones', archivado: 'Archivado el 16 de diciembre', creado: '2026-11-09', fechas: fechasDe('flexiones', dic(8, 9, 12, 15)) },
     ],
     tareas: [
       { id: 'mochila', titulo: 'Preparar la mochila del gimnasio', nota: '', fecha: HOY8, hora: null, estado: 'pendiente' },
@@ -74,6 +83,7 @@ inicial = function () {
       [HOY8]: 'Viernes por fin.',
     },
   };
+  return S0;
 };
 
 const _preparar = preparar;
