@@ -205,12 +205,21 @@ Estás en Hoy.' })`.
 - **Fecha fija al marcar**: cada toque en Ayer usa `vista.dia`, fijado al entrar, nunca
   `addDays(hoy, -1)` calculado en el momento. Un toque a las 23:59:59 que se envía a las 00:00:01
   guarda el 17, igual que Hoy ya hace con `today` (research D11 de la 005).
-- **Retraso de hasta 60 s**: si se toca en Ayer durante el primer minuto del día nuevo, la marca va a
-  la fecha que se ve (`vista.dia`), así que no se pierde nada. La vista se cierra en la siguiente
-  comprobación. Se acepta.
+- **Comprobación en cada marcado en Ayer** (ajuste del 2026-12-19): además de la comprobación cada
+  60 s y al volver a la app, cada toque en Ayer comprueba el día con `todayIn(timezone, new Date())`.
+  La marca se envía **primero**, con `vista.dia` (FR-038: va al día que se ve). Justo después, si el
+  día ha cambiado (`todayIn(…) !== addDays(vista.dia, 1)`), la vista vuelve a Hoy por el camino de D6
+  y sale el aviso. Así desaparece el hueco de hasta 60 s en el que se podía seguir marcando un
+  «ayer» que ya es anteayer: como mucho entra ese único toque, en el día que se veía.
+- La comprobación se hace en una función pura, `diaCambiado(vistaDia, hoyAhora)`, con test, y la
+  usan el temporizador, `visibilitychange` y el toque. El cierre y el aviso van en un único
+  `salirDeAyer({ aviso: true })`, para no cerrar dos veces si coinciden dos de las tres.
 
-Test (Vitest con temporizadores falsos, o e2e con `page.clock`): Ayer abierto a las 23:59, marcar,
-avanzar a las 00:01 → vuelve a Hoy, sale el aviso, y la operación de la cola lleva el día del 17.
+Tests (e2e con `page.clock`):
+- Ayer abierto a las 23:59, marcar, avanzar a las 00:01 sin tocar nada → vuelve a Hoy (temporizador
+  o `visibilitychange`), sale el aviso y la operación lleva el día del 17.
+- Ayer abierto, avanzar el reloj a las 00:00:30 (antes de la comprobación de 60 s) y marcar → la marca
+  lleva el día del 17 y, justo después, la vista vuelve a Hoy con el aviso.
 
 ## D8. Repaso desde Ayer (FR-021)
 
