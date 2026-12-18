@@ -2,6 +2,7 @@
 import { addDays, type Day } from '@/lib/dates';
 import type { Task } from '@/lib/db/types';
 import { isOverdue } from '@/features/tasks/queries';
+import { mejorRacha } from '@/lib/rachas';
 import type { Operacion } from './queue';
 
 export type Copia<T> = { datos: T; generadoEn: string };
@@ -11,17 +12,26 @@ export function elegirCopia<T>(props: Copia<T>, copia: Copia<T> | null): Copia<T
   return copia && Date.parse(copia.generadoEn) > Date.parse(props.generadoEn) ? copia : props;
 }
 
+/**
+ * Un hábito de Hoy. Desde la 008 la única fuente de «hecho hoy/ayer», de las rachas y de «Últimos 14
+ * días» es `hechos` (todas las fechas hechas hasta `today`). `done`, `streakBefore`, `recientes` y
+ * `mejorAntes` ya no se envían: solo los tienen las copias anteriores a la 008 (se leen con
+ * `hechosDe`, que nunca usa `streakBefore`).
+ */
 export type HabitoHoy = {
   id: string;
   name: string;
   description: string | null;
   position: number;
+  /** Todas las fechas hechas hasta `today`. Las copias anteriores a la 008 no lo tienen. */
+  hechos?: Day[];
+  // Hasta la fase 3 de la 008 todavía se envían (la interfaz los lee); después, solo copias antiguas.
   done: boolean;
-  /** Racha que termina el día anterior a `today`. */
+  /** Racha que termina el día anterior a `today`. No se lee con `hechos` (valor inflado en copias antiguas). */
   streakBefore: number;
-  /** Días hechos de los 13 anteriores a `today` (ficha). No está en las copias anteriores a la 006. */
+  /** Días hechos de los 13 anteriores a `today`. No está en las copias anteriores a la 006. */
   recientes?: Day[];
-  /** La racha más larga antes de `today`, dentro del último año (ficha). */
+  /** La racha más larga antes de `today`. */
   mejorAntes?: number;
 };
 
@@ -31,12 +41,36 @@ export type HabitoArchivado = {
   name: string;
   description: string | null;
   position: number;
+  hechos?: Day[];
   done?: boolean;
   streakBefore?: number;
   recientes?: Day[];
   mejorAntes?: number;
   archivedAt?: string | null;
 };
+
+/** Lo que `hechosDe`, `hechoEl` y `mejorDe` necesitan de un hábito. */
+type ConHechos = Partial<Pick<HabitoHoy, 'hechos' | 'done' | 'recientes' | 'mejorAntes'>>;
+
+/**
+ * El conjunto efectivo de días hechos (research D4). Con `hechos`, ese. Sin él (copia anterior a la
+ * 008): `recientes ∪ (done ? {today} : ∅)`; nunca `streakBefore`, que es el valor inflado.
+ */
+export function hechosDe(h: ConHechos, today: Day): ReadonlySet<Day> {
+  if (h.hechos) return new Set(h.hechos);
+  const conjunto = new Set(h.recientes ?? []);
+  if (h.done) conjunto.add(today);
+  return conjunto;
+}
+
+export function hechoEl(h: ConHechos, dia: Day, today: Day): boolean {
+  return hechosDe(h, today).has(dia);
+}
+
+/** La mejor racha: `max(mejorAntes ?? 0, mejorRacha(conjunto))`; `mejorAntes` solo existe en copias antiguas. */
+export function mejorDe(h: ConHechos, today: Day): number {
+  return Math.max(h.mejorAntes ?? 0, mejorRacha(hechosDe(h, today)));
+}
 
 export type DatosHoy = {
   today: Day;

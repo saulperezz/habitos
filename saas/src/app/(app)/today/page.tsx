@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { requireSession } from '@/lib/server/session';
-import { listArchivedHabits, listHabits } from '@/features/habits/queries';
+import { listHabitsConHechos } from '@/features/habits/queries';
 import { getReview } from '@/features/review/queries';
 import { listOverdueCandidates } from '@/features/tasks/queries';
-import { addDays, currentStreak, longestStreak } from '@/lib/dates';
+import { addDays } from '@/lib/dates';
+import { mejorRacha, rachaActual } from '@/lib/rachas';
 import { TodayView } from './today-view';
 
 export const metadata: Metadata = { title: 'Hoy' };
@@ -11,13 +12,14 @@ export const metadata: Metadata = { title: 'Hoy' };
 export default async function TodayPage() {
   const { db, profile, today, nowTime, reviewDay } = await requireSession();
   const generadoEn = new Date().toISOString();
-  const [habits, archivados, review, tasks] = await Promise.all([
-    listHabits(db, { from: addDays(today, -365), to: today }),
-    listArchivedHabits(db),
+  const [todos, review, tasks] = await Promise.all([
+    listHabitsConHechos(db, today, { incluirArchivados: true }),
     getReview(db, reviewDay),
     listOverdueCandidates(db, today),
   ]);
 
+  const habits = todos.filter((h) => h.archived_at === null);
+  const archivados = todos.filter((h) => h.archived_at !== null);
   const yesterday = addDays(today, -1);
   const hace13 = addDays(today, -13);
   const items = habits.map((h) => {
@@ -28,17 +30,19 @@ export default async function TodayPage() {
       name: h.name,
       description: h.description,
       position: h.position,
+      hechos: h.days,
       done: days.has(today),
-      streakBefore: currentStreak(days, yesterday),
+      streakBefore: rachaActual(days, yesterday),
       recientes: anteriores.filter((d) => d >= hace13),
-      mejorAntes: longestStreak(new Set(anteriores)),
+      mejorAntes: mejorRacha(new Set(anteriores)),
     };
   });
-  const archived = archivados.map(({ id, name, description, position, archived_at }) => ({
+  const archived = archivados.map(({ id, name, description, position, archived_at, days }) => ({
     id,
     name,
     description,
     position,
+    hechos: days,
     archivedAt: archived_at,
   }));
   const reviewDue =

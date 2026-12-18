@@ -64,7 +64,7 @@ los datos de Hoy (research D1, D2 y D4).
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T003 [P] Crear `tests/rachas.test.ts` con la tabla completa de `contracts/README.md` («Menjar» =
+- [X] T003 [P] Crear `tests/rachas.test.ts` con la tabla completa de `contracts/README.md` («Menjar» =
   {5, 6, 9, 10, 11, 14, 15, 16} de diciembre de 2026). Casos:
   - {14, 15, 16, 18} → 1 y 3;
   - Menjar en el 18 → 0 y 3;
@@ -80,7 +80,7 @@ los datos de Hoy (research D1, D2 y D4).
     nuevo y la mejor racha conserva la anterior.
 
   Falla porque `src/lib/rachas.ts` no existe.
-- [ ] T004 [P] Crear `tests/habits-queries.test.ts` con un doble de `db` (cadena `from().select()…`
+- [X] T004 [P] Crear `tests/habits-queries.test.ts` con un doble de `db` (cadena `from().select()…`
   que registra las llamadas a `.range(desde, hasta)`) para `listHabitsConHechos(db, hasta)`:
   - páginas de 1000, 1000 y 3 filas → 2003 fechas repartidas por hábito, ordenadas, y 3 llamadas a
     `.range` (0–999, 1000–1999, 2000–2999);
@@ -92,7 +92,7 @@ los datos de Hoy (research D1, D2 y D4).
   - solo `day <= hasta`, y orden `(habit_id, day)` (research D2).
 
   Falla porque la función no existe.
-- [ ] T005 [P] Ampliar `tests/offline-overlay.test.ts` con `hechosDe(h)` y `hechoEl(h, dia)`:
+- [X] T005 [P] Ampliar `tests/offline-overlay.test.ts` con `hechosDe(h)` y `hechoEl(h, dia)`:
   - con `hechos` devuelve ese conjunto;
   - sin `hechos` (copia anterior a la 008) devuelve `recientes ∪ (done ? {today} : ∅)` y **nunca**
     usa `streakBefore` (caso: `streakBefore: 3`, `recientes` sin H−1 → `rachaActual` 0);
@@ -102,13 +102,13 @@ los datos de Hoy (research D1, D2 y D4).
 
 ### Implementación
 
-- [ ] T006 Crear `src/lib/rachas.ts` con `type Hechos = ReadonlySet<Day>`,
+- [X] T006 Crear `src/lib/rachas.ts` con `type Hechos = ReadonlySet<Day>`,
   `rachaActual(hechos, dia)` (FR-002: desde `dia` si está hecho; si no, desde `dia − 1`; `dia − 1`
   sin hacer → 0) y `mejorRacha(hechos)` (FR-003). Solo depende de `addDays` de `src/lib/dates.ts`.
   T003 pasa a verde.
-- [ ] T007 Quitar `currentStreak` y `longestStreak` de `src/lib/dates.ts` y sus tests de
+- [X] T007 Quitar `currentStreak` y `longestStreak` de `src/lib/dates.ts` y sus tests de
   `tests/dates.test.ts`, que ya cubre `tests/rachas.test.ts` (research D1).
-- [ ] T008 Añadir `listHabitsConHechos(db, hasta: Day)` en `src/features/habits/queries.ts`:
+- [X] T008 Añadir `listHabitsConHechos(db, hasta: Day)` en `src/features/habits/queries.ts`:
   - hábitos activos como `listHabits`, o también los archivados con `{ incluirArchivados: true }` (M6);
   - `habit_logs` (`habit_id, day`) con `day <= hasta` y `in('habit_id', …)`, ordenados por
     `habit_id` y `day`, paginando con `.range(i, i + 999)` hasta recibir una página de menos de 1000
@@ -116,7 +116,7 @@ los datos de Hoy (research D1, D2 y D4).
   - devuelve `HabitWithLogs[]`, cada hábito con sus `days` ordenados.
 
   `listHabits` no cambia (FR-024). T004 pasa a verde.
-- [ ] T009 En `src/lib/offline/overlay.ts`:
+- [X] T009 En `src/lib/offline/overlay.ts`:
   - añadir `hechos?: Day[]` a `HabitoHoy` y `HabitoArchivado`;
   - dejar `done`, `streakBefore`, `recientes` y `mejorAntes` como opcionales, documentados como
     «solo copias anteriores a la 008»;
@@ -124,7 +124,7 @@ los datos de Hoy (research D1, D2 y D4).
     según data-model.md, «Reglas de lectura».
 
   T005 pasa a verde.
-- [ ] T010 En `src/app/(app)/today/page.tsx`:
+- [X] T010 En `src/app/(app)/today/page.tsx`:
   - sustituir `listHabits(db, { from: addDays(today, -365), to: today })` por
     `listHabitsConHechos(db, today)`;
   - enviar en cada hábito `hechos: h.days` en vez de `done`, `streakBefore`, `recientes` y

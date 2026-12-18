@@ -27,6 +27,48 @@ export async function listHabits(db: DB, range?: { from: Day; to: Day }): Promis
   return habits.map((h) => ({ ...h, days: (byHabit.get(h.id) ?? []).sort() }));
 }
 
+/** `max_rows` de Supabase (y el valor por defecto del proyecto alojado): tamaño de página de las lecturas. */
+const PAGINA = 1000;
+
+/**
+ * Los hábitos con **todas** sus fechas hechas hasta `hasta` (spec 008, research D2), para las rachas
+ * de Hoy. Solo activos, o también los archivados con `incluirArchivados`. Las marcas se leen
+ * paginadas de 1000 en 1000, ordenadas por `(habit_id, day)`, hasta recibir una página incompleta:
+ * una sola petición mientras haya menos de 1000 filas. `listHabits` (y por tanto la API) no cambia.
+ */
+export async function listHabitsConHechos(
+  db: DB,
+  hasta: Day,
+  opciones: { incluirArchivados?: boolean } = {},
+): Promise<HabitWithLogs[]> {
+  let consulta = db.from('habits').select('*');
+  if (!opciones.incluirArchivados) consulta = consulta.is('archived_at', null);
+  const habits = check(await consulta.order('position').order('created_at'));
+  if (habits.length === 0) return [];
+
+  const ids = habits.map((h) => h.id);
+  const porHabito = new Map<string, Day[]>();
+  for (let desde = 0; ; desde += PAGINA) {
+    const pagina = check(
+      await db
+        .from('habit_logs')
+        .select('habit_id, day')
+        .lte('day', hasta)
+        .in('habit_id', ids)
+        .order('habit_id')
+        .order('day')
+        .range(desde, desde + PAGINA - 1),
+    );
+    for (const l of pagina) {
+      const dias = porHabito.get(l.habit_id);
+      if (dias) dias.push(l.day);
+      else porHabito.set(l.habit_id, [l.day]);
+    }
+    if (pagina.length < PAGINA) break;
+  }
+  return habits.map((h) => ({ ...h, days: porHabito.get(h.id) ?? [] }));
+}
+
 export async function listArchivedHabits(db: DB): Promise<Habit[]> {
   return check(
     await db.from('habits').select('*').not('archived_at', 'is', null).order('position').order('created_at'),

@@ -4,13 +4,17 @@ import {
   aplicarPendientesTareas,
   avanzarDia,
   elegirCopia,
+  hechoEl,
+  hechosDe,
   hoyConPendientes,
+  mejorDe,
   type DatosHoy,
   type DatosTareas,
   repasoPendiente,
 } from '@/lib/offline/overlay';
 import type { CambioNuevo, Operacion } from '@/lib/offline/queue';
 import type { Task } from '@/lib/db/types';
+import { rachaActual } from '@/lib/rachas';
 
 // Una copia de otra cuenta no llega aquí: la clave del almacén `copias` es [userId, vista].
 describe('elegirCopia(props, copia)', () => {
@@ -328,5 +332,43 @@ describe('006: repasoPendiente(datos, diaRepaso, hechoLocal)', () => {
     };
     const visto = aplicarPendientesHoy(datos([true, false]), [marcado]);
     expect(repasoPendiente(visto, dia, null)).toBe(false);
+  });
+});
+
+describe('008: hechosDe(h, today), hechoEl(h, dia, today) y mejorDe(h, today)', () => {
+  const base = { id: 'm', name: 'Menjar', description: null, position: 0 };
+
+  it('con `hechos` devuelve ese conjunto, sin mirar nada más', () => {
+    const h = { ...base, hechos: ['2026-12-14', '2026-12-15', '2026-12-16'] };
+    expect([...hechosDe(h, '2026-12-18')]).toEqual(['2026-12-14', '2026-12-15', '2026-12-16']);
+    expect(hechoEl(h, '2026-12-15', '2026-12-18')).toBe(true);
+    expect(hechoEl(h, '2026-12-17', '2026-12-18')).toBe(false);
+    expect(mejorDe(h, '2026-12-18')).toBe(3);
+  });
+
+  it('copia anterior a la 008: recientes ∪ (done ? {today} : ∅)', () => {
+    const h = { ...base, done: true, streakBefore: 0, recientes: ['2026-12-15'] };
+    expect([...hechosDe(h, '2026-12-18')].sort()).toEqual(['2026-12-15', '2026-12-18']);
+    expect(hechoEl(h, '2026-12-18', '2026-12-18')).toBe(true);
+    expect(hechoEl(h, '2026-12-17', '2026-12-18')).toBe(false);
+    const sin = { ...base, done: false, streakBefore: 0 }; // anterior a la 006: ni recientes
+    expect([...hechosDe(sin, '2026-12-18')]).toEqual([]);
+  });
+
+  it('copia anterior a la 008: NUNCA usa streakBefore (el valor inflado)', () => {
+    const h = { ...base, done: false, streakBefore: 3, recientes: ['2026-12-14', '2026-12-15', '2026-12-16'] };
+    // El 17 no está hecho: la racha de hoy (18) es 0 aunque streakBefore diga 3.
+    expect(rachaActual(hechosDe(h, '2026-12-18'), '2026-12-18')).toBe(0);
+    const sinRecientes = { ...base, done: false, streakBefore: 3 };
+    expect(rachaActual(hechosDe(sinRecientes, '2026-12-18'), '2026-12-18')).toBe(0);
+  });
+
+  it('mejorDe en copias antiguas = max(mejorAntes ?? 0, mejorRacha(conjunto))', () => {
+    const antigua = { ...base, done: true, streakBefore: 1, recientes: ['2026-12-17'], mejorAntes: 6 };
+    expect(mejorDe(antigua, '2026-12-18')).toBe(6); // hechos {17, 18} = 2; mejorAntes 6
+    const corta = { ...base, done: true, streakBefore: 1, recientes: ['2026-12-17'], mejorAntes: 1 };
+    expect(mejorDe(corta, '2026-12-18')).toBe(2);
+    const sinMejor = { ...base, done: true, streakBefore: 0 };
+    expect(mejorDe(sinMejor, '2026-12-18')).toBe(1);
   });
 });
