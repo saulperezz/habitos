@@ -4,6 +4,7 @@ import { requireSession } from '@/lib/server/session';
 import { isOverdue, listTasksInRange } from '@/features/tasks/queries';
 import { listNotes } from '@/features/notes/queries';
 import { formatDay, formatMonth, isValidDay, monthGrid, shiftMonth } from '@/lib/dates';
+import { DialogoTarea } from '@/components/dialogo-tarea';
 import { TaskForm } from '@/components/task-form';
 import { TaskItem } from '@/components/task-item';
 import { Cabecera } from '@/components/ui/cabecera';
@@ -35,8 +36,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const note = notes.find((n) => n.day === selected);
 
   return (
-    <div>
+    <>
       <Cabecera titulo="Calendario" />
+      <div className="cal-mes">
       <div className="mes-cabeza">
         <Link href={`/calendar?m=${shiftMonth(month, -1)}`} className="icono-btn relleno" aria-label="Mes anterior">
           <Icono nombre="atras" grosor={2.4} />
@@ -100,6 +102,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         </p>
         <BloqueoSinConexion />
       </div>
+      </div>
 
       {selectedInMonth && (
         <SoloConConexion>
@@ -117,7 +120,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               </div>
             )}
             <div className="mt-2">
-              <TaskForm key={selected} today={today} fixedDate={selected} />
+              <TaskForm key={selected} today={today} fixedDate={selected} pantalla="calendario" />
             </div>
             <Link href={`/notes?d=${selected}`} className="nota-dia">
               <b>Diario</b>
@@ -126,6 +129,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           </section>
         </SoloConConexion>
       )}
-    </div>
+      <DialogoTarea pantalla="calendario" today={today} />
+    </>
   );
 }

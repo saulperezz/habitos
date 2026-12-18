@@ -586,4 +586,22 @@ con la tarea más conservadora posible:
 - **Almacén de borradores con fábrica** (fase 2): `crearAlmacen(nuevoId)` es la parte pura y se prueba
   en Vitest; `borradores` es la instancia de la aplicación.
 
+- **Fase 3**: `.gestionar-escritorio` se pinta también con 0 hábitos si hay archivados (la copia del
+  móvil los enseña, así que la de escritorio no puede perderlos). Las dos copias de la gestión
+  comparten estado en `TodayView` (archivados abierto y borrado); el diálogo de borrar se pinta una vez.
+- **Fase 3**: la grilla de Hoy tiene un área `red` para la pastilla de red (no estaba en el
+  mockup, que no la dibuja); sin pastilla ocupa 0 px. Los selectores por pantalla usan
+  `main.pantalla:has(> .bloque-tareas)` en lugar de `[data-vista]`, que solo existe en los mockups.
+- **Fase 4**: el botón «Añadir tarea» del carril de Hoy abre el borrador con la fecha de hoy ya
+  puesta (es el carril de «Tareas de hoy»); se puede cambiar en el diálogo.
+- **Fase 4**: `edicion`/`alta` comparten `FormularioTarea`; la edición guarda su «enviado» en el
+  almacén (`fijarEnviado`, `fijarError`, añadidos con prueba) y mantiene «guardar al salir» solo en
+  la lista del móvil. La tarea en edición se guarda en un mapa en memoria de `envio-tarea.ts` para
+  que el diálogo pueda enviarla y borrarla.
+- **Fase 4**: al cambiar de día en el calendario se cierra el borrador del día anterior, como antes
+  (la barra se remontaba con `key`).
+- **Fase 4**: `TasksView` y la página del calendario devuelven un fragmento en lugar de `<div>`, para
+  que cabecera, columna y carril sean hijos directos de `main` (la rejilla); sin estilos propios, el
+  móvil no cambia.
+
 (se van anotando aquí)

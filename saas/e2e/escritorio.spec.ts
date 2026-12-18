@@ -1,7 +1,7 @@
 // Pruebas de la vista de escritorio (007, FR-102). Se escriben por fases y se ejecutan en la fase 9
 // (necesitan las sesiones de prueba1 y prueba2: quickstart §0). Cada cuenta, en su describe.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { datosCuenta, rutaSesion } from './utilidades';
+import { crearTitulo, datosCuenta, rutaSesion } from './utilidades';
 
 const ESCRITORIO = { width: 1280, height: 800 };
 const MOVIL = { width: 390, height: 844 };
@@ -253,5 +253,115 @@ test.describe('Nuevo hábito al cambiar el ancho (prueba2)', () => {
     const creados = lista.filter((h) => h.name === nombre);
     expect(creados).toHaveLength(1);
     for (const h of creados) await page.request.delete(`/api/v1/habits/${h.id}`);
+  });
+});
+
+// FR-102 (c) y (d), US3, US7-9, US7-10, SC-007: el diálogo de tarea y el carril de Tareas y Calendario.
+test.describe('Tareas y Calendario en escritorio (prueba2)', () => {
+  test.use({ storageState: rutaSesion('prueba2'), viewport: ESCRITORIO });
+
+  test('«Nueva tarea» conserva el texto y el foco al cambiar el ancho y no duplica', async ({ page }) => {
+    const titulo = crearTitulo();
+    await page.goto('/tasks');
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-abre="tarea:nueva:tareas"]:visible').first().click();
+    const dialogo = page.getByRole('dialog', { name: 'Nueva tarea' });
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByLabel('Título').fill(titulo);
+    await dialogo.getByLabel(/Nota/).fill('nota de prueba');
+    await expect(dialogo.getByLabel(/Nota/)).toBeFocused();
+
+    // Estrecho: el formulario aparece en la lista, con el mismo texto y el foco en la nota.
+    await page.setViewportSize({ width: 900, height: 800 });
+    const enLista = page.locator('main form[aria-label="Nueva tarea"]');
+    await expect(enLista).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(enLista.getByLabel('Título')).toHaveValue(titulo);
+    await expect(enLista.getByLabel(/Nota/)).toHaveValue('nota de prueba');
+    await expect(enLista.getByLabel(/Nota/)).toBeFocused();
+
+    // Y otra vez ancho: el diálogo.
+    await page.setViewportSize(ESCRITORIO);
+    await expect(page.getByRole('dialog', { name: 'Nueva tarea' })).toBeVisible();
+    await expect(page.getByRole('dialog').getByLabel('Título')).toHaveValue(titulo);
+
+    // Enviar mientras se cambia el ancho crea una sola tarea.
+    await Promise.all([page.getByRole('dialog').getByRole('button', { name: 'Añadir tarea' }).click(), page.setViewportSize({ width: 900, height: 800 })]);
+    await expect(page.locator('main form[aria-label="Nueva tarea"]')).toHaveCount(0);
+    const respuesta = (await (await page.request.get('/api/v1/tasks')).json()) as { id: string; title: string }[] | { data: { id: string; title: string }[] };
+    const lista = Array.isArray(respuesta) ? respuesta : respuesta.data;
+    const creadas = lista.filter((t) => t.title === titulo);
+    expect(creadas).toHaveLength(1);
+    for (const t of creadas) await page.request.delete(`/api/v1/tasks/${t.id}`);
+  });
+
+  test('«Nueva tarea» y «Editar tarea» siguen las reglas de los diálogos', async ({ page }) => {
+    await page.goto('/tasks');
+    await page.waitForLoadState('networkidle');
+    await comprobarDialogo(page, page.locator('[data-abre="tarea:nueva:tareas"]:visible').first(), 'Nueva tarea');
+
+    // Con cambios, Esc y el velo no cierran; ✕ sí.
+    await page.locator('[data-abre="tarea:nueva:tareas"]:visible').first().click();
+    const dialogo = page.getByRole('dialog', { name: 'Nueva tarea' });
+    await dialogo.getByLabel('Título').fill('e2e-descartar');
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toBeVisible();
+    await page.mouse.click(20, 20);
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(dialogo).toBeHidden();
+
+    const titulo = page.locator('.tarea-abrir:visible').first();
+    test.skip((await titulo.count()) === 0, 'prueba2 no tiene tareas pendientes');
+    await comprobarDialogo(page, titulo, 'Editar tarea');
+  });
+
+  test('«Nueva tarea» desde el carril de Hoy y desde el día 15 del calendario', async ({ page }) => {
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    await comprobarDialogo(page, page.locator('[data-abre="tarea:nueva:hoy"]:visible').first(), 'Nueva tarea');
+
+    await page.goto('/calendar');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('link', { name: /^15 de|^\w+, 15 /i }).first().click().catch(() => page.locator('.celda', { hasText: /^15/ }).first().click());
+    await page.locator('[data-abre="tarea:nueva:calendario"]:visible').first().click();
+    const dialogo = page.getByRole('dialog', { name: 'Nueva tarea' });
+    await expect(dialogo).toBeVisible();
+    // La fecha viene dada: no se muestra el selector de fecha.
+    await expect(dialogo.getByRole('group', { name: 'Fecha' })).toHaveCount(0);
+    await dialogo.getByRole('button', { name: 'Cerrar' }).click();
+  });
+
+  test('el carril de /tasks y el del día de /calendar miden 290 px a la derecha; el botón del día cambia de texto', async ({ page }) => {
+    await page.goto('/tasks');
+    await page.waitForLoadState('networkidle');
+    const carril = await page.locator('.tareas-carril').boundingBox();
+    if (carril && carril.height > 0) {
+      expect(Math.round(carril.width)).toBe(290);
+      expect(carril.x).toBeGreaterThan(ESCRITORIO.width / 2);
+    }
+    await page.goto('/calendar');
+    await page.waitForLoadState('networkidle');
+    const dia = (await page.locator('.dia-lista').boundingBox())!;
+    expect(Math.round(dia.width)).toBe(290);
+    expect(dia.x).toBeGreaterThan(ESCRITORIO.width / 2);
+    await expect(page.locator('.dia-lista input:visible')).toHaveAttribute('placeholder', 'Añadir tarea…');
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect(page.locator('.dia-lista input:visible')).toHaveAttribute('placeholder', 'Añadir tarea para este día…');
+    const mes = (await page.locator('.cal-mes').boundingBox())!;
+    const diaDebajo = (await page.locator('.dia-lista').boundingBox())!;
+    expect(diaDebajo.y).toBeGreaterThanOrEqual(mes.y + mes.height);
+  });
+
+  test('el Tab va de la columna principal al carril', async ({ page }) => {
+    await page.goto('/tasks');
+    await page.waitForLoadState('networkidle');
+    const orden = await page.evaluate(() => {
+      const principal = document.querySelector('.tareas-principal');
+      const carril = document.querySelector('.tareas-carril');
+      if (!principal || !carril) return true;
+      return !!(principal.compareDocumentPosition(carril) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(orden).toBe(true);
   });
 });

@@ -76,6 +76,9 @@ export function crearAlmacen(nuevoId: () => string = randomId) {
       if (b) con(clave, { valores: { ...b.valores, ...cambios } });
     },
     enfocar: (clave: string, campo: string | null) => con(clave, { campo }),
+    /** Edición: lo último enviado (se fija al enviar y se revierte si falla). */
+    fijarEnviado: (clave: string, enviado: Valores) => con(clave, { enviado }),
+    fijarError: (clave: string, error: string | null) => con(clave, { error }),
 
     /** Devuelve lo que hay que enviar, o `null` si no hay borrador o ya hay un envío en curso. */
     empezarEnvio(clave: string): { idAlta: string | null; valores: Valores } | null {

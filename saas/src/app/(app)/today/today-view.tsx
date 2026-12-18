@@ -5,6 +5,8 @@ import { borradores, useBorrador } from '@/lib/borradores';
 import { filasPorColumna } from '@/lib/escritorio';
 import { NeedsConnection } from '@/components/needs-connection';
 import { useCopia, useOffline } from '@/components/offline-provider';
+import { DialogoTarea } from '@/components/dialogo-tarea';
+import { abrirAlta } from '@/components/envio-tarea';
 import { TaskItem } from '@/components/task-item';
 import { Cabecera } from '@/components/ui/cabecera';
 import { Fila } from '@/components/ui/fila';
@@ -216,6 +218,17 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
             </p>
           </div>
         )}
+        {/* Solo escritorio: en el móvil Hoy no tiene formulario de tarea (FR-023). */}
+        <button
+          type="button"
+          className="btn suave ancho mt-2 hidden lg:flex"
+          aria-haspopup="dialog"
+          data-abre="tarea:nueva:hoy"
+          onClick={() => abrirAlta('hoy', { title: '', note: '', dueDate: today, dueTime: '' })}
+        >
+          <Icono nombre="mas" grosor={2.4} />
+          Añadir tarea
+        </button>
       </div>
 
       {/* Móvil: la gestión al final, como siempre. Con la vista de escritorio esta copia se oculta. */}
@@ -224,6 +237,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
         {hacerRepaso}
       </div>
 
+      <DialogoTarea pantalla="hoy" today={today} />
       {aBorrar && <ConfirmarBorrado habit={aBorrar} onCerrar={() => setABorrar(null)} />}
       {enFicha && (
         <FichaHabito key={enFicha.id} habit={enFicha} ids={habits.map((h) => h.id)} today={today} onCerrar={() => setHoja(null)} />

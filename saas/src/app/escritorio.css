@@ -6,6 +6,13 @@
    `tablero.css` no se toca. Lo vigila tests/escritorio-css.test.ts.
    ===================================================================== */
 
+/* Envoltorios de Tareas y Calendario (T041, T042): por debajo de 1024 px no forman caja. */
+.tareas-principal,
+.tareas-carril,
+.cal-mes {
+  display: contents;
+}
+
 /* Envoltorios de Hoy (T027): por debajo de 1024 px no forman caja, así que el móvil queda igual. */
 .bloque-resumen,
 .bloque-habitos,
@@ -305,5 +312,122 @@
   }
   .bloque-tareas .seccion-titulo {
     margin-top: 2px;
+  }
+}
+
+/* =====================================================================
+   Tareas y Calendario: columna principal y carril de 290 px (desde 1280 px; debajo, el carril va
+   al final). El orden del DOM es el visual y el del Tab (FR-036).
+   ===================================================================== */
+@media (min-width: 1024px) {
+  main.pantalla:has(> .tareas-principal),
+  main.pantalla:has(> .cal-mes) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+  }
+  main.pantalla:has(> .tareas-principal) > .cabecera,
+  main.pantalla:has(> .cal-mes) > .cabecera {
+    grid-area: cab;
+    min-height: 0;
+    padding-bottom: 6px;
+  }
+  main.pantalla:has(> .tareas-principal) > [data-estado-red],
+  main.pantalla:has(> .cal-mes) > [data-estado-red] {
+    grid-area: red;
+  }
+
+  /* Tareas */
+  main.pantalla:has(> .tareas-principal) {
+    grid-template-areas: 'cab' 'red' 'pri' 'car';
+  }
+  .tareas-principal {
+    grid-area: pri;
+    display: block;
+    min-width: 0;
+  }
+  .tareas-carril {
+    grid-area: car;
+    display: block;
+    margin-top: var(--espacio-bloque);
+  }
+  .tareas-carril:empty {
+    display: none;
+  }
+
+  /* Calendario */
+  main.pantalla:has(> .cal-mes) {
+    grid-template-areas: 'cab' 'red' 'mes' 'dia';
+  }
+  .cal-mes {
+    grid-area: mes;
+    display: block;
+    min-width: 0;
+  }
+  main.pantalla:has(> .cal-mes) > .dia-lista {
+    grid-area: dia;
+    min-width: 0;
+  }
+  .dia-lista h2 {
+    margin-top: 20px;
+  }
+  .mes {
+    padding: 10px 10px 12px;
+  }
+  .mes-rejilla {
+    row-gap: 4px;
+    column-gap: 4px;
+  }
+  .celda {
+    min-height: 80px;
+    padding-top: 10px;
+    gap: 8px;
+  }
+  .mes .bloqueo p {
+    max-width: 40ch;
+  }
+
+  /* Diálogo de tarea: el formulario no lleva fondo ni marco propios. */
+  .hoja .formulario.en-linea {
+    padding: 0;
+    margin-top: 14px;
+    background: none;
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .celda:not([aria-current]):hover,
+    .nota-dia:hover,
+    .nueva-tarea:hover {
+      background: var(--color-superficie-2);
+    }
+  }
+}
+
+@media (min-width: 1280px) {
+  main.pantalla:has(> .tareas-principal) {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-areas: 'cab cab' 'red red' 'pri car';
+  }
+  /* El carril empieza a la altura de la barra «Añadir tarea». */
+  .tareas-carril {
+    margin-top: 4px;
+  }
+  .tareas-carril .plegable:first-child {
+    margin-top: 8px;
+  }
+
+  main.pantalla:has(> .cal-mes) {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-areas: 'cab cab' 'red red' 'mes dia';
+  }
+  /* Sin conexión no hay día elegido: el mes ocupa todo el ancho. */
+  main.pantalla:has(> .cal-mes):not(:has(> .dia-lista)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'cab' 'red' 'mes';
+  }
+  .dia-lista h2 {
+    margin-top: 15px;
   }
 }

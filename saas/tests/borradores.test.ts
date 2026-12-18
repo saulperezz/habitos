@@ -101,6 +101,16 @@ describe('borradores de formulario (007, data-model)', () => {
     expect(almacen.masReciente('tarea:')).toBeUndefined();
   });
 
+  it('fijarEnviado y fijarError actualizan solo esos campos', () => {
+    const antes = { title: 'a' };
+    almacen.abrir('tarea:editar:7', { valores: antes, alta: false, antes });
+    almacen.fijarEnviado('tarea:editar:7', { title: 'b' });
+    almacen.fijarError('tarea:editar:7', 'mal');
+    expect(almacen.leer('tarea:editar:7')).toMatchObject({ antes, enviado: { title: 'b' }, error: 'mal', valores: antes });
+    almacen.fijarError('tarea:editar:7', null);
+    expect(almacen.leer('tarea:editar:7')?.error).toBeNull();
+  });
+
   it('avisa a los suscriptores en cada cambio y se puede dejar de escuchar', () => {
     let avisos = 0;
     const baja = almacen.suscribir(() => avisos++);
