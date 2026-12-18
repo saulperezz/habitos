@@ -1,7 +1,7 @@
 'use client';
 import { NeedsConnection } from '@/components/needs-connection';
 import { Icono } from '@/components/ui/iconos';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { markBackupExportedAction } from '@/features/profile/actions';
 import { saveNoteAction } from '@/features/notes/actions';
 import { clearPendingIfUnchanged, getDeviceId, listPending } from '@/features/notes/pending-store';
@@ -61,6 +61,12 @@ function download(file: File) {
 export function ExportBackup({ userId, maxBytes, lastExportedAt, showReminder, timezone }: Props) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Message | null>(null);
+  // El texto de escritorio depende del dispositivo; en el servidor y al hidratar, el de descargas.
+  const ios = useSyncExternalStore(
+    () => () => {},
+    isIOS,
+    () => false,
+  );
 
   const lastDate = lastExportedAt
     ? new Date(lastExportedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: timezone })
@@ -112,8 +118,13 @@ export function ExportBackup({ userId, maxBytes, lastExportedAt, showReminder, t
         </div>
       )}
       <p>
-        {lastDate ? `Última copia: ${lastDate}.` : 'Aún no has hecho ninguna copia.'} Se descarga un archivo que puedes
-        guardar en Archivos o iCloud.
+        {lastDate ? `Última copia: ${lastDate}.` : 'Aún no has hecho ninguna copia.'}{' '}
+        <span className="lg:hidden">Se descarga un archivo que puedes guardar en Archivos o iCloud.</span>
+        <span className="hidden lg:inline">
+          {ios
+            ? 'Se descarga un archivo que puedes guardar en Archivos o iCloud.'
+            : 'Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.'}
+        </span>
       </p>
       <NeedsConnection>
         <button type="button" className="btn negro ancho" disabled={busy} onClick={exportBackup}>

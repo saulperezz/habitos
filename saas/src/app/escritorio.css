@@ -6,6 +6,12 @@
    `tablero.css` no se toca. Lo vigila tests/escritorio-css.test.ts.
    ===================================================================== */
 
+/* Columnas de Ajustes (T062): por debajo de 1024 px no forman caja. */
+.ajustes-izq,
+.ajustes-der {
+  display: contents;
+}
+
 /* Zonas del Repaso (T058): por debajo de 1024 px no forman caja y el repaso queda como siempre. */
 .repaso-zonas,
 .repaso-der {
@@ -720,5 +726,42 @@
   }
   .repaso-fondo-negro .btn.texto {
     color: var(--color-tinta-texto-2);
+  }
+}
+
+/* =====================================================================
+   Ajustes: título arriba, pastilla de red y las tarjetas en dos columnas rellenas por columnas
+   (izquierda: Cuenta, Repaso diario y Avisos; derecha: Copia de seguridad y Zona peligrosa).
+   ===================================================================== */
+@media (min-width: 1024px) {
+  main.pantalla:has(> .ajustes-izq) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'tit tit' 'red red' 'izq der';
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+  }
+  main.pantalla:has(> .ajustes-izq) > .titulo-pantalla {
+    grid-area: tit;
+    margin-bottom: 6px;
+  }
+  main.pantalla:has(> .ajustes-izq) > [data-estado-red] {
+    grid-area: red;
+  }
+  .ajustes-izq {
+    grid-area: izq;
+    display: block;
+    min-width: 0;
+  }
+  .ajustes-der {
+    grid-area: der;
+    display: block;
+    min-width: 0;
+  }
+  /* A 1024 px la columna es más estrecha que la tarjeta a 390: «Exportar copia» y «Traer datos» se
+     partían en dos líneas. Sin cortar el texto, la fila (que ya tiene flex-wrap) pone cada botón en
+     su línea cuando no caben juntos. */
+  .botones-fila .btn {
+    white-space: nowrap;
   }
 }

@@ -550,3 +550,54 @@ test.describe('Repaso (prueba2)', () => {
     await desmarcar(page);
   });
 });
+
+// US6 (T061): Ajustes en dos columnas.
+test.describe('Ajustes en escritorio (prueba2)', () => {
+  test.use({ storageState: rutaSesion('prueba2'), viewport: ESCRITORIO });
+
+  test('dos columnas, sin «‹ Hoy», el Tab recorre la izquierda y luego la derecha', async ({ page }) => {
+    await page.goto('/settings');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('link', { name: 'Hoy', exact: true }).and(page.locator('main a'))).toHaveCount(0);
+    const caja = async (titulo: string) => (await page.getByRole('heading', { name: titulo, exact: true }).first().boundingBox())!;
+    const cuenta = await caja('Cuenta');
+    const copia = await caja('Copia de seguridad');
+    const peligro = (await page.locator('.tarjeta.peligro').boundingBox())!;
+    expect(copia.x).toBeGreaterThan(cuenta.x + 200);
+    expect(peligro.x).toBeGreaterThan(cuenta.x + 200);
+    const orden = await page.evaluate(() => {
+      const izq = document.querySelector('.ajustes-izq');
+      const der = document.querySelector('.ajustes-der');
+      return !!izq && !!der && !!(izq.compareDocumentPosition(der) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(orden).toBe(true);
+  });
+
+  test('«Exportar copia» y «Traer datos» en una línea cada uno a 1024 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/settings');
+    await page.waitForLoadState('networkidle');
+    for (const nombre of ['Exportar copia', /Traer datos/]) {
+      const boton = page.getByRole('button', { name: nombre }).first();
+      const altura = await boton.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      expect(altura).toBeLessThan(2.5);
+      expect(await boton.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  });
+
+  test('el texto de la copia cambia según el dispositivo', async ({ page, browser }) => {
+    await page.goto('/settings');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText('Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.')).toBeVisible();
+    const ipad = await browser.newContext({
+      storageState: rutaSesion('prueba2'),
+      viewport: ESCRITORIO,
+      userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    });
+    const p = await ipad.newPage();
+    await p.goto('/settings');
+    await p.waitForLoadState('networkidle');
+    await expect(p.locator('span.hidden.lg\\:inline').filter({ hasText: 'Archivos o iCloud' })).toBeVisible();
+    await ipad.close();
+  });
+});

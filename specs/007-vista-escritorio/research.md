@@ -628,4 +628,10 @@ con la tarea más conservadora posible:
   directamente en el final): «Volver a Hoy» recibe el foco. La portada no lo mueve.
 - **Fase 6**: «saltados» es estado solo de interfaz; se vacía al repetir el repaso.
 
+- **Fase 7**: el texto de la copia por dispositivo usa `useSyncExternalStore` con `isIOS` (servidor y
+  primera pintura: el de descargas), para no desajustar la hidratación; en el móvil se ve siempre el
+  texto de antes (`lg:hidden`).
+- **Fase 7**: «‹ Hoy» se oculta con `lg:hidden` en la cabecera de Ajustes; el contenedor pasa de `div` a
+  fragmento para que las columnas sean hijas directas de `main.pantalla`.
+
 (se van anotando aquí)

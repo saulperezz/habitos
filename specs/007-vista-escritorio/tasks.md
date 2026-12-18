@@ -210,14 +210,14 @@ derecha; textos en Chrome de escritorio y con agente de iPad.
 
 ### Pruebas (escribir primero)
 
-- [ ] T061 [US6] Añadir a `e2e/escritorio.spec.ts` las comprobaciones de Ajustes (US6-1 a US6-4): a 1280 px dos columnas (Cuenta, Repaso diario y Avisos a la izquierda; Copia de seguridad y Zona peligrosa a la derecha, por `boundingBox`), sin «‹ Hoy»; el Tab recorre la izquierda entera antes que la derecha; «Exportar copia» y «Traer datos» en una línea cada uno a 1024 px (alto de una línea); el texto de la copia es «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.» en Chromium de escritorio y «…guardar en Archivos o iCloud.» con el agente de usuario de un iPad
+- [x] T061 [US6] Añadir a `e2e/escritorio.spec.ts` las comprobaciones de Ajustes (US6-1 a US6-4): a 1280 px dos columnas (Cuenta, Repaso diario y Avisos a la izquierda; Copia de seguridad y Zona peligrosa a la derecha, por `boundingBox`), sin «‹ Hoy»; el Tab recorre la izquierda entera antes que la derecha; «Exportar copia» y «Traer datos» en una línea cada uno a 1024 px (alto de una línea); el texto de la copia es «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.» en Chromium de escritorio y «…guardar en Archivos o iCloud.» con el agente de usuario de un iPad
 
 ### Implementación
 
-- [ ] T062 [US6] En `src/app/(app)/settings/page.tsx`, envolver Cuenta, `ProfileForm` y `PushSettings` en `.ajustes-izq` y la copia y `DeleteAccount` en `.ajustes-der` (`display: contents` por debajo de 1024 px) y poner `lg:hidden` en la cabecera con «‹ Hoy» (FR-060)
-- [ ] T063 [US6] En `src/app/(app)/settings/export-backup.tsx`, pintar el texto actual con `lg:hidden` y, con `hidden lg:inline`, el de escritorio elegido con `isIOS()` tras hidratar (`useSyncExternalStore`, en el servidor el de «carpeta de descargas»): iOS → «Se descarga un archivo que puedes guardar en Archivos o iCloud.»; los demás → «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.» (FR-061, research D16)
-- [ ] T064 [US6] Escribir en `src/app/escritorio.css` Ajustes a partir de `ronda2/pantallas.css`: rejilla «tit / red / izq der», 1120 px, `.botones-fila .btn { white-space: nowrap }` (FR-060, FR-061)
-- [ ] T065 [US6] Cerrar la fase 7 (lint, typecheck, test, build, commit, push, CI en verde)
+- [x] T062 [US6] En `src/app/(app)/settings/page.tsx`, envolver Cuenta, `ProfileForm` y `PushSettings` en `.ajustes-izq` y la copia y `DeleteAccount` en `.ajustes-der` (`display: contents` por debajo de 1024 px) y poner `lg:hidden` en la cabecera con «‹ Hoy» (FR-060)
+- [x] T063 [US6] En `src/app/(app)/settings/export-backup.tsx`, pintar el texto actual con `lg:hidden` y, con `hidden lg:inline`, el de escritorio elegido con `isIOS()` tras hidratar (`useSyncExternalStore`, en el servidor el de «carpeta de descargas»): iOS → «Se descarga un archivo que puedes guardar en Archivos o iCloud.»; los demás → «Se descarga un archivo en tu carpeta de descargas. Guárdalo en un lugar seguro.» (FR-061, research D16)
+- [x] T064 [US6] Escribir en `src/app/escritorio.css` Ajustes a partir de `ronda2/pantallas.css`: rejilla «tit / red / izq der», 1120 px, `.botones-fila .btn { white-space: nowrap }` (FR-060, FR-061)
+- [x] T065 [US6] Cerrar la fase 7 (lint, typecheck, test, build, commit, push, CI en verde)
 
 ---
 
