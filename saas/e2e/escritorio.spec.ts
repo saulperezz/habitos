@@ -159,3 +159,99 @@ test.describe('hoja de tareas vencidas (prueba1)', () => {
     }
   });
 });
+
+// US1-3 a US1-7 (T025): Hoy a 1280×800.
+test.describe('Hoy en escritorio (prueba2)', () => {
+  test.use({ storageState: rutaSesion('prueba2'), viewport: ESCRITORIO });
+
+  test('hábitos en dos columnas rellenas por columnas y carril de tareas', async ({ page }) => {
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    const filas = page.locator('.bloque-habitos .fila');
+    const n = await filas.count();
+    test.skip(n < 4, 'hacen falta al menos 4 hábitos');
+    const cajas = [];
+    for (let i = 0; i < n; i++) cajas.push((await filas.nth(i).boundingBox())!);
+    const izquierda = Math.ceil(n / 2);
+    for (let i = 0; i < n; i++) {
+      const enIzquierda = cajas[i]!.x < cajas[0]!.x + 5;
+      expect(enIzquierda).toBe(i < izquierda);
+      if (i > 0 && i < izquierda) expect(cajas[i]!.y).toBeGreaterThan(cajas[i - 1]!.y);
+    }
+    const carril = (await page.locator('.bloque-tareas').boundingBox())!;
+    expect(Math.round(carril.width)).toBe(290);
+    expect(carril.x).toBeGreaterThan(cajas[n - 1]!.x);
+  });
+
+  test('entre 1024 y 1279 px las tareas van debajo de los hábitos', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    const habitos = (await page.locator('.bloque-habitos').boundingBox())!;
+    const tareas = (await page.locator('.bloque-tareas').boundingBox())!;
+    expect(tareas.y).toBeGreaterThanOrEqual(habitos.y + habitos.height);
+    expect(tareas.width).toBeGreaterThan(400);
+  });
+
+  test('la racha mide al menos 64 px y los nombres ocupan como mucho dos líneas con title', async ({ page }) => {
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    const racha = (await page.locator('.bloque-habitos .racha').first().boundingBox())!;
+    expect(racha.width).toBeGreaterThanOrEqual(63.5);
+    const nombre = page.locator('.bloque-habitos .abrir .nombre').first();
+    await expect(nombre).toHaveAttribute('title', /.+/);
+    const alto = await nombre.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    expect(alto).toBeLessThanOrEqual(2.05);
+  });
+
+  test('marcar con Espacio y Enter cambia aria-pressed', async ({ page }) => {
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    const marcar = page.locator('.bloque-habitos .marcar').first();
+    const antes = await marcar.getAttribute('aria-pressed');
+    await marcar.focus();
+    await page.keyboard.press('Space');
+    await expect(marcar).not.toHaveAttribute('aria-pressed', antes!);
+    await page.keyboard.press('Enter');
+    await expect(marcar).toHaveAttribute('aria-pressed', antes!);
+  });
+});
+
+// FR-102 (c), US7-9, US7-10, SC-007: «Nuevo hábito» con texto, de 1280 a 900 y vuelta.
+test.describe('Nuevo hábito al cambiar el ancho (prueba2)', () => {
+  test.use({ storageState: rutaSesion('prueba2'), viewport: ESCRITORIO });
+
+  test('la hoja sigue abierta con el texto y el foco en la descripción', async ({ page }) => {
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-abre="habito:nuevo"]:visible').first().click();
+    const dialogo = page.getByRole('dialog', { name: 'Nuevo hábito' });
+    await dialogo.getByLabel('Nombre').fill('e2e-borrador');
+    await dialogo.getByLabel(/Descripción/).fill('texto de prueba');
+    await expect(dialogo.getByLabel(/Descripción/)).toBeFocused();
+    for (const ancho of [900, 1280]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      await expect(dialogo).toBeVisible();
+      await expect(dialogo.getByLabel('Nombre')).toHaveValue('e2e-borrador');
+      await expect(dialogo.getByLabel(/Descripción/)).toHaveValue('texto de prueba');
+      await expect(dialogo.getByLabel(/Descripción/)).toBeFocused();
+    }
+    await dialogo.getByRole('button', { name: 'Cerrar' }).click();
+  });
+
+  test('enviar mientras se cambia el ancho crea un solo hábito', async ({ page }) => {
+    const nombre = `e2e-${Date.now()}`;
+    await page.goto('/today');
+    await page.waitForLoadState('networkidle');
+    await page.locator('[data-abre="habito:nuevo"]:visible').first().click();
+    const dialogo = page.getByRole('dialog', { name: 'Nuevo hábito' });
+    await dialogo.getByLabel('Nombre').fill(nombre);
+    await Promise.all([dialogo.getByRole('button', { name: 'Crear hábito' }).click(), page.setViewportSize({ width: 900, height: 800 })]);
+    await expect(dialogo).toBeHidden();
+    const habitos = (await (await page.request.get('/api/v1/habits')).json()) as { data?: { id: string; name: string }[] } | { id: string; name: string }[];
+    const lista = Array.isArray(habitos) ? habitos : (habitos.data ?? []);
+    const creados = lista.filter((h) => h.name === nombre);
+    expect(creados).toHaveLength(1);
+    for (const h of creados) await page.request.delete(`/api/v1/habits/${h.id}`);
+  });
+});

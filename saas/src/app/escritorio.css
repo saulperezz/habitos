@@ -6,6 +6,13 @@
    `tablero.css` no se toca. Lo vigila tests/escritorio-css.test.ts.
    ===================================================================== */
 
+/* Envoltorios de Hoy (T027): por debajo de 1024 px no forman caja, así que el móvil queda igual. */
+.bloque-resumen,
+.bloque-habitos,
+.bloque-tareas {
+  display: contents;
+}
+
 @media (min-width: 1024px) {
   /* ---------- Medidas de distribución (FR-005): lo único que se añade a los tokens ---------- */
   :root {
@@ -192,5 +199,111 @@
   }
   .plegable > button {
     border-radius: var(--radius-fila);
+  }
+}
+
+/* =====================================================================
+   Hoy (dirección C): franja arriba, hábitos en dos columnas, gestionar y, desde 1280 px, el carril
+   de tareas. `main.pantalla:has(> .bloque-tareas)` es la pantalla de Hoy.
+   ===================================================================== */
+@media (min-width: 1024px) {
+  main.pantalla:has(> .bloque-tareas) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'cab' 'red' 'res' 'hab' 'gest' 'tar';
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+  }
+  main.pantalla:has(> .bloque-tareas) > .cabecera {
+    grid-area: cab;
+    min-height: 0;
+    padding-bottom: 14px;
+  }
+  main.pantalla:has(> .bloque-tareas) > [data-estado-red] {
+    grid-area: red;
+  }
+  main.pantalla:has(> .bloque-tareas) > .vacio {
+    grid-area: hab;
+  }
+  .bloque-resumen {
+    grid-area: res;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--hueco-columnas);
+    align-items: end;
+    margin-bottom: var(--espacio-bloque);
+  }
+  .bloque-resumen .marcador {
+    padding-bottom: 4px;
+  }
+  .bloque-resumen > div {
+    margin-bottom: 0;
+  }
+  .bloque-resumen .repaso {
+    margin: 0;
+  }
+  .bloque-resumen .necesita {
+    margin: 6px 0 0;
+  }
+  .bloque-habitos {
+    grid-area: hab;
+    display: block;
+    container: habitos / inline-size;
+  }
+  .bloque-tareas {
+    grid-area: tar;
+    display: block;
+  }
+  .bloque-tareas .seccion-titulo {
+    margin-top: var(--espacio-bloque);
+  }
+  .gestionar-escritorio {
+    grid-area: gest;
+    margin-top: 16px;
+  }
+
+  /* Hábitos en dos columnas rellenas por columnas: --filas-habitos es la mitad redondeada hacia
+     arriba, así que con un número impar la izquierda lleva uno más. El Tab sigue la lista. */
+  @container habitos (min-width: 600px) {
+    .filas {
+      grid-auto-flow: column;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: repeat(var(--filas-habitos, 3), auto);
+      column-gap: 8px;
+    }
+  }
+
+  /* Nombres y títulos: hasta dos líneas, cortando entre palabras, con «…» (title completo). */
+  .abrir .nombre,
+  .tarea-abrir strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+  /* La racha mide al menos 64 px y no se encoge: con cuatro cifras crece y es el nombre el que cede. */
+  .racha {
+    flex: 0 0 auto;
+    min-width: var(--ancho-racha);
+  }
+}
+
+@media (min-width: 1280px) {
+  main.pantalla:has(> .bloque-tareas) {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      'cab  cab'
+      'red  red'
+      'res  res'
+      'hab  tar'
+      'gest tar';
+  }
+  .bloque-tareas .seccion-titulo {
+    margin-top: 2px;
   }
 }

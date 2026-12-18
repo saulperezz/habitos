@@ -133,7 +133,7 @@ export function TaskItem({
         }}
       >
         <span className="sr-only">Editar </span>
-        <strong>{task.title}</strong>
+        <strong title={task.title}>{task.title}</strong>
         {showNote && task.note && <span className="tarea-nota">{task.note}</span>}
         {(cuando || (overdue && !done) || task.unfinished_at) && (
           <span className="tarea-meta">

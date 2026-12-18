@@ -30,7 +30,9 @@ export function Fila({
         </span>
       </button>
       <button type="button" className="abrir" aria-haspopup="dialog" data-abre={idAbre} onClick={onAbrir}>
-        <span className="nombre">{nombre}</span>
+        <span className="nombre" title={nombre}>
+          {nombre}
+        </span>
         <span className={`racha ${racha ? '' : 'cero'}`}>
           <b aria-hidden>{racha}</b>
           <span aria-hidden>{dias}</span>
