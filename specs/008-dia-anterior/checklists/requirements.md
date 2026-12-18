@@ -13,7 +13,7 @@
 
 ## Completitud de los requisitos
 
-- [ ] No quedan marcas [NEEDS CLARIFICATION]
+- [x] No quedan marcas [NEEDS CLARIFICATION]
 - [x] Los requisitos se pueden probar y no son ambiguos
 - [x] Los criterios de éxito se pueden medir
 - [x] Los criterios de éxito no dependen de la tecnología
@@ -31,8 +31,8 @@
 
 ## Notas
 
-- Queda 1 [NEEDS CLARIFICATION] (casos límite): qué hace la vista Ayer si pasa la medianoche con ella
-  abierta. Resolver con `/speckit-clarify` o en la respuesta del usuario antes de `/speckit-plan`.
+- La única marca [NEEDS CLARIFICATION] (medianoche con Ayer abierto) se resolvió en `/speckit-clarify`
+  el 2026-12-19: FR-038.
 - Detalles técnicos que aparecen a propósito porque son requisitos del usuario o decisiones firmes
   de la entrevista: umbral de 100 KB y «ventana de 400 días + resumen» (FR-009), `/api/v1` sin
   cambios (FR-024), selector nativo sin librerías (FR-034), inventario de campos con el estado del

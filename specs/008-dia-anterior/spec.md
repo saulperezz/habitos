@@ -27,6 +27,13 @@ originó esta spec; se recoge punto por punto en los requisitos).
 
 Cuando esta spec y los mockups discrepan, manda esta spec.
 
+## Aclaraciones
+
+### Sesión 2026-12-19
+
+- P: Si la vista Ayer está abierta y pasa la medianoche, ¿qué debe pasar? → R: La app vuelve sola a
+  Hoy (el nuevo día) con un aviso breve; lo marcado conserva su fecha (FR-038, casos límite).
+
 ## Escenarios de usuario y pruebas *(obligatorio)*
 
 ### Historia de usuario 1 - Rachas correctas (Prioridad: P1)
@@ -229,9 +236,9 @@ o mañana.
   no mira el alta, Q3).
 - **Hábito archivado y desarchivado**: la racha sale solo de las fechas hechas; los días sin marca
   mientras estaba archivado cortan la racha; la mejor racha conserva lo anterior (Q3).
-- **Cambio de día con Ayer abierto** (pasa la medianoche): [NEEDS CLARIFICATION: ¿la vista Ayer
-  pasa a mostrar el nuevo «ayer» (el día que antes era hoy) o vuelve a Hoy? La entrevista solo fija
-  que Ayer = Hoy − 1 y que al cargar se abre Hoy.]
+- **Cambio de día con Ayer abierto** (pasa la medianoche): la app vuelve sola a Hoy (el nuevo día)
+  y muestra el aviso breve «Ha empezado un nuevo día. Estás en Hoy.» Lo marcado antes de la
+  medianoche conserva la fecha que se veía al marcarlo (FR-038).
 - **Repaso entre las 00:00 y las 04:00**: el día del repaso es ayer; marcar todo en Ayer completa el
   repaso de ayer y, al volver a Hoy, desaparece el aviso del repaso (Q7). Fuera de esa franja,
   marcar en Ayer no completa ningún repaso (no hay repasos retroactivos). Se acepta el caso de la
@@ -305,6 +312,12 @@ o mañana.
   cabecera y la franja; la cabecera tiene altura fija (64 px) para que nada salte al pasar a Ayer; la
   banda ocupa el sitio del aviso del repaso; el carril de tareas muestra «Las tareas están en Hoy.
   Aquí solo se marcan los hábitos de ayer.» La rejilla no salta al cambiar entre Hoy y Ayer.
+
+- **FR-038**: Si pasa la medianoche (zona horaria del perfil) con la vista Ayer abierta, la app DEBE
+  volver sola a Hoy, que ya es el nuevo día, y mostrar el aviso breve «Ha empezado un nuevo día. Estás en
+  Hoy.» con los avisos breves que ya existen. Toda marca hecha en Ayer antes de la medianoche DEBE
+  guardarse con la fecha que se veía al marcarla, nunca con la del nuevo «ayer». DEBE haber un test
+  de este cambio de día.
 
 #### Un único estado entre Ayer y Hoy
 
