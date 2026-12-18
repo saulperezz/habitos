@@ -488,3 +488,65 @@ test.describe('Diario en escritorio (prueba2)', () => {
     await page.waitForTimeout(1200);
   });
 });
+
+// FR-102 (e), US5, SC-005: el repaso entero con el teclado. Con prueba2 (3 hábitos sin marcar y repaso
+// activo; quickstart §0). Al terminar se desmarca con la API lo marcado.
+test.describe('Repaso (prueba2)', () => {
+  test.use({ storageState: rutaSesion('prueba2') });
+
+  const enfocado = (page: Page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+
+  async function repasoEntero(page: Page, ancho: 'escritorio' | 'movil') {
+    await page.goto('/review');
+    await page.waitForLoadState('networkidle');
+    if (ancho === 'escritorio') {
+      await expect(page.locator('.lateral')).toHaveCount(0);
+      expect(await enfocado(page)).not.toContain('Sí, cumplido');
+    }
+    // La portada no mueve el foco: Tab hasta «Empezar» y Enter.
+    const empezar = page.getByRole('button', { name: 'Empezar' });
+    let cajaLista: { y: number } | null = null;
+    if (ancho === 'escritorio') cajaLista = await page.locator('.repaso-lista').boundingBox();
+    for (let i = 0; i < 6 && !(await empezar.evaluate((e) => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    const preguntas = (await page.locator('header.cabecera .fecha').textContent())!.match(/de (\d+)/)![1]!;
+    expect(preguntas).toBe('3');
+    if (ancho === 'escritorio') {
+      expect((await page.locator('.repaso-lista').boundingBox())!.y).toBeCloseTo(cajaLista!.y, 0);
+    }
+    for (const [i, respuesta] of (['si', 'saltar', 'si'] as const).entries()) {
+      await expect(page.locator('header.cabecera .fecha')).toHaveText(`${i + 1} de 3`);
+      expect(await enfocado(page)).toBe('Sí, cumplido');
+      if (respuesta === 'saltar') await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.getByRole('heading', { name: 'El repaso de hoy ya está hecho' })).toBeVisible();
+    expect(await enfocado(page)).toBe('Volver a Hoy');
+    if (ancho === 'escritorio') {
+      const filas = page.locator('.repaso-lista li');
+      await expect(filas.locator('xpath=self::*[contains(@class,"si")]')).toHaveCount(2);
+      await expect(page.locator('.repaso-lista li.saltado small')).toHaveText('Saltado');
+    }
+  }
+
+  async function desmarcar(page: Page) {
+    const hoy = hoyEn(datosCuenta('prueba2').timezone);
+    const respuesta = (await (await page.request.get(`/api/v1/habits?from=${hoy}&to=${hoy}`)).json()) as
+      | { id: string; days: string[] }[]
+      | { data: { id: string; days: string[] }[] };
+    const lista = Array.isArray(respuesta) ? respuesta : respuesta.data;
+    for (const h of lista.filter((x) => x.days.includes(hoy))) await page.request.delete(`/api/v1/habits/${h.id}/logs/${hoy}`);
+  }
+
+  test('a 1280×800 sin barra lateral, lista y foco', async ({ page }) => {
+    await page.setViewportSize(ESCRITORIO);
+    await repasoEntero(page, 'escritorio');
+    await desmarcar(page);
+  });
+
+  test('a 390×844 el foco es el mismo', async ({ page }) => {
+    await page.setViewportSize(MOVIL);
+    await repasoEntero(page, 'movil');
+    await desmarcar(page);
+  });
+});

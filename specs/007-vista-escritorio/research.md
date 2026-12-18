@@ -620,4 +620,12 @@ con la tarea más conservadora posible:
   remonta por día (`key`).
 - **Fase 5**: T050, la comprobación a mano del móvil, no se puede hacer sin sesión: queda para la fase 9.
 
+- **Fase 6**: no hay `div.repaso-esc` aparte: `.repaso-pantalla` (que ya existe en el móvil) hace de
+  contenedor de 1120 px en escritorio. Los envoltorios nuevos son `.repaso-zonas` y `.repaso-der`
+  (`display: contents` por debajo de 1024 px). Los botones quedan dentro de `.repaso-der`, junto al
+  texto, y en el móvil siguen siendo hermanos del cuerpo, como antes.
+- **Fase 6**: el foco de FR-081 se aplica también al montar si el repaso ya está hecho (entrar
+  directamente en el final): «Volver a Hoy» recibe el foco. La portada no lo mueve.
+- **Fase 6**: «saltados» es estado solo de interfaz; se vacía al repetir el repaso.
+
 (se van anotando aquí)
