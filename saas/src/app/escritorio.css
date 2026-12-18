@@ -6,6 +6,11 @@
    `tablero.css` no se toca. Lo vigila tests/escritorio-css.test.ts.
    ===================================================================== */
 
+/* Envoltorio del editor del Diario (T052): sin caja por debajo de 1024 px. */
+.diario-der {
+  display: contents;
+}
+
 /* Envoltorios de Tareas y Calendario (T041, T042): por debajo de 1024 px no forman caja. */
 .tareas-principal,
 .tareas-carril,
@@ -429,5 +434,161 @@
   }
   .dia-lista h2 {
     margin-top: 15px;
+  }
+}
+
+/* =====================================================================
+   Diario: semana a la izquierda (290 px, fija) y el día a la derecha (68 caracteres, crece con la
+   página). Los avisos van sobre la columna izquierda para no tapar nunca el texto (D14).
+   ===================================================================== */
+@media (min-width: 1024px) {
+  .diario-cab .titulo-pantalla {
+    padding-left: 4px;
+  }
+  .diario-escritorio {
+    display: grid;
+    grid-template-columns: var(--ancho-carril) minmax(0, calc(68ch + 8px));
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+    margin-top: 8px;
+  }
+  .diario-izq {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    padding: 0 16px 8px 0;
+    margin: 0 -2px 0 0;
+    border-right: 1.5px solid var(--color-linea);
+  }
+  .diario-izq .semana-cabeza {
+    margin-top: 0;
+  }
+  .dias-lista {
+    list-style: none;
+    padding: 0;
+    margin-top: 6px;
+    display: grid;
+    gap: 2px;
+  }
+  .dia-item {
+    display: block;
+    padding: 10px 12px 12px;
+    border-radius: 12px;
+    min-height: 44px;
+  }
+  .dia-item .fecha-dia {
+    display: block;
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    font-weight: var(--font-weight-fuerte);
+    font-stretch: var(--font-stretch-titulo);
+    color: var(--color-texto-2);
+  }
+  .dia-item .fecha-dia::first-letter {
+    text-transform: uppercase;
+  }
+  .dia-item.hoy .fecha-dia {
+    color: var(--color-texto);
+  }
+  .dia-item .extracto {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-top: 4px;
+    font-size: var(--text-sm);
+    line-height: 1.45;
+  }
+  .dia-item .extracto.vacia {
+    color: var(--color-texto-2);
+  }
+  /* Día elegido: invertido, como el día elegido del calendario. */
+  .dia-item[aria-current] {
+    background: var(--color-texto);
+    color: var(--color-fondo);
+  }
+  .dia-item[aria-current] .fecha-dia,
+  .dia-item[aria-current] .extracto.vacia {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .diario-izq .ver-anteriores {
+    margin-top: 10px;
+    padding-left: 12px;
+  }
+  .diario-izq .sin-notas {
+    padding: 12px;
+    color: var(--color-texto-2);
+  }
+  .diario-izq .volver {
+    margin-left: -6px;
+  }
+  .diario-izq-titulo {
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-fuerte);
+    font-stretch: var(--font-stretch-titulo);
+    margin: 6px 0 2px;
+  }
+  .diario-izq .semanas-lista span {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  /* Columna derecha: fecha y estado arriba; el texto a unos 68 caracteres. */
+  .diario-der {
+    display: block;
+    min-width: 0;
+    max-width: calc(68ch + 8px);
+    font-size: 1.125rem;
+  }
+  .diario-der .dia-cabeza {
+    top: 0;
+    margin: 0;
+    padding: 0 0 6px;
+    min-height: 56px;
+    font-size: var(--text-base);
+  }
+  /* La semana ya está a la izquierda: sobra el «‹». */
+  .diario-der .dia-cabeza > a.icono-btn {
+    display: none;
+  }
+  .diario-der .dia-escribir {
+    min-height: calc(100dvh - 200px);
+  }
+
+  /* Avisos sobre la columna izquierda, nunca sobre el texto (D14, FR-049). */
+  html:has(.diario-escritorio) .avisos {
+    left: calc(var(--ancho-lateral) + var(--margen-escritorio));
+    right: auto;
+    width: var(--ancho-carril);
+    padding: 0;
+    margin: 0;
+  }
+
+  /* Escribir con teclado físico no esconde nada (FR-048): solo con un teclado en pantalla
+     (html[data-teclado]) se mantiene la regla del móvil. */
+  html[data-escribiendo]:not([data-teclado]) .avisos,
+  html[data-escribiendo]:not([data-teclado]) [data-estado-red] {
+    visibility: visible;
+  }
+  html[data-escribiendo]:not([data-teclado]) main {
+    padding-bottom: 56px;
+  }
+
+  @media (hover: hover) {
+    .dia-item:not([aria-current]):hover {
+      background: var(--color-superficie-2);
+    }
+    .semanas-lista a:hover strong,
+    .ver-anteriores:hover {
+      color: var(--color-texto);
+      text-decoration: underline;
+    }
   }
 }

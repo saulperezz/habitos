@@ -604,4 +604,20 @@ con la tarea más conservadora posible:
   que cabecera, columna y carril sean hijos directos de `main` (la rejilla); sin estilos propios, el
   móvil no cambia.
 
+- **Fase 5**: `page.tsx` pide siempre las notas de la semana en curso (es la copia del dispositivo y
+  `useCopia` la guarda: pasarle una lista sin ellas la vaciaría) y, además, las de la semana de la
+  izquierda y las del día de la derecha si caen fuera. Las notas de semanas pasadas no pasan por
+  `useCopia` (como antes, no tenían copia).
+- **Fase 5**: `resolverDiario` se llama en el cliente (`DiarioVista`) con el día que da `useDia`, así
+  que si pasa la medianoche con la página abierta, la derecha y la izquierda siguen a «hoy» como antes
+  seguía `HoyDiario`. `page.tsx` la llama también para saber qué rangos pedir.
+- **Fase 5**: en escritorio hay dos `h1` visibles en el Diario («Diario» y la fecha del día).
+  «Saltar al contenido» va al primero. No se cambia el `h1` de la fecha para no tocar el móvil.
+- **Fase 5**: la pastilla de red del Diario se pinta una vez arriba (bajo «Diario») en escritorio; la
+  del editor del móvil queda envuelta en `contents lg:hidden`.
+- **Fase 5**: el guardado ya no se remonta al cambiar de día (antes cada `?d=` remontaba su
+  `useNoteSaver`). Los temporizadores, el borrador local y `flush` son los mismos; el editor sí se
+  remonta por día (`key`).
+- **Fase 5**: T050, la comprobación a mano del móvil, no se puede hacer sin sesión: queda para la fase 9.
+
 (se van anotando aquí)

@@ -1,7 +1,7 @@
 // Pruebas de la vista de escritorio (007, FR-102). Se escriben por fases y se ejecutan en la fase 9
 // (necesitan las sesiones de prueba1 y prueba2: quickstart §0). Cada cuenta, en su describe.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { crearTitulo, datosCuenta, rutaSesion } from './utilidades';
+import { cajasSeCruzan, crearTitulo, datosCuenta, hoyEn, rutaSesion } from './utilidades';
 
 const ESCRITORIO = { width: 1280, height: 800 };
 const MOVIL = { width: 390, height: 844 };
@@ -363,5 +363,128 @@ test.describe('Tareas y Calendario en escritorio (prueba2)', () => {
       return !!(principal.compareDocumentPosition(carril) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     expect(orden).toBe(true);
+  });
+});
+
+// FR-102 (b) y (f), US4, SC-007: el Diario.
+const aISO = (f: Date) => f.toISOString().slice(0, 10);
+const desplazar = (dia: string, n: number) => {
+  const f = new Date(`${dia}T12:00:00Z`);
+  f.setUTCDate(f.getUTCDate() + n);
+  return aISO(f);
+};
+const lunesDe = (dia: string) => desplazar(dia, -((new Date(`${dia}T12:00:00Z`).getUTCDay() + 6) % 7));
+
+test.describe('Diario en escritorio (prueba2)', () => {
+  test.use({ storageState: rutaSesion('prueba2'), viewport: ESCRITORIO });
+
+  test('cada URL del móvil y las combinadas enseñan lo esperado a 1280 px', async ({ page }) => {
+    const hoy = hoyEn(datosCuenta('prueba2').timezone);
+    const lunes = lunesDe(hoy);
+    const lunesPasado = desplazar(lunes, -7);
+    const diaPasado = desplazar(lunes, -5);
+    const der = (p: Page) => p.locator('.diario-der .dia-cabeza h1');
+    const izq = (p: Page) => p.locator('.diario-izq');
+    const casos: { url: string; derecha: 'hoy' | string; izquierda: 'semana-actual' | 'semana-pasada' | 'anteriores' }[] = [
+      { url: '/notes', derecha: hoy, izquierda: 'semana-actual' },
+      { url: `/notes?d=${diaPasado}`, derecha: diaPasado, izquierda: 'semana-pasada' },
+      { url: '/notes?vista=semana', derecha: hoy, izquierda: 'semana-actual' },
+      { url: `/notes?w=${lunesPasado}`, derecha: hoy, izquierda: 'semana-pasada' },
+      { url: '/notes?vista=anteriores', derecha: hoy, izquierda: 'anteriores' },
+      { url: `/notes?w=${lunesPasado}&d=${diaPasado}`, derecha: diaPasado, izquierda: 'semana-pasada' },
+      { url: `/notes?vista=anteriores&d=${diaPasado}`, derecha: diaPasado, izquierda: 'anteriores' },
+    ];
+    for (const caso of casos) {
+      await page.goto(caso.url);
+      await page.waitForLoadState('networkidle');
+      await expect(izq(page)).toBeVisible();
+      if (caso.izquierda === 'anteriores') await expect(izq(page).getByRole('heading', { name: 'Notas anteriores' })).toBeVisible();
+      else await expect(izq(page).locator('.semana-cabeza')).toBeVisible();
+      const esperado = new Date(`${caso.derecha}T12:00:00Z`).getUTCDate();
+      await expect(der(page)).toContainText(String(esperado));
+    }
+  });
+
+  test('‹, un día, «Ver notas anteriores» y una semana mantienen el día de la derecha; Atrás deshace', async ({ page }) => {
+    const hoy = hoyEn(datosCuenta('prueba2').timezone);
+    await page.goto('/notes');
+    await page.waitForLoadState('networkidle');
+    const dia = page.locator('.diario-der .dia-cabeza h1');
+    const textoDia = await dia.textContent();
+    await page.locator('.diario-izq').getByRole('link', { name: 'Semana anterior' }).click();
+    await page.waitForURL(`**/notes?w=*&d=${hoy}`);
+    await expect(dia).toHaveText(textoDia!);
+    await page.locator('.diario-izq').getByRole('link', { name: 'Ver notas anteriores' }).click();
+    await page.waitForURL(`**/notes?vista=anteriores&d=${hoy}`);
+    await expect(dia).toHaveText(textoDia!);
+    await page.locator('.diario-izq .semanas-lista a').first().click().catch(() => undefined);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`vista=anteriores&d=${hoy}`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`w=.*&d=${hoy}`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/notes$/);
+  });
+
+  test('a 390 px las URL combinadas enseñan el día o la lista', async ({ page }) => {
+    const hoy = hoyEn(datosCuenta('prueba2').timezone);
+    const lunesPasado = desplazar(lunesDe(hoy), -7);
+    await page.setViewportSize(MOVIL);
+    await page.goto(`/notes?w=${lunesPasado}&d=${hoy}`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-diario-campo]:visible')).toHaveCount(1);
+    await page.goto(`/notes?vista=anteriores&d=${hoy}`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { name: 'Notas anteriores' })).toBeVisible();
+    await expect(page.locator('.diario-izq')).toBeHidden();
+  });
+
+  test('escribir en hoy, elegir ayer sin esperar y volver: el texto está entero (SC-007)', async ({ page }) => {
+    const hoy = hoyEn(datosCuenta('prueba2').timezone);
+    const ayer = desplazar(hoy, -1);
+    const texto = `e2e ${Date.now()} línea larga para comprobar que no se pierde ningún carácter`;
+    await page.goto('/notes');
+    await page.waitForLoadState('networkidle');
+    const campo = page.locator('[data-diario-campo]:visible');
+    const previo = await campo.inputValue();
+    await campo.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(texto, { delay: 5 });
+    // Sin esperar al guardado con retardo: cambio de día inmediato.
+    if (lunesDe(ayer) === lunesDe(hoy)) await page.locator('.diario-izq').getByRole('link', { name: /ayer|^\w+ \d+ de/i }).first().click();
+    else await page.goto(`/notes?d=${ayer}`);
+    await page.waitForLoadState('networkidle');
+    await page.goto('/notes');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-diario-campo]:visible')).toHaveValue(previo + texto);
+    // Se deja la cuenta como estaba.
+    const limpio = page.locator('[data-diario-campo]:visible');
+    await limpio.fill(previo);
+    await page.waitForTimeout(1200);
+  });
+
+  // FR-102 (f), FR-048, FR-049.
+  test('los avisos breves no tapan el texto y nada se oculta al escribir', async ({ page }) => {
+    await page.goto('/notes');
+    await page.waitForLoadState('networkidle');
+    const campo = page.locator('[data-diario-campo]:visible');
+    const previo = await campo.inputValue();
+    await campo.fill(`${previo}${'\nUna línea larga de relleno para que el texto sea extenso. '.repeat(40)}`);
+    await campo.focus();
+    await page.keyboard.press('Control+End');
+    await page.evaluate(() => {
+      const aviso = document.createElement('div');
+      aviso.className = 'aviso';
+      aviso.textContent = 'Aviso de prueba que no debe tapar el texto';
+      document.querySelector('.avisos')?.appendChild(aviso);
+    });
+    const avisos = (await page.locator('.avisos .aviso').last().boundingBox())!;
+    const derecha = (await page.locator('.diario-der').boundingBox())!;
+    expect(cajasSeCruzan(avisos, derecha)).toBe(false);
+    for (const selector of ['.lateral', '[data-estado-red]', '.avisos']) {
+      expect(await page.locator(selector).first().evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
+    }
+    await campo.fill(previo);
+    await page.waitForTimeout(1200);
   });
 });
