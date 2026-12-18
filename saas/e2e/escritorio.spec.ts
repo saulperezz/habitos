@@ -1,7 +1,7 @@
 // Pruebas de la vista de escritorio (007, FR-102). Se escriben por fases y se ejecutan en la fase 9
 // (necesitan las sesiones de prueba1 y prueba2: quickstart §0). Cada cuenta, en su describe.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { bloquearEscrituras, cajasSeCruzan, crearTitulo, datosCuenta, hoyEn, rutaSesion } from './utilidades';
+import { bloquearEscrituras, cajasSeCruzan, reiniciarRepaso, crearTitulo, datosCuenta, hoyEn, rutaSesion } from './utilidades';
 
 // El <dialog> modal nativo (FR-071) deja pasar el foco un paso por el navegador (en Playwright,
 // `body`) antes de volver al primer control: lo que no puede ocurrir es que llegue a la página.
@@ -583,6 +583,8 @@ test.describe('Repaso (prueba2)', () => {
   const enfocado = (page: Page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
 
   async function repasoEntero(page: Page, ancho: 'escritorio' | 'movil') {
+    await page.goto('/today');
+    await reiniciarRepaso(page);
     await page.goto('/review');
     await page.waitForLoadState('networkidle');
     if (ancho === 'escritorio') {

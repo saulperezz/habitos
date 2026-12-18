@@ -80,3 +80,34 @@ export async function revisarGeometria(page: Page): Promise<string[]> {
     return problemas;
   });
 }
+
+/**
+ * Deja el repaso de HOY de prueba2 como si no se hubiera hecho (`completed_at` a null y `answers` a `{}`
+ * en su fila de `review_sessions`). El repaso queda «completado» en el servidor y la app no lo reabre
+ * desde la portada, así que las pruebas que parten de la portada lo reinician al empezar. Usa la sesión
+ * de la propia cuenta (RLS), sin clave de servicio ni SQL directo, y falla sin escribir si la sesión de
+ * la página no es la de prueba2.
+ */
+export async function reiniciarRepaso(page: Page) {
+  try {
+    process.loadEnvFile('.env.local');
+  } catch {
+    /* las variables pueden venir del entorno */
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !clave) throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (.env.local).');
+  const trozos = (await page.context().cookies()).filter((c) => /^sb-.*-auth-token(\.\d+)?$/.test(c.name)).sort((a, b) => a.name.localeCompare(b.name));
+  if (trozos.length === 0) throw new Error('reiniciarRepaso: la página no tiene sesión.');
+  const crudo = decodeURIComponent(trozos.map((c) => c.value).join(''));
+  const sesion = JSON.parse(Buffer.from(crudo.replace(/^base64-/, ''), 'base64').toString('utf8')) as { access_token: string; user?: { id?: string } };
+  const prueba2 = datosCuenta('prueba2');
+  if (sesion.user?.id !== prueba2.userId) throw new Error('reiniciarRepaso: la sesión no es la de prueba2; no se escribe nada.');
+  const hoy = hoyEn(prueba2.timezone);
+  const r = await fetch(`${url}/rest/v1/review_sessions?day=eq.${hoy}&user_id=eq.${prueba2.userId}`, {
+    method: 'PATCH',
+    headers: { apikey: clave, Authorization: `Bearer ${sesion.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ completed_at: null, answers: {} }),
+  });
+  if (!r.ok) throw new Error(`No se pudo reiniciar el repaso: ${r.status} ${await r.text()}`);
+}
