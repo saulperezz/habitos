@@ -4,7 +4,7 @@
 
 **Creada**: 2026-12-17
 
-**Estado**: Borrador
+**Estado**: Implementada y validada
 
 **Entrada**: descripción del usuario: «Vista de escritorio de Mis Hábitos (`saas/`) a partir de
 1024 px, según los mockups aprobados el 2026-12-17 (`mockups/escritorio/ronda2/` y, para Hoy,

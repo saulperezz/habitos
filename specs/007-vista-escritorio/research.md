@@ -660,4 +660,13 @@ Hechos con la rama compilada en el puerto 3000, `master` en el 3100 y las cuenta
   «Exportar copia» y «Traer datos» van apilados (estructura de `master`; FR-061 solo pide una línea cada
   uno) y el aviso de repaso de Hoy depende de la hora de repaso de la cuenta (en `prueba1` es 22:00).
   Capturas en `saas/.playwright-mcp/` (`cmp-*` es mockup a la izquierda, rama a la derecha).
-
+- **T073 (quickstart §4, a mano, en ordenador)**: hover, sin conexión (pastilla, Calendario bloqueado,
+  enlace apagado), Diario con teclado físico (escribir, cambiar de día sin esperar, nada se pierde) y
+  textos de Ajustes, todo bien. SC-008: marcar un hábito y completar una tarea a 1280 px se ve al instante.
+- **T074 (vista previa de Vercel)**: recorrido completo en ordenador a 1280 px y a 360 y 430 px en modo
+  dispositivo, bien. En iPhone: teclado del Diario como antes, apertura con conexión, modo avión con la
+  semana y el día anterior del Diario, día del calendario con una tarea completada y aviso de prueba, bien.
+  **iPad sin probar (riesgo aceptado)**: el texto de Ajustes para iOS solo se comprobó con el agente de
+  usuario de un iPad en Playwright.
+- **Fuera de alcance (feature 008)**: ver y editar el día anterior desde Hoy y ver los hábitos marcados
+  de días anteriores en el calendario.
