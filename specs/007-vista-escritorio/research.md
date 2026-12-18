@@ -634,4 +634,30 @@ con la tarea más conservadora posible:
 - **Fase 7**: «‹ Hoy» se oculta con `lg:hidden` en la cabecera de Ajustes; el contenedor pasa de `div` a
   fragmento para que las columnas sean hijas directas de `main.pantalla`.
 
-(se van anotando aquí)
+## Resultados de la validación (fase 9)
+
+Hechos con la rama compilada en el puerto 3000, `master` en el 3100 y las cuentas `prueba1` y `prueba2`.
+
+- **T070 (SC-001, FR-004)**: las 87 capturas del móvil (360×780 y 390×844, claro y oscuro) son idénticas a
+  las de `master` (`maxDiffPixels: 0`). Las referencias se regeneraron todas el mismo día porque las
+  primeras eran de otro estado de datos (repaso hecho). Se ajustaron los selectores de `movil-capturas`
+  a los botones reales de `master` («Añadir», «Editar <título>») y la ficha se acotó a `main`, porque en
+  la rama el primer `ul li a` era el de la barra lateral oculta.
+- **T071 (SC-003 a SC-007)**: `geometria` y `escritorio`, 111 pasan y 2 se saltan por diseño (sin cambios
+  pendientes no hay diálogo de «Cerrar sesión»; sin vencidas la hoja de vencidas). Ajustes de las pruebas,
+  no de la app: el Tab en un `<dialog>` modal pasa un paso por el navegador (`body`) antes de volver al
+  primer control (FR-071); `/review` es de pantalla completa en el móvil y la tableta también en `master`;
+  el selector de archivos `.sr-only` no cuenta como objetivo táctil; «Traer datos» es un `label.btn`.
+  «Cerrar sesión como diálogo» bloquea las escrituras (sin cambios pendientes cerraba la sesión de verdad
+  y la revocaba). `prueba2` no tiene notas: el Diario siembra y borra las suyas. El repaso queda
+  «completado» en el servidor y la app no lo reabre desde la portada: `reiniciarRepaso` (autorizado)
+  pone `completed_at` a null y `answers` a `{}` solo en la fila de hoy de `prueba2`, con su sesión (RLS)
+  y tras comprobar que el usuario es `prueba2`; se llama al empezar las dos pruebas de Repaso.
+- **T072 (SC-002, FR-100)**: comparadas a 1280×800 en claro y oscuro (y a 1024×768 las de carril) Hoy,
+  Tareas, Calendario, Diario, Repaso (portada y pregunta), Ajustes y los diálogos de ficha, nuevo hábito,
+  nueva tarea, editar tarea y vencidas, con `mockups/escritorio/ronda2/capturas/`. Coinciden en marco,
+  columnas, carril, diálogos y colores; cambian solo los datos. Dos diferencias anotadas: en Ajustes
+  «Exportar copia» y «Traer datos» van apilados (estructura de `master`; FR-061 solo pide una línea cada
+  uno) y el aviso de repaso de Hoy depende de la hora de repaso de la cuenta (en `prueba1` es 22:00).
+  Capturas en `saas/.playwright-mcp/` (`cmp-*` es mockup a la izquierda, rama a la derecha).
+
