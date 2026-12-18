@@ -225,9 +225,9 @@ derecha; textos en Chrome de escritorio y con agente de iPad.
 
 **Propósito**: lo transversal que no necesita entrar en la app.
 
-- [ ] T066 [P] Revisar `src/app/escritorio.css` frente a `mockups/escritorio/ronda2/comun.css`, `hoy.css` y `pantallas.css` y `contracts/interfaz.md` §1–§4: que no falte ninguna regla de las pantallas con vista propia, que todas usan tokens y variables (nada de colores literales) que la guarda de T008 sigue en verde, y que el código nuevo no registra manejadores globales de `keydown`/`keyup` nuevos (FR-007)
-- [ ] T067 [P] Repasar que ningún archivo de la lista «Sin cambios» de `plan.md` (estructura del proyecto) se ha modificado (`git diff --stat master -- supabase src/app/api src/lib/offline public src/app/(app)/notes/use-note-saver.ts src/app/tablero.css`), y que no hay ninguna migración nueva
-- [ ] T068 Actualizar `saas/README.md` con la vista de escritorio (desde 1024 px, pantallas con vista propia) y cómo ejecutar las pruebas de Playwright (`.env.e2e.local`, `e2e:referencias`, `test:e2e`); cerrar la fase 8 (lint, typecheck, test, build, commit, push, CI en verde)
+- [x] T066 [P] Revisar `src/app/escritorio.css` frente a `mockups/escritorio/ronda2/comun.css`, `hoy.css` y `pantallas.css` y `contracts/interfaz.md` §1–§4: que no falte ninguna regla de las pantallas con vista propia, que todas usan tokens y variables (nada de colores literales) que la guarda de T008 sigue en verde, y que el código nuevo no registra manejadores globales de `keydown`/`keyup` nuevos (FR-007)
+- [x] T067 [P] Repasar que ningún archivo de la lista «Sin cambios» de `plan.md` (estructura del proyecto) se ha modificado (`git diff --stat master -- supabase src/app/api src/lib/offline public src/app/(app)/notes/use-note-saver.ts src/app/tablero.css`), y que no hay ninguna migración nueva
+- [x] T068 Actualizar `saas/README.md` con la vista de escritorio (desde 1024 px, pantallas con vista propia) y cómo ejecutar las pruebas de Playwright (`.env.e2e.local`, `e2e:referencias`, `test:e2e`); cerrar la fase 8 (lint, typecheck, test, build, commit, push, CI en verde)
 
 ---
 
