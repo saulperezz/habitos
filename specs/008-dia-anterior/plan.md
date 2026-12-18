@@ -16,7 +16,8 @@ Cuatro piezas, todas en `saas/`, sin cambios en la base de datos ni en `/api/v1`
 2. **Ayer y sin conexión**: `TodayView` gana un estado `vista` (Ayer con la fecha fijada al entrar).
    Hoy y Ayer pintan la misma lista, con la misma copia, la misma cola y el mismo `useOptimistic`, y
    el historial usa `pushState` sin cambiar la URL. La copia local guarda un conjunto de fechas por
-   hábito y aplica marcas de cualquier día. El repaso replica la regla del trigger en el cliente y
+   hábito y aplica marcas de cualquier día. Cada marcado en Ayer comprueba que el día no ha cambiado (D7).
+   El repaso replica la regla del trigger en el cliente y
    el Calendario muestra los hábitos del día. Detalle en D4–D9.
 3. **Teclado del iPhone**: `TecladoDiario` pasa a ser `Teclado`, una sola pieza para todos los
    campos de texto. El Diario no cambia, y las hojas suben con el teclado. Detalle en D10.
@@ -113,6 +114,7 @@ saas/
 │   └── components/
 │       ├── teclado.tsx                    # NUEVO (sustituye teclado-diario.tsx): una pieza para todos los campos (D10)
 │       ├── campos-tarea.tsx               # usa ChipOtroDia
+│       ├── ui/fila.tsx                    # prop nueva `soloMarcar` (el nombre no abre la ficha en Ayer)
 │       └── ui/elegir-fecha.tsx            # NUEVO: ChipOtroDia con showPicker y respaldo (D11)
 ├── tests/
 │   ├── rachas.test.ts                     # NUEVO: «Menjar», ayer sin hacer, hoy pendiente, mejor racha que baja

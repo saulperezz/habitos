@@ -48,6 +48,10 @@ Todas las rutas son relativas a `saas/`. Solo se toca `saas/`.
   tarea; nuevo hábito; editar hábito; vencidas → «Otro día»), del Diario (día) y de Ajustes, y guardarlas en
   `specs/008-dia-anterior/capturas-antes/`. Son la referencia de las pantallas sin mockups nuevos
   (constitución, comprobación visual).
+  **Medida de FR-008 / SC-005 (M1):** con `npm run build` + `npm start` desde `master`, medir el tiempo
+  de servidor de `/today` con `prueba2` (5 cargas, mediana; cabecera `Server-Timing` o tiempo hasta
+  el último byte del HTML con la caché de la ruta vacía) y anotarla en
+  `specs/008-dia-anterior/validacion.md` como «base».
 
 **Punto de control**: hay datos de prueba sembrables y referencias de «antes».
 
@@ -71,7 +75,9 @@ los datos de Hoy (research D1, D2 y D4).
   - quitar el 17 → la mejor baja a 3;
   - ∅ → 0;
   - racha de hace más de un año más larga que las demás → `mejorRacha` la incluye;
-  - cambio de mes y de año (31/12 → 01/01).
+  - cambio de mes y de año (31/12 → 01/01);
+  - **M5 (FR-004):** hábito desarchivado con hueco mientras estuvo archivado → la racha empieza de
+    nuevo y la mejor racha conserva la anterior.
 
   Falla porque `src/lib/rachas.ts` no existe.
 - [ ] T004 [P] Crear `tests/habits-queries.test.ts` con un doble de `db` (cadena `from().select()…`
@@ -81,6 +87,8 @@ los datos de Hoy (research D1, D2 y D4).
   - 999 filas → 1 llamada;
   - exactamente 1000 → 2 llamadas (la segunda, vacía);
   - sin hábitos → ninguna consulta a `habit_logs`;
+  - **M6:** con `{ incluirArchivados: true }` devuelve también los archivados (con `archivedAt`) y sus
+    fechas, paginadas igual; sin la opción, solo los activos;
   - solo `day <= hasta`, y orden `(habit_id, day)` (research D2).
 
   Falla porque la función no existe.
@@ -101,7 +109,7 @@ los datos de Hoy (research D1, D2 y D4).
 - [ ] T007 Quitar `currentStreak` y `longestStreak` de `src/lib/dates.ts` y sus tests de
   `tests/dates.test.ts`, que ya cubre `tests/rachas.test.ts` (research D1).
 - [ ] T008 Añadir `listHabitsConHechos(db, hasta: Day)` en `src/features/habits/queries.ts`:
-  - hábitos activos como `listHabits`;
+  - hábitos activos como `listHabits`, o también los archivados con `{ incluirArchivados: true }` (M6);
   - `habit_logs` (`habit_id, day`) con `day <= hasta` y `in('habit_id', …)`, ordenados por
     `habit_id` y `day`, paginando con `.range(i, i + 999)` hasta recibir una página de menos de 1000
     filas;
@@ -121,9 +129,7 @@ los datos de Hoy (research D1, D2 y D4).
     `listHabitsConHechos(db, today)`;
   - enviar en cada hábito `hechos: h.days` en vez de `done`, `streakBefore`, `recientes` y
     `mejorAntes`;
-  - en los archivados, enviar también sus `hechos`: hace falta otra lectura paginada de los logs de
-    los archivados, o ampliar `listHabitsConHechos` con una opción `incluirArchivados` probada en
-    T004;
+  - en los archivados, enviar también sus `hechos` con `listHabitsConHechos(db, today, { incluirArchivados: true })` (M6, decidido);
   - quitar los imports de `currentStreak` y `longestStreak`.
 
 **Punto de control**: `npm test` en verde; Hoy recibe `hechos`; aún nadie calcula con ellos.
@@ -201,6 +207,13 @@ y repaso desde Ayer (research D5, D6 y D8).
   - «Menjar» dice 3, al marcarlo 4, y al tocar su nombre no se abre la ficha;
   - con todos marcados sale «¡Ayer completo! Todos los hábitos, hechos.»;
   - a 1280, el carril dice «Las tareas están en Hoy. Aquí solo se marcan los hábitos de ayer.»
+  - **M2 (FR-011):** con `page.clock` a la 01:30, el título de Ayer muestra el día natural anterior
+    (H−1), no anteayer como el repaso;
+  - **M3 (FR-013):** con `page.route` rechazando la Server Action de marcar, la marca vuelve atrás y
+    sale el aviso de error;
+  - **M4 (FR-016):** a 1280, `boundingBox` de la cabecera (64 px) y de la primera fila de hábitos en
+    Hoy y en Ayer: coinciden;
+  - **L4:** un hábito creado en la propia prueba (hoy) aparece en Ayer.
 - [ ] T017 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Atrás con Ayer abierto» (research D6):
   - poner `window.__sinRecarga = true`;
   - entrar en Ayer, marcar «Menjar», que dispara la revalidación y borra el estado propio de Next;
@@ -453,8 +466,8 @@ cada marcado).
 - [ ] T042 [US4] En `src/app/(app)/today/today-view.tsx`:
   - con Ayer abierto, observar el día de `useDia`, que ya comprueba cada 60 s y con
     `visibilitychange`;
-  - en cada toque en Ayer, después de llamar a `escribir` con `vista.dia`, comprobar
-    `diaCambiado(vista.dia, todayIn(timezone, new Date()))`;
+  - en cada toque en Ayer, justo después de lanzar la marca con `vista.dia` (tras el optimista), **sin
+    esperar a la respuesta**, comprobar `diaCambiado(vista.dia, todayIn(timezone, new Date()))` (M7);
   - en los dos casos, `salirDeAyer({ aviso: true })` (de T023), que hace `history.back()` y
     `avisar({ texto: 'Ha empezado un nuevo día. Estás en Hoy.' })` una sola vez, aunque coincidan
     dos comprobaciones.
@@ -537,7 +550,9 @@ cada marcado).
   idénticas, salvo el campo de respaldo de «Otro día» cuando se abre.
 - [ ] T052 [P] Comprobar en local, con DevTools (Network, `Accept-Encoding: gzip`), el tamaño
   comprimido de `/today` con `prueba2` y anotarlo en `specs/008-dia-anterior/validacion.md`. La
-  medida definitiva con la cuenta real es T061.
+  medida definitiva con la cuenta real es T061. **Repetir también la medida de tiempo de servidor de
+  T002** (mismo método, 5 cargas, mediana) en la rama. Falla si empeora más de un 20 % **o** más de
+  50 ms, lo que sea mayor (para que el ruido no dé falsos fallos).
 - [ ] T053 Revisar la Comprobación de Constitución de `plan.md` contra lo implementado:
   - estilos de escritorio solo a partir de 1024 px;
   - cero archivos en `supabase/migrations/`;
@@ -592,8 +607,8 @@ resultados se anotan en `specs/008-dia-anterior/validacion.md`.
 - **US6** (fase 6) y **US7** (fase 7): dependen solo de la fase 1. Se pueden hacer en paralelo con
   las fases 2 a 5.
 - **US4** (fase 8): depende de US2 (T023, `salirDeAyer`) y de US3 (T028).
-- **US5** (fase 9): depende solo de la fase 2 (T008 no es necesaria, pero comparte
-  `habits-queries.test.ts`). Se puede hacer en paralelo con US2 y US3.
+- **US5** (fase 9): depende solo de la fase 1; comparte `habits-queries.test.ts` con T004. Se puede
+  hacer en paralelo con US2 y US3.
 - **Fase 10**: depende de todas las historias.
 - **Fase 11**: depende de la 10 y del despliegue de la rama en la vista previa.
 
