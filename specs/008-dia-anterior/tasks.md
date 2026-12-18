@@ -31,7 +31,7 @@ Todas las rutas son relativas a `saas/`. Solo se toca `saas/`.
 
 **Propósito**: datos de prueba y referencias visuales antes de cambiar nada.
 
-- [ ] T001 Crear `e2e/datos-dia-anterior.ts` con `sembrar(request, hoy)` y `limpiar(request)` para la
+- [X] T001 Crear `e2e/datos-dia-anterior.ts` con `sembrar(request, hoy)` y `limpiar(request)` para la
   cuenta `prueba2`, que es la que escribe. Usa la API existente con la sesión de
   `e2e/.auth/prueba2.json`: `POST /api/v1/habits`, `PUT /api/v1/habits/{id}/logs/{day}` y
   `PATCH /api/v1/habits/{id}` para archivar. Crea los hábitos con el prefijo `e2e-008`:
@@ -41,7 +41,7 @@ Todas las rutas son relativas a `saas/`. Solo se toca `saas/`.
 
   H es `hoyEn(cuenta.timezone)` de `e2e/utilidades.ts`. `limpiar` borra todos los hábitos con el
   prefijo. Ver quickstart, «Requisitos previos».
-- [ ] T002 Comprobar que existen las referencias de `master` de `e2e/movil-capturas.spec.ts` en
+- [X] T002 Comprobar que existen las referencias de `master` de `e2e/movil-capturas.spec.ts` en
   `e2e/capturas-master/`. Si faltan, generarlas desde `master` con `npm run e2e:referencias`, como en
   el quickstart §2 de la 007. Hacer también capturas con el MCP de Playwright a 360×780, 390×844 y
   1280×800 de los formularios de tarea y hábito (nueva tarea en Hoy, Tareas y Calendario; editar
