@@ -6,7 +6,9 @@ import type { ReactNode } from 'react';
 const aPantallaCompleta = (pathname: string) => pathname === '/review';
 
 export function Principal({ children }: { children: ReactNode }) {
-  return <main className={aPantallaCompleta(usePathname()) ? undefined : 'pantalla'}>{children}</main>;
+  return <main id="contenido" className={aPantallaCompleta(usePathname()) ? undefined : 'pantalla'}>
+      {children}
+    </main>;
 }
 
 export function SalvoEnRepaso({ children }: { children: ReactNode }) {

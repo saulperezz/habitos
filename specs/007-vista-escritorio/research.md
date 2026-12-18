@@ -571,4 +571,19 @@ con la tarea más conservadora posible:
 
 ## Decisiones tomadas durante la implementación
 
+- **escritorio.css sin `@layer`** (fase 2): D2 decía «dentro de `@layer components`», pero la guarda de
+  T008 exige que todo vaya dentro de las media queries. Las reglas van sin capa: una regla sin capa
+  gana siempre a `tablero.css` (que está en `@layer components`) y a las utilidades de Tailwind, así
+  que se obtiene lo mismo sin `!important`.
+- **Diálogo centrado con `inset: 0; margin: auto`** (fase 2) en lugar de `top: 50%; translate`: centra
+  en los dos ejes con la caja nativa del `<dialog>` modal y no deja el diálogo en una posición
+  medio-píxel.
+- **`id="contenido"` en `main`** (fase 2): el enlace «Saltar al contenido» apunta a `#contenido` aunque
+  falle el JavaScript; es un atributo invisible por debajo de 1024 px.
+- **Foco al cerrar un diálogo solo desde 1024 px** (fase 2): el respaldo (si el foco ha quedado en
+  `body`) solo actúa en escritorio, para no cambiar nada del móvil (FR-004).
+- **T013a usa `prueba1`** (fase 2), que es la cuenta con tareas vencidas (quickstart §0).
+- **Almacén de borradores con fábrica** (fase 2): `crearAlmacen(nuevoId)` es la parte pura y se prueba
+  en Vitest; `borradores` es la instancia de la aplicación.
+
 (se van anotando aquí)

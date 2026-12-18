@@ -2,22 +2,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NeedsConnection } from './needs-connection';
-import { Icono, type NombreIcono } from './ui/iconos';
-
-const TABS: { href: string; label: string; icono: NombreIcono }[] = [
-  { href: '/today', label: 'Hoy', icono: 'check' },
-  { href: '/tasks', label: 'Tareas', icono: 'lista' },
-  { href: '/calendar', label: 'Calendario', icono: 'cal' },
-  { href: '/notes', label: 'Diario', icono: 'diario' },
-];
+import { PESTANAS, activa } from './pestanas';
+import { Icono } from './ui/iconos';
 
 export function BottomNav() {
   const path = usePathname();
   return (
     <nav aria-label="Principal" className="barra">
       <ul>
-        {TABS.map((t) => {
-          const active = path === t.href || path.startsWith(`${t.href}/`);
+        {PESTANAS.map((t) => {
+          const active = activa(path, t.href);
           const enlace = (
             <Link href={t.href} aria-current={active ? 'page' : undefined}>
               <i>

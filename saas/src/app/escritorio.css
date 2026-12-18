@@ -5,3 +5,192 @@
    `display: none` (marcado propio del escritorio) y `display: contents` (envoltorios nuevos).
    `tablero.css` no se toca. Lo vigila tests/escritorio-css.test.ts.
    ===================================================================== */
+
+@media (min-width: 1024px) {
+  /* ---------- Medidas de distribución (FR-005): lo único que se añade a los tokens ---------- */
+  :root {
+    --ancho-lateral: 220px;
+    --ancho-contenido: 1120px;
+    --margen-escritorio: 32px;
+    --hueco-columnas: 28px;
+    --ancho-carril: 290px;
+    --ancho-racha: 64px;
+    /* En escritorio no hay zonas seguras (FR-009). */
+    --zona-sup: 0px;
+    --zona-inf: 0px;
+  }
+
+  /* Lo propio del móvil desaparece (FR-009, FR-012). */
+  .barra,
+  .franja-sup,
+  .cabecera a[href='/settings'] {
+    display: none;
+  }
+
+  /* El contenido deja sitio a la barra lateral; Entrar y Repaso no la tienen. */
+  html:has(.lateral) body {
+    padding-left: var(--ancho-lateral);
+  }
+
+  /* ---------- Barra lateral (FR-010 a FR-013) ---------- */
+  .lateral {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--z-barra);
+    width: var(--ancho-lateral);
+    padding: 22px 12px 16px;
+    background: var(--color-superficie);
+    border-right: 1.5px solid var(--color-linea);
+  }
+  .lateral .nombre-app {
+    padding: 4px 12px 22px;
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: var(--font-weight-fuerte);
+    font-stretch: var(--font-stretch-titulo);
+    letter-spacing: -0.01em;
+  }
+  .lateral ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .lateral a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 12px 0 2px;
+    border-radius: var(--radius-control);
+    color: var(--color-texto-2);
+    font-weight: var(--font-weight-medio);
+  }
+  .lateral a i {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 52px;
+    height: 30px;
+    border-radius: var(--radius-pastilla);
+  }
+  .lateral svg {
+    width: 22px;
+    height: 22px;
+  }
+  .lateral a[aria-current] {
+    color: var(--color-texto);
+    font-weight: var(--font-weight-fuerte);
+  }
+  .lateral a[aria-current] i {
+    background: var(--color-hecho);
+    color: var(--color-hecho-texto);
+  }
+  .lateral .pie {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1.5px solid var(--color-linea);
+  }
+
+  /* «Saltar al contenido» (FR-016): fuera de la vista hasta recibir el foco. */
+  .saltar {
+    display: flex;
+    align-items: center;
+    position: fixed;
+    top: 8px;
+    left: -9999px;
+    z-index: 60;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius-control);
+    border: 1.5px solid var(--color-linea);
+    background: var(--color-superficie);
+    color: var(--color-texto);
+    font-weight: var(--font-weight-fuerte);
+  }
+  .saltar:focus-visible {
+    left: 8px;
+  }
+
+  /* ---------- Área de contenido (FR-014) ---------- */
+  main.pantalla {
+    max-width: calc(var(--ancho-contenido) + 2 * var(--margen-escritorio));
+    padding: 28px var(--margen-escritorio) 56px;
+  }
+  /* Avisos breves: abajo, centrados en el área de contenido (FR-015). */
+  .avisos {
+    bottom: 24px;
+  }
+  html:has(.lateral) .avisos {
+    left: var(--ancho-lateral);
+  }
+
+  /* ---------- Diálogos: centrados en la ventana, sin asa (FR-070, FR-072) ---------- */
+  dialog.hoja {
+    inset: 0;
+    margin: auto;
+    width: var(--ancho-max);
+    max-width: calc(100vw - 64px);
+    height: fit-content;
+    max-height: calc(100dvh - 64px);
+    padding: 12px 16px 16px;
+    border-radius: var(--radius-hoja);
+    box-shadow: var(--shadow-aviso);
+  }
+  dialog.hoja[open] {
+    animation: none;
+  }
+  dialog.hoja:focus,
+  dialog.hoja:focus-visible {
+    outline: none;
+  }
+  .hoja-agarre {
+    display: none;
+  }
+
+  /* ---------- Entrar y Error: la columna de 430 px, centrada (FR-090) ---------- */
+  .entrar {
+    justify-content: center;
+  }
+  .entrar .marca {
+    flex: 0 0 auto;
+    margin-bottom: 32px;
+  }
+  .error-pantalla {
+    max-width: var(--ancho-max);
+    margin: 0 auto;
+    min-height: calc(100dvh - 120px);
+  }
+
+  /* ---------- Hover plano (FR-008): solo cambia el fondo ---------- */
+  @media (hover: hover) {
+    .fila:not(.si):hover,
+    .tarea:hover,
+    .plegable > button:hover {
+      background: var(--color-superficie-2);
+    }
+    .fila.si:hover {
+      background: var(--color-hecho-borde);
+    }
+    .btn.amarillo:hover,
+    .repaso:hover .btn.amarillo {
+      background: var(--color-hecho-borde);
+    }
+    .fila-nueva:hover {
+      background: var(--color-superficie);
+      color: var(--color-texto);
+    }
+    .lateral a:not([aria-current]):hover {
+      background: var(--color-superficie-2);
+      color: var(--color-texto);
+    }
+    .seccion-titulo a:hover {
+      color: var(--color-texto);
+    }
+  }
+  .plegable > button {
+    border-radius: var(--radius-fila);
+  }
+}

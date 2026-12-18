@@ -11,12 +11,15 @@ export function Fila({
   racha,
   onMarcar,
   onAbrir,
+  idAbre,
 }: {
   nombre: string;
   hecho: boolean;
   racha: number;
   onMarcar: () => void;
   onAbrir: () => void;
+  /** Marca el botón para devolverle el foco al cerrar la ficha (007, research D6). */
+  idAbre?: string;
 }) {
   const dias = racha === 1 ? 'día' : 'días';
   return (
@@ -26,7 +29,7 @@ export function Fila({
           <Icono nombre="check" grosor={3.2} />
         </span>
       </button>
-      <button type="button" className="abrir" aria-haspopup="dialog" onClick={onAbrir}>
+      <button type="button" className="abrir" aria-haspopup="dialog" data-abre={idAbre} onClick={onAbrir}>
         <span className="nombre">{nombre}</span>
         <span className={`racha ${racha ? '' : 'cero'}`}>
           <b aria-hidden>{racha}</b>

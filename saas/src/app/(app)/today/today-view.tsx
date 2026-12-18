@@ -70,14 +70,14 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
         <section className="vacio">
           <h2>Empieza con un hábito</h2>
           <p>Elige algo pequeño que quieras hacer cada día. Lo marcarás aquí con un toque y verás crecer la racha.</p>
-          <button type="button" className="btn amarillo ancho grande" aria-haspopup="dialog" onClick={() => nuevo()}>
+          <button type="button" className="btn amarillo ancho grande" aria-haspopup="dialog" data-abre="habito:nuevo" onClick={() => nuevo()}>
             <Icono nombre="mas" grosor={2.4} />
             Nuevo hábito
           </button>
           <p className="sugerencias">O empieza con uno de estos</p>
           <div className="chips">
             {SUGERENCIAS.map((s) => (
-              <button key={s} type="button" className="chip" aria-haspopup="dialog" onClick={() => nuevo(s)}>
+              <button key={s} type="button" className="chip" aria-haspopup="dialog" data-abre="habito:nuevo" onClick={() => nuevo(s)}>
                 {s}
               </button>
             ))}
@@ -144,6 +144,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
                 racha={h.streakBefore + (h.done ? 1 : 0)}
                 onMarcar={() => marcar(h)}
                 onAbrir={() => setHoja({ tipo: 'ficha', id: h.id })}
+                idAbre={`ficha:${h.id}`}
               />
             ))}
           </ul>

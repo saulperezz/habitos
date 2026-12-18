@@ -27,7 +27,7 @@ export function HabitManager({
     <section className="mt-[var(--espacio-bloque)]">
       {/* Sin hábitos, el botón está arriba, en la bienvenida. */}
       {hayHabitos && (
-        <button type="button" className="fila-nueva" aria-haspopup="dialog" onClick={onNuevo}>
+        <button type="button" className="fila-nueva" aria-haspopup="dialog" data-abre="habito:nuevo" onClick={onNuevo}>
           <Icono nombre="mas" grosor={2.4} />
           Nuevo hábito
         </button>
@@ -71,7 +71,7 @@ function Archivado({ habit, onBorrar }: { habit: HabitoArchivado; onBorrar: () =
           </span>
         )}
       </span>
-      <button type="button" className="icono-btn text-texto-2" aria-label={`Borrar «${habit.name}»`} onClick={onBorrar}>
+      <button type="button" className="icono-btn text-texto-2" aria-label={`Borrar «${habit.name}»`} data-abre={`borrar:${habit.id}`} onClick={onBorrar}>
         <Icono nombre="papelera" />
       </button>
       <button
