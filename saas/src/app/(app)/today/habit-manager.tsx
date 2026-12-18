@@ -1,40 +1,39 @@
 'use client';
-import { useState } from 'react';
 import { createHabitAction } from '@/features/habits/actions';
-import { randomId } from '@/features/notes/pending-store';
 import { useOffline } from '@/components/offline-provider';
 import { HojaInferior, type MotivoCierre } from '@/components/ui/hoja-inferior';
 import { Icono } from '@/components/ui/iconos';
+import { borradores, useBorrador } from '@/lib/borradores';
 import { formatDay } from '@/lib/dates';
 import { escribir } from '@/lib/offline/client';
 import type { HabitoArchivado } from '@/lib/offline/overlay';
 import { borrarHabito, editarHabito, falloDe, useCambio } from './cambios-habito';
 
-/** Final de Hoy (FR-014): «Nuevo hábito» y la lista plegable de archivados. */
-export function HabitManager({
-  hayHabitos,
-  archived,
-  onNuevo,
-}: {
+/** Lo que necesita la gestión de hábitos; el estado vive en `TodayView`, que pinta dos copias (007, D9). */
+export type Gestion = {
   hayHabitos: boolean;
   archived: HabitoArchivado[];
+  abierto: boolean;
+  onAlternar: () => void;
   onNuevo: () => void;
-}) {
-  const [abierto, setAbierto] = useState(false);
-  const [aBorrar, setABorrar] = useState<HabitoArchivado | null>(null);
+  onBorrar: (habit: HabitoArchivado) => void;
+};
+
+/** Final de Hoy (FR-014): «Nuevo hábito» y la lista plegable de archivados. */
+export function HabitManager({ hayHabitos, archived, abierto, onAlternar, onNuevo, onBorrar }: Gestion) {
 
   return (
     <section className="mt-[var(--espacio-bloque)]">
       {/* Sin hábitos, el botón está arriba, en la bienvenida. */}
       {hayHabitos && (
-        <button type="button" className="fila-nueva" aria-haspopup="dialog" onClick={onNuevo}>
+        <button type="button" className="fila-nueva" aria-haspopup="dialog" data-abre="habito:nuevo" onClick={onNuevo}>
           <Icono nombre="mas" grosor={2.4} />
           Nuevo hábito
         </button>
       )}
       {archived.length > 0 && (
         <div className="plegable">
-          <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          <button type="button" aria-expanded={abierto} onClick={onAlternar}>
             <span>
               Archivados<small>{archived.length}</small>
             </span>
@@ -43,13 +42,12 @@ export function HabitManager({
           {abierto && (
             <ul className="grupo">
               {archived.map((h) => (
-                <Archivado key={h.id} habit={h} onBorrar={() => setABorrar(h)} />
+                <Archivado key={h.id} habit={h} onBorrar={() => onBorrar(h)} />
               ))}
             </ul>
           )}
         </div>
       )}
-      {aBorrar && <ConfirmarBorrado habit={aBorrar} onCerrar={() => setABorrar(null)} />}
     </section>
   );
 }
@@ -71,7 +69,7 @@ function Archivado({ habit, onBorrar }: { habit: HabitoArchivado; onBorrar: () =
           </span>
         )}
       </span>
-      <button type="button" className="icono-btn text-texto-2" aria-label={`Borrar «${habit.name}»`} onClick={onBorrar}>
+      <button type="button" className="icono-btn text-texto-2" aria-label={`Borrar «${habit.name}»`} data-abre={`borrar:${habit.id}`} onClick={onBorrar}>
         <Icono nombre="papelera" />
       </button>
       <button
@@ -86,7 +84,7 @@ function Archivado({ habit, onBorrar }: { habit: HabitoArchivado; onBorrar: () =
   );
 }
 
-function ConfirmarBorrado({ habit, onCerrar }: { habit: HabitoArchivado; onCerrar: () => void }) {
+export function ConfirmarBorrado({ habit, onCerrar }: { habit: HabitoArchivado; onCerrar: () => void }) {
   const { avisar } = useOffline();
   return (
     <HojaInferior titulo={`¿Borrar «${habit.name}»?`} onCerrar={onCerrar}>
@@ -112,18 +110,33 @@ function ConfirmarBorrado({ habit, onCerrar }: { habit: HabitoArchivado; onCerra
   );
 }
 
-/** Alta en una hoja (captura 24). Con una sugerencia, el nombre ya viene escrito. */
-export function NuevoHabito({ sugerencia, onCerrar }: { sugerencia: string; onCerrar: () => void }) {
+const HABITO_NUEVO = 'habito:nuevo';
+
+/**
+ * Alta en una hoja (captura 24). Lo escrito, el id del alta y el foco viven en el borrador
+ * `habito:nuevo`, compartido por las dos piezas de Hoy (007, FR-062, FR-063). Con una sugerencia,
+ * el nombre ya viene escrito.
+ */
+export function NuevoHabito() {
   const { avisar } = useOffline();
   const { pending, error, run } = useCambio();
-  const [name, setName] = useState(sugerencia);
-  const [description, setDescription] = useState('');
+  const borrador = useBorrador(HABITO_NUEVO);
+  if (!borrador) return null;
+  const name = borrador.valores.name ?? '';
+  const description = borrador.valores.description ?? '';
+  const sugerencia = borrador.antes?.name ?? '';
+  const enviando = pending || borrador.enviando;
 
   // Con algo escrito, un toque fuera o un gesto no lo tiran: hace falta el botón de cerrar.
   const cerrar = (motivo: MotivoCierre) => {
     if (motivo !== 'boton' && (description !== '' || name !== sugerencia)) return;
-    onCerrar();
+    borradores.cerrar(HABITO_NUEVO);
   };
+  const campo = (nombre: string) => ({
+    name: nombre,
+    onFocus: () => borradores.enfocar(HABITO_NUEVO, nombre),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => borradores.cambiar(HABITO_NUEVO, { [nombre]: e.target.value }),
+  });
 
   return (
     <HojaInferior titulo="Nuevo hábito" onCerrar={cerrar}>
@@ -131,17 +144,23 @@ export function NuevoHabito({ sugerencia, onCerrar }: { sugerencia: string; onCe
         className="formulario plano"
         onSubmit={(e) => {
           e.preventDefault();
-          // El id lo pone el dispositivo: reenviar el alta no la duplica (research D2 de la 005).
-          const id = randomId();
-          const datos = { name, description };
+          // El id lo pone el dispositivo al abrir: reenviar el alta no la duplica (research D2 de la 005).
+          const envio = borradores.empezarEnvio(HABITO_NUEVO);
+          if (!envio?.idAlta) return;
+          const id = envio.idAlta;
+          const datos = { name: envio.valores.name ?? '', description: envio.valores.description ?? '' };
           run(
-            () =>
-              escribir({
-                op: { tipo: 'habit.create', entityId: id, datos, etiqueta: name.trim() },
+            async () => {
+              const r = await escribir({
+                op: { tipo: 'habit.create', entityId: id, datos, etiqueta: datos.name.trim() },
                 accion: () => createHabitAction({ id, ...datos }),
-              }),
+              });
+              const fallo = falloDe(r);
+              if (fallo) borradores.terminarEnvio(HABITO_NUEVO, { ok: false, error: fallo });
+              return r;
+            },
             () => {
-              onCerrar();
+              borradores.terminarEnvio(HABITO_NUEVO, { ok: true });
               avisar({ texto: 'Hábito creado.' });
             },
           );
@@ -155,7 +174,7 @@ export function NuevoHabito({ sugerencia, onCerrar }: { sugerencia: string; onCe
             maxLength={40}
             placeholder="Por ejemplo: Leer 20 minutos"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            {...campo('name')}
           />
         </label>
         <label className="campo">
@@ -165,16 +184,16 @@ export function NuevoHabito({ sugerencia, onCerrar }: { sugerencia: string; onCe
             maxLength={120}
             placeholder="Cómo o para qué, por si un día lo olvidas"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            {...campo('description')}
           />
         </label>
         <p className="campo-ayuda">Aparecerá en Hoy para marcarlo cada día. Lo puedes archivar cuando quieras.</p>
-        {error && (
+        {(error ?? borrador.error) && (
           <p className="error-campo" role="alert">
-            {error}
+            {error ?? borrador.error}
           </p>
         )}
-        <button className="btn amarillo grande ancho" disabled={pending || !name.trim()}>
+        <button className="btn amarillo grande ancho" disabled={enviando || !name.trim()}>
           Crear hábito
         </button>
       </form>

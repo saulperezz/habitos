@@ -10,7 +10,7 @@ export function Cabecera({ titulo, fecha }: { titulo?: string; fecha?: string })
   return (
     <>
       <header className="cabecera">
-        {titulo ? <h1 className="titulo-pantalla">{titulo}</h1> : <p className="fecha">{fecha}</p>}
+        {titulo ? <h1 className="titulo-pantalla">{titulo}</h1> : <h1 className="fecha">{fecha}</h1>}
         <Link href="/settings" aria-label="Ajustes" className="icono-btn ml-auto">
           <Icono nombre="ajustes" />
         </Link>

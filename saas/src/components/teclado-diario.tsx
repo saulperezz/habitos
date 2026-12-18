@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { hayTeclado } from '@/lib/escritorio';
 
 const CAMPO = '[data-diario-campo]';
 /** Respaldo por si el navegador no avisa de que el teclado se ha cerrado. */
@@ -68,7 +69,12 @@ export function TecladoDiario() {
       });
     };
     const medirTeclado = () => {
-      if (vv) raiz.style.setProperty('--teclado', `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
+      if (!vv) return;
+      raiz.style.setProperty('--teclado', `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
+      // Para el escritorio (007, research D13): solo con un teclado en pantalla se ocultan los avisos.
+      const teclado = hayTeclado({ alto: window.innerHeight, altoVisible: vv.height, desplazamiento: vv.offsetTop, escala: vv.scale });
+      if (teclado) raiz.dataset.teclado = '';
+      else delete raiz.dataset.teclado;
     };
     const dejarDeEsperar = () => {
       clearTimeout(respaldo);
@@ -78,6 +84,7 @@ export function TecladoDiario() {
     const mostrarBarra = () => {
       dejarDeEsperar();
       delete raiz.dataset.escribiendo;
+      delete raiz.dataset.teclado;
       raiz.style.removeProperty('--teclado');
     };
 

@@ -1,0 +1,33 @@
+/* Dirección B · Tres columnas.
+   Hábitos | marcador y repaso | tareas de hoy, cada uno en su columna. Solo a partir de 1024 px. */
+@media (min-width: 1024px) {
+  [data-vista="hoy"] .pantalla {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "cab  cab cab"
+      "hab  res tar"
+      "gest res tar";
+    column-gap: var(--hueco-columnas);
+    align-items: start;
+  }
+  [data-vista="hoy"] .cabecera { grid-area: cab; }
+  [data-vista="hoy"] .filas { grid-area: hab; }
+  [data-vista="hoy"] .gestionar { grid-area: gest; margin-top: 16px !important; }
+  [data-vista="hoy"] .bloque-resumen { grid-area: res; display: flex; flex-direction: column; gap: 14px; }
+  [data-vista="hoy"] .marcador { padding-bottom: 0; }
+  /* En una columna estrecha, el repaso apila el texto y el botón. */
+  [data-vista="hoy"] .repaso { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px 16px 16px; margin: 0; }
+  [data-vista="hoy"] .repaso .btn { width: 100%; }
+  [data-vista="hoy"] .necesita { margin: -6px 0 0; }
+  [data-vista="hoy"] .bloque-tareas { grid-area: tar; display: block; }
+  [data-vista="hoy"] .bloque-tareas .seccion-titulo { margin-top: 2px; }
+}
+
+/* Corrección tras la captura a 1024×768: en una columna de unos 230 px, «Tareas de hoy» y
+   «Ver todas» se partían a media palabra. Ahora cada uno va entero y «Ver todas» baja si no cabe. */
+@media (min-width: 1024px) {
+  [data-vista="hoy"] .bloque-tareas .seccion-titulo { flex-wrap: wrap; row-gap: 0; }
+  [data-vista="hoy"] .bloque-tareas .seccion-titulo > * { white-space: nowrap; }
+}

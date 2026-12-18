@@ -148,6 +148,14 @@ curl -X POST https://TU-APP.vercel.app/api/v1/habits \
   zonas seguras de iOS, objetivos táctiles ≥44 px, colores en variables CSS de `:root` con modo oscuro
   automático. Interfaz en español.
 - **Accesibilidad**: `aria-pressed`, `aria-current`, `role="alert"` en errores, etiquetas en todos los campos.
+- **Vista de escritorio (desde 1024 px)**: barra lateral en lugar de las pestañas inferiores y
+  pantallas con vista propia: Hoy (dos columnas y carril de tareas), Tareas y Calendario (carril y
+  diálogo de tarea), Diario (semana a la izquierda y día a la derecha), Repaso (pantalla completa con
+  la lista de hábitos) y Ajustes (dos columnas). Toda esa maquetación vive en `src/app/escritorio.css`,
+  solo dentro de `@media (min-width: 1024px)` (lo comprueba `tests/escritorio-css.test.ts`), así que
+  por debajo de 1024 px la app es exactamente la de móvil. El HTML del móvil y el del escritorio se
+  pintan a la vez en el servidor y el CSS decide cuál se ve. Las decisiones están en
+  `specs/007-vista-escritorio/research.md`.
 
 ---
 
@@ -254,6 +262,20 @@ npm run lint && npm run typecheck && npm test && npm run build
 `tests/db.test.ts` ejecuta la migración real en Postgres (PGlite) y comprueba RLS entre usuarios,
 restricciones, límites, importación y borrado de cuenta. La CI (`.github/workflows/saas-ci.yml`) lo
 ejecuta en cada cambio bajo `saas/`.
+
+### Pruebas de navegador (Playwright)
+
+Las pruebas de `e2e/` no se ejecutan en la CI: necesitan cuentas de prueba reales.
+
+```bash
+npx playwright install chromium
+# crea saas/.env.e2e.local con E2E_PRUEBA1_EMAIL/PASSWORD y E2E_PRUEBA2_EMAIL/PASSWORD
+npm run test:e2e                      # todas: escritorio, geometría y capturas del móvil
+npm run e2e:referencias               # regenera las capturas del móvil de referencia (desde master)
+```
+
+`.env.e2e.local` está en `.gitignore`: nunca se sube. Las cuentas y su preparación están en
+`specs/007-vista-escritorio/quickstart.md` §0.
 
 ## Fase 2 (fuera del MVP)
 

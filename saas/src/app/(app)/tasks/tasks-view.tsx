@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState } from 'react';
+import { DialogoTarea } from '@/components/dialogo-tarea';
 import { TaskForm } from '@/components/task-form';
 import { TaskItem } from '@/components/task-item';
 import { Cabecera } from '@/components/ui/cabecera';
@@ -29,9 +30,10 @@ export function TasksView({ datos, generadoEn }: { datos: DatosTareas; generadoE
   ];
 
   return (
-    <div>
+    <>
       <Cabecera titulo="Tareas" />
-      <TaskForm today={today} />
+      <div className="tareas-principal">
+      <TaskForm today={today} pantalla="tareas" />
       {pending.length === 0 ? (
         <div className="vacio mt-3 text-center">
           <span className="inline-grid size-14 place-items-center rounded-2xl bg-hecho text-hecho-texto">
@@ -57,11 +59,15 @@ export function TasksView({ datos, generadoEn }: { datos: DatosTareas; generadoE
             </section>
           ))
       )}
-      <div className="mt-(--espacio-bloque)">
-        <Plegable titulo="No finalizadas" tareas={unfinished.slice(0, RECIENTES)} today={today} />
-        <Plegable titulo="Completadas recientemente" tareas={done.slice(0, RECIENTES)} today={today} />
       </div>
-    </div>
+      <div className="tareas-carril">
+        <div className="mt-(--espacio-bloque)">
+          <Plegable titulo="No finalizadas" tareas={unfinished.slice(0, RECIENTES)} today={today} />
+          <Plegable titulo="Completadas recientemente" tareas={done.slice(0, RECIENTES)} today={today} />
+        </div>
+      </div>
+      <DialogoTarea pantalla="tareas" today={today} />
+    </>
   );
 }
 

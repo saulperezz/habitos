@@ -1,0 +1,194 @@
+/* =====================================================================
+   Escritorio · ronda 2 — Tareas, Calendario, Diario, diálogo de tarea y pantallas en columna.
+   Se carga después de comun.css y hoy.css. Todo dentro de @media (min-width: 1024px): los
+   envoltorios (.tareas-principal, .cal-mes, .diario-escritorio…) solo existen en escritorio
+   (escritorio.js), así que por debajo de 1024 px no hay nada que ocultar.
+
+   Mismo patrón que Hoy (dirección C): columna principal y carril de 290 px a la derecha a partir de
+   1280 px; entre 1024 y 1279 px, el carril baja debajo. Orden visual = DOM = Tab en los dos tramos.
+   ===================================================================== */
+
+@media (min-width: 1024px) {
+  /* ---------- Ancho del contenido (Q3 de la ronda 1) ---------- */
+  [data-vista="tareas"] .pantalla,
+  [data-vista="calendario"] .pantalla,
+  [data-vista="diario"] .pantalla {
+    max-width: calc(var(--ancho-contenido) + 2 * var(--margen-escritorio));
+    padding: 28px var(--margen-escritorio) 56px;
+  }
+  [data-vista="tareas"] .cabecera,
+  [data-vista="calendario"] .cabecera,
+  [data-vista="diario"] .cabecera { min-height: 0; padding-bottom: 6px; }
+
+  /* Nombres y títulos: hasta dos líneas, cortando entre palabras, con «…» (title completo). */
+  .tarea-abrir strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: none;
+  }
+
+  /* ---------- Tareas (Q1-B, Q2: sin filtros) ---------- */
+  [data-vista="tareas"] .pantalla {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cab" "red" "pri" "car";
+    column-gap: var(--hueco-columnas); align-items: start;
+  }
+  [data-vista="tareas"] .cabecera { grid-area: cab; }
+  [data-vista="tareas"] .pantalla > [role="status"] { grid-area: red; }
+  .tareas-principal { grid-area: pri; min-width: 0; }
+  .tareas-carril { grid-area: car; }
+  .tareas-carril:empty { display: none; }
+
+  /* ---------- Calendario (Q4, Q5) ---------- */
+  [data-vista="calendario"] .pantalla {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cab" "red" "mes" "dia";
+    column-gap: var(--hueco-columnas); align-items: start;
+  }
+  [data-vista="calendario"] .cabecera { grid-area: cab; }
+  [data-vista="calendario"] .pantalla > [role="status"] { grid-area: red; }
+  .cal-mes { grid-area: mes; min-width: 0; }
+  [data-vista="calendario"] .dia-lista { grid-area: dia; min-width: 0; }
+  .mes { padding: 10px 10px 12px; }
+  .mes-rejilla { row-gap: 4px; column-gap: 4px; }
+  .celda { min-height: 80px; padding-top: 10px; gap: 8px; }
+  .mes .bloqueo p { max-width: 40ch; }
+
+  /* ---------- Diario a dos columnas (Q6, Q7, Q8) ---------- */
+  .diario-escritorio {
+    display: grid; grid-template-columns: var(--ancho-carril) minmax(0, 1fr);
+    column-gap: var(--hueco-columnas); align-items: start; margin-top: 8px;
+  }
+  .diario-izq {
+    position: sticky; top: 24px;
+    max-height: calc(100dvh - 48px); overflow-y: auto;
+    padding: 0 16px 8px 0; margin: 0 -2px 0 0;
+    border-right: 1.5px solid var(--color-linea);
+  }
+  .diario-izq .semana-cabeza { margin-top: 0; }
+  .dias-lista { list-style: none; padding: 0; margin-top: 6px; display: grid; gap: 2px; }
+  .dia-item { display: block; padding: 10px 12px 12px; border-radius: 12px; min-height: 44px; }
+  .dia-item .fecha-dia { display: block; font-size: var(--text-sm); line-height: 1.2; font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); color: var(--color-texto-2); }
+  .dia-item.hoy .fecha-dia { color: var(--color-texto); }
+  .dia-item .extracto {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    margin-top: 4px; font-size: var(--text-sm); line-height: 1.45;
+  }
+  .dia-item .extracto.vacia { color: var(--color-texto-2); }
+  /* Día elegido: invertido, como el día elegido del calendario. */
+  .dia-item[aria-current] { background: var(--color-texto); color: var(--color-fondo); }
+  .dia-item[aria-current] .fecha-dia, .dia-item[aria-current] .extracto.vacia { color: inherit; opacity: .75; }
+  .diario-izq .ver-anteriores { margin-top: 10px; padding-left: 12px; }
+  .diario-izq .sin-notas { padding: 12px; color: var(--color-texto-2); }
+  .diario-izq .volver { margin-left: -6px; }
+  .diario-izq-titulo { font-size: var(--text-lg); font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); margin: 6px 0 2px; }
+  .diario-izq .semanas-lista span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+  /* Columna derecha: fecha y estado arriba; el texto a unos 68 caracteres, sin teclado simulado. */
+  .diario-der { min-width: 0; max-width: calc(68ch + 8px); font-size: 1.125rem; }
+  .diario-der .dia-cabeza { top: 0; margin: 0; padding: 0 0 6px; min-height: 56px; font-size: var(--text-base); }
+  .diario-der .dia-cabeza > a.icono-btn { display: none; } /* la semana ya está a la izquierda */
+  .diario-der .dia-escribir { min-height: calc(100dvh - 200px); }
+  .teclado-sim { display: none; }
+  body.teclado-abierto .pantalla { padding-bottom: 56px; }
+  body.teclado-abierto .dia-escribir { min-height: calc(100dvh - 200px); }
+
+  /* ---------- Carril a partir de 1280 px ---------- */
+  /* Entre 1024 y 1279 px el carril va debajo: separación de bloque. */
+  .tareas-carril { margin-top: var(--espacio-bloque) !important; }
+  [data-vista="calendario"] .dia-lista h2 { margin-top: 20px; }
+
+  /* ---------- Diálogo de tarea (Q3) ---------- */
+  .hoja-tarea .formulario.en-linea { padding: 0; margin-top: 14px; background: none; box-shadow: none; }
+
+  /* ---------- Ajustes con vista propia (ronda 2b, Q9) ----------
+     Barra lateral; tarjetas en dos columnas rellenas por columnas (DOM y Tab: toda la izquierda,
+     luego la derecha). Izquierda: Cuenta, Repaso diario y Avisos. Derecha: Copia de seguridad y
+     Zona peligrosa. «‹ Hoy» sobra: la barra lateral ya lleva a Hoy. */
+  [data-vista="ajustes"] .pantalla {
+    max-width: calc(var(--ancho-contenido) + 2 * var(--margen-escritorio));
+    padding: 28px var(--margen-escritorio) 56px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "tit tit" "red red" "izq der";
+    column-gap: var(--hueco-columnas); align-items: start;
+  }
+  [data-vista="ajustes"] .pantalla > .cabecera { display: none; }
+  [data-vista="ajustes"] .titulo-pantalla { grid-area: tit; margin-bottom: 6px; }
+  [data-vista="ajustes"] .pantalla > [role="status"] { grid-area: red; }
+  .ajustes-izq { grid-area: izq; min-width: 0; }
+  .ajustes-der { grid-area: der; min-width: 0; }
+  /* A 1024 px la columna es 10 px más estrecha que la tarjeta a 390: «Exportar copia» y «Traer datos»
+     se partían en dos líneas. Sin cortar el texto, la fila (que ya tiene flex-wrap) pone cada botón
+     en su línea cuando no caben juntos. */
+  .botones-fila .btn { white-space: nowrap; }
+
+  /* ---------- Repaso con vista propia (ronda 2b, Q1–Q8 y Q6 corregida) ----------
+     Pantalla completa, sin barra lateral. Arriba, el contador y el ✕. Debajo, dos zonas centradas
+     en vertical: la lista de hábitos (290 px) y la portada, la pregunta o el final. La lista es la
+     misma en los tres pasos: al empezar solo cambia la zona derecha. */
+  .repaso-esc {
+    min-height: 100dvh; display: flex; flex-direction: column;
+    max-width: calc(var(--ancho-contenido) + 2 * var(--margen-escritorio)); margin: 0 auto;
+    padding: 24px var(--margen-escritorio) 32px;
+  }
+  .repaso-esc .cabecera { padding-left: 0; }
+  .repaso-zonas {
+    flex: 1; display: grid; grid-template-columns: var(--ancho-carril) minmax(0, 1fr);
+    column-gap: calc(2 * var(--hueco-columnas)); align-items: center; padding: 24px 0 48px;
+  }
+  .repaso-esc .repaso-cuerpo { flex: none; padding: 0; justify-content: flex-start; }
+  .repaso-esc .repaso-cuerpo h1 { font-size: 3rem; }
+  .repaso-esc .repaso-cuerpo .desc { max-width: 60ch; }
+  .repaso-esc .repaso-cuerpo .desc b { color: var(--color-texto); }
+  /* Botones justo debajo del texto (24 px), uno al lado del otro, 430 px entre los dos. */
+  .repaso-esc .repaso-botones { grid-template-columns: 1fr 1fr; width: var(--ancho-max); max-width: 100%; margin-top: 14px; }
+  .repaso-esc .necesita { text-align: left; }
+  .repaso-ok { width: 64px; height: 64px; border-radius: 18px; background: var(--color-hecho); color: var(--color-hecho-texto); display: grid; place-items: center; margin-bottom: 8px; }
+  .repaso-ok svg { width: 34px; height: 34px; }
+
+  /* Lista: filas compactas en el lenguaje de Hoy. Solo informa (no son botones). */
+  .repaso-lista { list-style: none; padding: 0; display: grid; gap: var(--espacio-hueco); }
+  .repaso-lista li {
+    display: flex; align-items: center; gap: 12px; min-height: var(--alto-fila); padding: 8px 14px 8px 11px;
+    border-radius: var(--radius-fila); background: var(--color-superficie);
+    font-weight: var(--font-weight-medio);
+  }
+  .repaso-lista .nombre { flex: 1; min-width: 0; line-height: 1.2; }
+  .repaso-lista .circulo { flex-shrink: 0; }
+  .repaso-lista li.si { background: var(--color-hecho); color: var(--color-hecho-texto); }
+  .repaso-lista li.saltado .nombre, .repaso-lista small { color: var(--color-texto-2); }
+  .repaso-lista small { font-size: var(--text-xs); font-weight: var(--font-weight-fuerte); }
+  .repaso-lista li.actual { box-shadow: inset 0 0 0 2px var(--color-texto); font-weight: var(--font-weight-fuerte); }
+  /* Portada, sobre negro: las filas sin hacer, en tinta; las hechas, amarillas como siempre. */
+  .repaso-negro .repaso-lista li:not(.si) { background: color-mix(in srgb, var(--color-tinta-texto) 9%, transparent); color: var(--color-tinta-texto); }
+  .repaso-negro .repaso-lista li:not(.si) .circulo { border-color: var(--color-tinta-texto-2); }
+  .repaso-negro .btn.texto { color: var(--color-tinta-texto-2); }
+
+  /* Entrar: el bloque, centrado también en vertical. */
+  .entrar { justify-content: center; }
+  .entrar .marca { flex: 0 0 auto; margin-bottom: 32px; }
+
+  /* ---------- Hover (Q7 de la ronda 1): cambio de fondo plano ---------- */
+  @media (hover: hover) {
+    .celda:not([aria-current]):hover, .dia-item:not([aria-current]):hover,
+    .nota-dia:hover, .nueva-tarea:hover { background: var(--color-superficie-2); }
+    .semanas-lista a:hover strong, .ver-anteriores:hover { color: var(--color-texto); text-decoration: underline; }
+  }
+}
+
+@media (min-width: 1280px) {
+  [data-vista="tareas"] .pantalla {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-areas: "cab cab" "red red" "pri car";
+  }
+  /* El carril empieza a la altura de la barra «Añadir tarea». */
+  .tareas-carril { margin-top: 4px !important; }
+  .tareas-carril .plegable:first-child { margin-top: 8px; }
+
+  [data-vista="calendario"] .pantalla {
+    grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
+    grid-template-areas: "cab cab" "red red" "mes dia";
+  }
+  /* Sin conexión no hay día elegido: el mes ocupa todo el ancho. */
+  [data-vista="calendario"] .pantalla:not(:has(.dia-lista)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cab" "red" "mes"; }
+  [data-vista="calendario"] .dia-lista h2 { margin-top: 15px; }
+}

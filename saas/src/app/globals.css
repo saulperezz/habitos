@@ -1,11 +1,16 @@
 @import 'tailwindcss';
 @import './tablero.css';
+@import './escritorio.css';
 
 /* =====================================================================
    Tokens «Tablero» (mockups/tokens.css, research D1).
    `static`: todas las variables existen aunque ninguna clase las use.
    ===================================================================== */
 @theme static {
+  /* Puntos de corte en px (007, research D1): `lg:` = escritorio, `xl:` = carril. */
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
   --color-fondo: #e6e8ec;
   --color-superficie: #ffffff;
   --color-superficie-2: #f0f1f4;

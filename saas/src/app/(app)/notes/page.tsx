@@ -1,53 +1,56 @@
 import type { Metadata } from 'next';
 import { requireSession } from '@/lib/server/session';
 import { listNotes, listNotesBefore } from '@/features/notes/queries';
+import { resolverDiario } from '@/features/notes/rutas';
 import { groupWeeks } from '@/features/notes/weeks';
-import { addDays, isValidDay, startOfWeek } from '@/lib/dates';
-import { DiaDeLaSemana, DiaFijo, DiaFuturo, HoyDiario } from './dia-diario';
-import { PastWeeksList } from './past-weeks-list';
-import { SemanaActual, SemanaPasada } from './semana-texto';
+import { addDays, startOfWeek } from '@/lib/dates';
+import { DiarioVista } from './diario-vista';
 
 export const metadata: Metadata = { title: 'Diario' };
 
 type Search = { d?: string; w?: string; vista?: string };
 
 /**
- * Diario (spec 006, research D10): `/notes` hoy en vista de día · `?d=<día>` un día ·
+ * Diario (spec 006, research D10; 007, research D12): `/notes` hoy · `?d=<día>` un día ·
  * `?vista=semana` la semana en curso · `?w=<día>` otra semana · `?vista=anteriores` la lista.
+ * En escritorio las combinaciones (`?w=&d=`, `?vista=anteriores&d=`) enseñan semana y día a la vez.
+ * `resolverDiario` decide qué ve cada vista; aquí solo se piden las notas que hacen falta.
  */
 export default async function NotesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { db, user, profile, today } = await requireSession();
-  const { d, w, vista } = await searchParams;
+  const params = await searchParams;
   const currentMonday = startOfWeek(today);
   const generadoEn = new Date().toISOString();
+  const { movil, escritorio } = resolverDiario(params, today);
 
-  if (vista === 'anteriores') {
-    const weeks = groupWeeks(await listNotesBefore(db, currentMonday));
-    return <PastWeeksList weeks={weeks} />;
+  // Siempre la semana en curso (es la copia del dispositivo); más la semana de la izquierda y el
+  // día de la derecha si caen fuera de ella.
+  const rangos: [string, string][] = [[currentMonday, today]];
+  if (escritorio.izq.tipo === 'semana' && escritorio.izq.monday < currentMonday) {
+    rangos.push([escritorio.izq.monday, addDays(escritorio.izq.monday, 6)]);
   }
-
-  const dia = d && isValidDay(d) ? d : null;
-  if (dia && dia > today) return <DiaFuturo day={dia} today={today} />;
-  if (dia && dia < currentMonday) {
-    return <DiaFijo key={dia} userId={user.id} day={dia} today={today} notes={await listNotes(db, dia, dia)} />;
+  if (escritorio.der < currentMonday && !rangos.some(([a, b]) => escritorio.der >= a && escritorio.der <= b)) {
+    rangos.push([escritorio.der, escritorio.der]);
   }
-
-  const pedida = w && isValidDay(w) ? startOfWeek(w) : null;
-  if (pedida && pedida < currentMonday) {
-    const notes = await listNotes(db, pedida, addDays(pedida, 6));
-    return (
-      <SemanaPasada key={pedida} userId={user.id} monday={pedida} currentMonday={currentMonday} today={today} notes={notes} />
-    );
+  if (movil.tipo === 'semana-pasada' && !rangos.some(([a]) => a === movil.monday)) {
+    rangos.push([movil.monday, addDays(movil.monday, 6)]);
   }
+  const [listas, anteriores] = await Promise.all([
+    Promise.all(rangos.map(([desde, hasta]) => listNotes(db, desde, hasta))),
+    escritorio.izq.tipo === 'anteriores' || movil.tipo === 'anteriores' ? listNotesBefore(db, currentMonday) : Promise.resolve([]),
+  ]);
+  const notes = [...new Map(listas.flat().map((n) => [n.day, n])).values()];
 
-  const datos = {
-    userId: user.id,
-    timezone: profile.timezone,
-    today,
-    monday: currentMonday,
-    notes: await listNotes(db, currentMonday, today),
-    generadoEn,
-  };
-  if (dia) return <DiaDeLaSemana key={dia} day={dia} {...datos} />;
-  return vista === 'semana' || pedida ? <SemanaActual {...datos} /> : <HoyDiario {...datos} />;
+  return (
+    <DiarioVista
+      userId={user.id}
+      timezone={profile.timezone}
+      today={today}
+      monday={currentMonday}
+      notes={notes}
+      weeks={groupWeeks(anteriores)}
+      params={params}
+      generadoEn={generadoEn}
+    />
+  );
 }

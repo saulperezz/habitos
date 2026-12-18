@@ -54,6 +54,7 @@ export function SignOutButton() {
           type="button"
           className="btn suave ancho"
           disabled={pending}
+          data-abre="cerrar-sesion"
           onClick={() => (pendientes > 0 ? setConfirmando(true) : salir())}
         >
           <Icono nombre="salir" />

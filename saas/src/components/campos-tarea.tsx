@@ -15,15 +15,19 @@ export function CamposTarea({
   onCambio,
   today,
   fechaFija = false,
+  onFoco,
 }: {
   valores: ValoresTarea;
   onCambio: (cambio: Partial<ValoresTarea>) => void;
   today: Day;
   fechaFija?: boolean;
+  /** Avisa de qué campo recibe el foco, para devolvérselo al cruzar los 1024 px (007, FR-062). */
+  onFoco?: (campo: string) => void;
 }) {
   const { title, note, dueDate, dueTime } = valores;
   const manana = addDays(today, 1);
   const otra = dueDate !== '' && dueDate !== today && dueDate !== manana;
+  const foco = (campo: string) => ({ name: campo, onFocus: () => onFoco?.(campo) });
   const poner = (dia: string) => onCambio(dia ? { dueDate: dia } : { dueDate: '', dueTime: '' });
 
   return (
@@ -34,6 +38,7 @@ export function CamposTarea({
           autoFocus
           required
           maxLength={80}
+          {...foco('title')}
           placeholder="Qué hay que hacer"
           value={title}
           onChange={(e) => onCambio({ title: e.target.value })}
@@ -43,6 +48,7 @@ export function CamposTarea({
         <span>Nota (opcional)</span>
         <input
           maxLength={200}
+          {...foco('note')}
           placeholder="Un detalle que no quieras olvidar"
           value={note}
           onChange={(e) => onCambio({ note: e.target.value })}
@@ -60,7 +66,7 @@ export function CamposTarea({
             </button>
             <label className="chip first-letter:uppercase" data-activo={otra || undefined}>
               {otra ? fechaCorta(dueDate) : 'Otro día'}
-              <input type="date" aria-label="Otro día" value={dueDate} onChange={(e) => poner(e.target.value)} />
+              <input type="date" aria-label="Otro día" {...foco('dueDate')} value={dueDate} onChange={(e) => poner(e.target.value)} />
             </label>
             <button type="button" className="chip" aria-pressed={dueDate === ''} onClick={() => poner('')}>
               Sin fecha
@@ -74,6 +80,7 @@ export function CamposTarea({
           type="time"
           className="max-w-40"
           disabled={!dueDate}
+          {...foco('dueTime')}
           value={dueTime}
           onChange={(e) => onCambio({ dueTime: e.target.value })}
         />

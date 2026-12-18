@@ -1,0 +1,118 @@
+/* =====================================================================
+   Escritorio · ronda 2 — piezas comunes. Copia de ronda1/comun.css (que no se toca) con los
+   cambios de la ronda 2: diálogo centrado en la ventana y sin asa, engranaje oculto en todas las
+   cabeceras, y Repaso y Entrar sin barra lateral.
+   Se carga después de ../../tokens.css y ../../app/app.css, que no se tocan.
+
+   Principio VI: todo lo que cambia el aspecto va dentro de
+   @media (min-width: 1024px). Fuera solo hay dos reglas para marcado
+   propio de estos mockups:
+   - .lateral (la barra lateral) está oculta por debajo de 1024 px;
+   - .bloque-resumen y .bloque-tareas (envoltorios que pone comun.js) son
+     display: contents, así que por debajo de 1024 px la caja que forman no
+     existe y el móvil queda exactamente como el prototipo de la 006.
+
+   Decisiones aplicadas (entrevista, ver README): Q2 barra lateral,
+   Q3 1120 px centrado a la derecha de la barra, Q7 hover y foco,
+   Q8 modo oscuro con los mismos tokens, Q9 mismas medidas, Q11 sin
+   simulación de iPhone, Q12–Q14 barra lateral, Q15 avisos, y el
+   engranaje de Hoy oculto a partir de 1024 px.
+   ===================================================================== */
+
+.lateral { display: none; }
+.bloque-resumen, .bloque-tareas { display: contents; }
+
+@media (min-width: 1024px) {
+  :root {
+    /* En escritorio no hay zonas seguras: se anula la simulación del iPhone. */
+    --zona-sup: 0px;
+    --zona-inf: 0px;
+    /* Medidas de la distribución (Q3, Q14). */
+    --ancho-lateral: 220px;
+    --ancho-contenido: 1120px;
+    --margen-escritorio: 32px;
+    --hueco-columnas: 28px;
+  }
+
+  /* Lo propio del móvil desaparece (Q2, Q11). */
+  .sim-estado, .sim-inicio, .franja-sup, .barra { display: none; }
+
+  body { padding-left: var(--ancho-lateral); }
+
+  /* ---------- Barra lateral (Q2, Q12, Q13, Q14) ---------- */
+  .lateral {
+    display: flex; flex-direction: column;
+    position: fixed; inset: 0 auto 0 0; z-index: var(--z-barra);
+    width: var(--ancho-lateral);
+    padding: 22px 12px 16px;
+    background: var(--color-superficie);
+    border-right: 1.5px solid var(--color-linea);
+  }
+  .lateral .nombre-app {
+    padding: 4px 12px 22px;
+    font-size: var(--text-lg); line-height: var(--text-lg--line-height);
+    font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo);
+    letter-spacing: -.01em;
+  }
+  .lateral ul { list-style: none; padding: 0; display: grid; gap: 2px; }
+  .lateral a {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 48px; padding: 0 12px 0 2px;
+    border-radius: var(--radius-control);
+    color: var(--color-texto-2); font-weight: var(--font-weight-medio);
+  }
+  .lateral a i { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 30px; border-radius: var(--radius-pastilla); }
+  .lateral svg { width: 22px; height: 22px; }
+  .lateral a[aria-current] { color: var(--color-texto); font-weight: var(--font-weight-fuerte); }
+  .lateral a[aria-current] i { background: var(--color-hecho); color: var(--color-hecho-texto); }
+  .lateral .pie { margin-top: auto; padding-top: 12px; border-top: 1.5px solid var(--color-linea); }
+
+  /* ---------- Área de contenido ---------- */
+  /* Pantallas sin vista de escritorio en esta ronda: columna móvil centrada
+     en el espacio que queda a la derecha de la barra (principio VI). */
+  .pantalla { padding-top: 24px; padding-bottom: 48px; }
+
+  /* Hoy: hasta 1120 px de contenido, centrado en ese mismo espacio (Q3). */
+  [data-vista="hoy"] .pantalla {
+    max-width: calc(var(--ancho-contenido) + 2 * var(--margen-escritorio));
+    padding: 28px var(--margen-escritorio) 56px;
+  }
+  /* Ajustes ya está en la barra lateral: el engranaje sobra en todas las cabeceras. */
+  .cabecera a.icono-btn[href="#ajustes"] { display: none; }
+  [data-vista="hoy"] .cabecera { min-height: 0; padding-bottom: 14px; }
+
+  /* Avisos: abajo, centrados en el área de contenido (Q15). */
+  .avisos { left: var(--ancho-lateral); bottom: 24px; }
+
+  /* Hojas: diálogo centrado en la ventana (el velo la cubre entera, barra lateral incluida),
+     430 px, mismas esquinas por los cuatro lados, sin asa y con 32 px de margen en alto: si no
+     cabe, se desplaza por dentro (ronda 2, Q9). */
+  .hoja {
+    top: 50%; bottom: auto; left: 50%; right: auto; margin: 0;
+    width: var(--ancho-max); max-width: calc(100vw - 64px); translate: -50% -50%;
+    max-height: calc(100dvh - 64px);
+    border-radius: var(--radius-hoja);
+    padding: 12px 16px 16px;
+    box-shadow: var(--shadow-aviso);
+    animation: none;
+  }
+  .hoja .asa { display: none; }
+  .hoja:focus { outline: none; }
+
+  /* Repaso y Entrar: sin barra lateral, columna centrada en la ventana (ronda 2, Q11). */
+  [data-vista="repaso"] .lateral, [data-vista="entrar"] .lateral { display: none; }
+  [data-vista="repaso"] body, [data-vista="entrar"] body { padding-left: 0; }
+  [data-vista="repaso"] .avisos, [data-vista="entrar"] .avisos { left: 0; }
+
+  /* ---------- Hover (Q7): solo cambio de fondo plano, sin sombra ni movimiento ---------- */
+  @media (hover: hover) {
+    .fila:not(.si):hover, .tarea:hover, .plegable > button:hover { background: var(--color-superficie-2); }
+    .fila.si:hover { background: var(--color-hecho-borde); }
+    .btn.amarillo:hover, .repaso:hover .btn.amarillo { background: var(--color-hecho-borde); }
+    .fila-nueva:hover { background: var(--color-superficie); color: var(--color-texto); }
+    .lateral a:not([aria-current]):hover { background: var(--color-superficie-2); color: var(--color-texto); }
+    .seccion-titulo a:hover { color: var(--color-texto); }
+  }
+  .plegable > button { border-radius: var(--radius-fila); }
+  /* El foco es el anillo que ya define app.css (:focus-visible con --color-foco). */
+}

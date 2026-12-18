@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { ESCRITORIO, enfocarVisible } from '@/lib/escritorio';
 import { Icono } from './iconos';
 
 export type MotivoCierre = 'boton' | 'fuera' | 'deslizar' | 'escape';
@@ -29,9 +30,28 @@ export function HojaInferior({
 
   useEffect(() => {
     const dialogo = hoja.current!;
+    // Quién la abrió, para devolverle el foco al cerrar (007, research D6).
+    const abre = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const abreId = abre?.dataset.abre;
     if (!dialogo.open) dialogo.showModal();
-    if (document.activeElement instanceof HTMLButtonElement) dialogo.focus();
-    return () => dialogo.close();
+    if (window.matchMedia(ESCRITORIO).matches) {
+      // Escritorio: el foco entra en el primer campo o, si no hay, en el propio diálogo (FR-071).
+      if (!enfocarVisible('input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])', dialogo)) {
+        dialogo.focus();
+      }
+    } else if (document.activeElement instanceof HTMLButtonElement) dialogo.focus();
+    return () => {
+      dialogo.close();
+      if (!window.matchMedia(ESCRITORIO).matches) return;
+      // Cerrar devuelve el foco al control que abrió; si ese ya no está, a uno equivalente o al título.
+      setTimeout(() => {
+        const activo = document.activeElement;
+        if (activo && activo !== document.body) return;
+        if (abre?.isConnected && abre.checkVisibility()) return abre.focus();
+        if (abreId && enfocarVisible(`[data-abre="${abreId}"]`)) return;
+        enfocarVisible('main h1');
+      }, 0);
+    };
   }, []);
 
   return (
@@ -59,7 +79,7 @@ export function HojaInferior({
         // El velo es parte del <dialog>: fuera de su caja = tocar fuera.
         if (e.target !== hoja.current) return;
         const caja = hoja.current.getBoundingClientRect();
-        if (e.clientY < caja.top || e.clientX < caja.left || e.clientX > caja.right) onCerrar('fuera');
+        if (e.clientY < caja.top || e.clientY > caja.bottom || e.clientX < caja.left || e.clientX > caja.right) onCerrar('fuera');
       }}
     >
       <span
