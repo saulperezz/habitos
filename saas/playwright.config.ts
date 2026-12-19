@@ -6,7 +6,7 @@ if (existsSync('.env.e2e.local')) process.loadEnvFile('.env.e2e.local');
 
 export default defineConfig({
   testDir: 'e2e',
-  testMatch: '*.spec.ts',
+  testMatch: ['*.spec.ts', 'sembrar-referencias.setup.ts'],
   // Las pruebas de prueba2 escriben: una a una.
   workers: 1,
   fullyParallel: false,
@@ -20,6 +20,6 @@ export default defineConfig({
   expect: { toHaveScreenshot: { animations: 'disabled', maxDiffPixels: 0 } },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/, testDir: 'e2e' },
-    { name: 'chromium', testMatch: /.*\.spec\.ts/, dependencies: ['setup'] },
+    { name: 'chromium', testMatch: /(.*\.spec|sembrar-referencias\.setup)\.ts/, dependencies: ['setup'] },
   ],
 });

@@ -90,29 +90,6 @@ export function shiftMonth(month: string, n: number): string {
   return d.toISOString().slice(0, 7);
 }
 
-/** Racha de días seguidos cumplidos hasta hoy (si hoy aún no está, cuenta desde ayer). */
-export function currentStreak(done: ReadonlySet<Day>, today: Day): number {
-  let day = done.has(today) ? today : addDays(today, -1);
-  let streak = 0;
-  while (done.has(day)) {
-    streak++;
-    day = addDays(day, -1);
-  }
-  return streak;
-}
-
-/** La racha más larga que hay en esos días. */
-export function longestStreak(done: ReadonlySet<Day>): number {
-  let mejor = 0;
-  for (const day of done) {
-    if (done.has(addDays(day, -1))) continue; // no es el principio de una racha
-    let largo = 1;
-    while (done.has(addDays(day, largo))) largo++;
-    mejor = Math.max(mejor, largo);
-  }
-  return mejor;
-}
-
 export function formatDay(day: Day, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }): string {
   return new Intl.DateTimeFormat('es-ES', { ...opts, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 }

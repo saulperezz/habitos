@@ -36,6 +36,10 @@
 .bloque-tareas {
   display: contents;
 }
+/* Ayer (008): el carril de tareas solo existe en escritorio (en el móvil Ayer son solo hábitos). */
+.bloque-tareas.en-ayer {
+  display: none;
+}
 
 @media (min-width: 1024px) {
   /* ---------- Medidas de distribución (FR-005): lo único que se añade a los tokens ---------- */
@@ -234,14 +238,23 @@
   main.pantalla:has(> .bloque-tareas) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'cab' 'red' 'res' 'hab' 'gest' 'tar';
+    grid-template-areas: 'cab' 'red' 'conm' 'res' 'hab' 'gest' 'tar';
     column-gap: var(--hueco-columnas);
     align-items: start;
   }
+  /* La cabecera mide lo mismo en Hoy y en Ayer (64 px): nada baja al cambiar de día (008, FR-016). */
   main.pantalla:has(> .bloque-tareas) > .cabecera {
     grid-area: cab;
-    min-height: 0;
-    padding-bottom: 14px;
+    min-height: 64px;
+    padding-bottom: 0;
+  }
+  main.pantalla:has(> .bloque-tareas) > .conmutador {
+    grid-area: conm;
+    width: 320px;
+    margin-bottom: 16px;
+  }
+  .bloque-tareas.en-ayer {
+    display: block;
   }
   main.pantalla:has(> .bloque-tareas) > [data-estado-red] {
     grid-area: red;
@@ -256,6 +269,15 @@
     column-gap: var(--hueco-columnas);
     align-items: end;
     margin-bottom: var(--espacio-bloque);
+  }
+  /* Misma altura con el aviso del repaso, con la banda de Ayer o con ninguno: la rejilla no salta (FR-016). */
+  .bloque-resumen {
+    min-height: 60px;
+  }
+  .bloque-resumen .banda-ayer small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .bloque-resumen .marcador {
     padding-bottom: 4px;
@@ -319,10 +341,11 @@
 @media (min-width: 1280px) {
   main.pantalla:has(> .bloque-tareas) {
     grid-template-columns: minmax(0, 1fr) var(--ancho-carril);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
     grid-template-areas:
       'cab  cab'
       'red  red'
+      'conm conm'
       'res  res'
       'hab  tar'
       'gest tar';
@@ -388,6 +411,14 @@
   }
   .dia-lista h2 {
     margin-top: 20px;
+  }
+  /* El título de «Hábitos» lleva su margen en `.seccion-titulo`, no en el h2 del día (008, K-*). */
+  .habitos-dia .seccion-titulo h2 {
+    margin-top: 0;
+  }
+  /* El día del calendario en el carril de 290 px: hábitos más compactos. */
+  .habitos-dia .lista-lectura li {
+    min-height: 40px;
   }
   .mes {
     padding: 10px 10px 12px;

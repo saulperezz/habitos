@@ -4,7 +4,7 @@ import { Principal, SalvoEnRepaso } from '@/components/marco-app';
 import { OfflineProvider } from '@/components/offline-provider';
 import { PushSync } from '@/components/push-sync';
 import { SaltarAlContenido } from '@/components/saltar-al-contenido';
-import { TecladoDiario } from '@/components/teclado-diario';
+import { Teclado } from '@/components/teclado';
 import { AvisoBreve } from '@/components/ui/aviso-breve';
 import { listOverdueCandidates } from '@/features/tasks/queries';
 import { requireSession } from '@/lib/server/session';
@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <SalvoEnRepaso>
         <BottomNav />
       </SalvoEnRepaso>
-      <TecladoDiario />
+      <Teclado />
       {vencidas && (
         <VencidasHoja
           tareas={vencidas}

@@ -1,0 +1,112 @@
+/* 008 · Día anterior — solo lo nuevo. Usa las variables de ../tokens.css y las piezas de
+   ../app/app.css y ../escritorio/ronda2/*.css, que no se tocan. */
+
+/* ---------- Ayer: «Ayer» en grande en la cabecera ---------- */
+.titulo-ayer { display: flex; flex-direction: column; padding: 4px 4px 0; min-width: 0; }
+.titulo-ayer span { font-size: var(--text-xl); line-height: 1; font-weight: var(--font-weight-cifra); font-stretch: var(--font-stretch-cifra); letter-spacing: -.02em; }
+.titulo-ayer small { font-size: var(--text-sm); font-weight: var(--font-weight-medio); color: var(--color-texto-2); margin-top: 4px; }
+.titulo-ayer.en-hoja { padding: 8px 0 0; }
+.titulo-ayer.en-hoja span { font-size: 1.625rem; font-stretch: var(--font-stretch-titulo); }
+.cabecera.en-ayer { min-height: 60px; }
+
+/* ---------- Banda «Estás marcando ayer» (Ayer en A y B) ----------
+   Bloque de tinta como el del repaso, con la vuelta siempre a la vista (iPhone instalado: sin
+   botón «atrás»). Una franja rayada a la izquierda la distingue del aviso del repaso. */
+.banda-ayer {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  background: var(--color-tinta); color: var(--color-tinta-texto);
+  border-radius: var(--radius-bloque); padding: 8px 8px 8px 22px; position: relative; overflow: hidden;
+}
+.banda-ayer::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px;
+  background: repeating-linear-gradient(-45deg, var(--color-tinta-acento) 0 4px, transparent 4px 8px);
+}
+[data-tema="oscuro"] .banda-ayer { box-shadow: inset 0 0 0 2px var(--color-hecho); }
+.banda-texto { flex: 1; min-width: 0; }
+.banda-ayer strong { display: block; font-size: 1rem; line-height: 1.15; font-weight: var(--font-weight-fuerte); color: var(--color-tinta-acento); }
+.banda-ayer small { display: block; font-size: var(--text-xs); color: var(--color-tinta-texto-2); margin-top: 2px; }
+.banda-ayer .btn { flex-shrink: 0; }
+
+/* En Ayer el nombre no es un botón. */
+.fila .abrir.solo { cursor: default; }
+
+/* ---------- Opción A: conmutador «Ayer | Hoy» ---------- */
+.conmutador {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+  background: var(--color-superficie-2); border-radius: var(--radius-pastilla);
+  box-shadow: inset 0 0 0 1.5px var(--color-linea); margin: 2px 0 12px;
+}
+.conmutador a {
+  display: grid; place-items: center; min-height: var(--alto-objetivo); border-radius: var(--radius-pastilla);
+  font-weight: var(--font-weight-medio); color: var(--color-texto-2);
+}
+.conmutador a[aria-current] { background: var(--color-tinta); color: var(--color-tinta-texto); font-weight: var(--font-weight-fuerte); }
+[data-tema="oscuro"] .conmutador a[aria-current] { background: var(--color-hecho); color: var(--color-hecho-texto); }
+
+/* ---------- Opción B: flechas junto a la fecha ---------- */
+.cab-flechas { justify-content: flex-start; gap: 6px; padding-left: 0; }
+.cab-flechas .fecha, .cab-flechas .titulo-ayer { flex: 0 1 auto; }
+.cab-flechas .titulo-ayer { padding: 0 2px; }
+.cab-flechas .hueco { flex: 1; }
+.cab-flechas .flecha { width: var(--alto-objetivo); height: var(--alto-objetivo); }
+
+/* ---------- Opción C: «Marcar ayer» junto al marcador ---------- */
+.cabecera .hueco { flex: 1; }
+.cabecera .fecha { white-space: nowrap; }
+.cabecera:has(.marcar-ayer) { gap: 4px; }
+.marcar-ayer { margin-left: auto; padding: 0 12px !important; white-space: nowrap; box-shadow: inset 0 0 0 1.5px var(--color-linea); }
+.hoja .filas-ayer .fila:not(.si) { background: var(--color-superficie-2); }
+.hoja-nota { margin: 6px 0 12px; font-size: var(--text-sm); color: var(--color-texto-2); }
+.hoja .marcador { padding-top: 4px; }
+
+/* ---------- Medir el espacio (?medir=1) ---------- */
+.medir { outline: 2px dashed var(--color-peligro); outline-offset: 3px; }
+
+/* ---------- Calendario: hábitos de solo lectura ---------- */
+.habitos-dia .seccion-titulo { margin-top: 20px; }
+.habitos-dia .seccion-titulo h2 { font-size: 1.125rem; }
+.lista-lectura { list-style: none; padding: 0; display: grid; gap: 4px; }
+.lista-lectura li {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 14px 6px 10px;
+  border-radius: var(--radius-control); background: var(--color-superficie);
+}
+.lista-lectura li.si { background: var(--color-hecho); color: var(--color-hecho-texto); }
+.lista-lectura .circulo {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: inset 0 0 0 2px var(--color-control);
+}
+.lista-lectura li.si .circulo { background: var(--color-hecho-texto); color: var(--color-hecho); box-shadow: none; }
+.lista-lectura .circulo svg { width: 15px; height: 15px; }
+.lista-lectura .nombre { flex: 1; min-width: 0; font-weight: var(--font-weight-medio); }
+.lista-lectura li.no { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-linea); }
+.lista-lectura li.no .nombre { color: var(--color-texto-2); }
+.lista-lectura small { font-size: var(--text-xs); font-weight: var(--font-weight-medio); color: var(--color-texto-2); flex-shrink: 0; }
+.lista-lectura li.si small { color: var(--color-hecho-texto); }
+.lista-lectura .etiqueta { box-shadow: inset 0 0 0 1.5px currentColor; border-radius: var(--radius-pastilla); padding: 1px 8px; }
+.ir-hoy { margin-top: 8px; }
+
+/* ---------- Escritorio (desde 1024 px) ---------- */
+@media (min-width: 1024px) {
+  /* La cabecera mide lo mismo en Hoy y en Ayer: nada baja al cambiar de día. */
+  [data-vista="hoy"]:not([data-opcion="base"]) .cabecera { min-height: 64px; }
+
+  /* A: el conmutador tiene su fila entre la cabecera y la franja, en Hoy y en Ayer (no salta). */
+  [data-opcion="A"][data-vista="hoy"] .pantalla { grid-template-areas: "cab" "conm" "res" "hab" "gest" "tar"; }
+  [data-opcion="A"] .conmutador { grid-area: conm; width: 320px; margin-bottom: 16px; }
+
+  /* La banda ocupa el sitio del aviso del repaso, a la derecha del marcador. */
+  [data-vista="hoy"] .bloque-resumen .banda-ayer { margin: 0; }
+
+  /* Carril de tareas en Ayer: se queda en su sitio. */
+  .carril-ayer .vacio-linea { line-height: 1.45; }
+  .grupo.atenuado { opacity: .45; filter: grayscale(1); }
+
+  /* El día del calendario en el carril de 290 px: hábitos más compactos. */
+  [data-vista="calendario"] .lista-lectura li { min-height: 40px; }
+}
+@media (min-width: 1280px) {
+  [data-opcion="A"][data-vista="hoy"] .pantalla {
+    grid-template-areas: "cab cab" "conm conm" "res res" "hab tar" "gest tar";
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+}
