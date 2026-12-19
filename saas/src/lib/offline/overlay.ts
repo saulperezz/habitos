@@ -114,9 +114,13 @@ export function avanzarDia(datos: DatosHoy, dia: Day): DatosHoy {
   };
 }
 
-/** Todos los hábitos marcados en el día del repaso: el repaso de ese día queda hecho (FR-052). */
+/**
+ * Todos los hábitos marcados en el día del repaso: el repaso de ese día queda hecho (FR-052). Entre
+ * las 00:00 y las 04:00 el día del repaso es el anterior (el que se ve en Ayer): cuenta lo marcado
+ * ahí aunque `today` sea otro (spec 008, research D8).
+ */
 export function todoMarcado(datos: DatosHoy, diaRepaso: Day): boolean {
-  return datos.today === diaRepaso && datos.habits.length > 0 && datos.habits.every((h) => hechoEl(h, diaRepaso, datos.today));
+  return datos.habits.length > 0 && datos.habits.every((h) => hechoEl(h, diaRepaso, datos.today));
 }
 
 /**

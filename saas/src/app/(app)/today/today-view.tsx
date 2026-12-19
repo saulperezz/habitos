@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useOptimistic, useState, useTransition } from 'react';
+import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { borradores, useBorrador } from '@/lib/borradores';
 import { filasPorColumna } from '@/lib/escritorio';
 import { NeedsConnection } from '@/components/needs-connection';
@@ -28,13 +28,18 @@ import {
   type HabitoArchivado,
   type HabitoHoy,
 } from '@/lib/offline/overlay';
+import { BandaAyer } from './banda-ayer';
 import { falloDe } from './cambios-habito';
+import { ConmutadorDia } from './conmutador-dia';
 import { FichaHabito } from './ficha-habito';
 import { ConfirmarBorrado, HabitManager, NuevoHabito, type Gestion } from './habit-manager';
 
 const SUGERENCIAS = ['Beber 2 L de agua', 'Leer 10 minutos', 'Caminar 20 minutos', 'Dormir antes de las 12'];
 
 type Hoja = { tipo: 'ficha'; id: string } | null;
+
+/** La vista Ayer: el día natural anterior, fijado al entrar (spec 008, research D5). */
+type Vista = { dia: Day } | null;
 
 /** El borrador de «Nuevo hábito», compartido por las dos copias de la gestión (007, research D7). */
 const HABITO_NUEVO = 'habito:nuevo';
@@ -54,6 +59,41 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
     lista.map((h) => (h.id === id ? conMarca(h, dia, hecho, today) : h)),
   );
   const [hoja, setHoja] = useState<Hoja>(null);
+  const [vista, setVista] = useState<Vista>(null);
+  // Hay hábitos activos → hay conmutador (FR-010). Sin ellos, Hoy enseña la bienvenida de siempre.
+  const enAyer = vista !== null && habits.length > 0;
+  const diaMarca = enAyer ? vista.dia : today;
+  const fechaAyer = enAyer ? formatDay(vista.dia).replace(',', '') : '';
+
+  // Historial de Ayer sin cambiar la URL (research D6): la verdad es el estado de React, no
+  // `history.state`, que Next borra al revalidar. Con Ayer abierto, cualquier `popstate` es salir.
+  const abierta = useRef(false);
+  const saliendo = useRef(false);
+  useEffect(() => {
+    // Al montar (recarga, restauración de pestaña, volver de otra pantalla) la vista es siempre Hoy (FR-014).
+    if ((window.history.state as { vista?: string } | null)?.vista === 'ayer') window.history.replaceState({}, '');
+    const alVolver = () => {
+      if (!abierta.current) return;
+      abierta.current = false;
+      saliendo.current = false;
+      setVista(null);
+    };
+    window.addEventListener('popstate', alVolver);
+    return () => window.removeEventListener('popstate', alVolver);
+  }, []);
+  const entrarEnAyer = () => {
+    if (abierta.current) return;
+    window.history.pushState({ vista: 'ayer' }, '');
+    abierta.current = true;
+    setVista({ dia: addDays(today, -1) });
+  };
+  /** Único camino de salida: «Hoy», «Volver a Hoy», atrás del sistema y (008, D7) el cambio de día. */
+  const salirDeAyer = (opciones: { aviso?: boolean } = {}) => {
+    if (!abierta.current || saliendo.current) return;
+    saliendo.current = true;
+    window.history.back();
+    if (opciones.aviso) avisar({ texto: 'Ha empezado un nuevo día. Estás en Hoy.' });
+  };
   // «Archivados» y el borrado se pintan una sola vez y comparten estado entre las dos copias (007, D9).
   const [archivadosAbierto, setArchivadosAbierto] = useState(false);
   const [aBorrar, setABorrar] = useState<HabitoArchivado | null>(null);
@@ -66,7 +106,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
   if (completo && repasoHecho !== diaRepaso) setRepasoHecho(diaRepaso);
   const pendiente = repasoPendiente({ ...visto, habits }, diaRepaso, repasoHecho);
 
-  const hechos = habits.filter((h) => hechoEl(h, today, today)).length;
+  const hechos = habits.filter((h) => hechoEl(h, diaMarca, today)).length;
   const total = habits.length;
   const faltan = total - hechos;
   const enFicha = hoja?.tipo === 'ficha' ? habits.find((h) => h.id === hoja.id) : undefined;
@@ -75,15 +115,21 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
   const marcar = (h: HabitoHoy) =>
     startTransition(async () => {
-      const done = !hechoEl(h, today, today);
-      const r = await escribir({
-        // El día es el que se veía al tocar, aunque se envíe más tarde (research D11 de la 005).
-        op: { tipo: 'habit.log', entityId: h.id, datos: { day: today, done }, etiqueta: h.name },
-        accion: () => toggleHabitAction(h.id, today, done),
-        optimista: () => marcarYa({ id: h.id, dia: today, hecho: done }),
-      });
-      const fallo = falloDe(r);
-      if (fallo) avisar({ texto: fallo });
+      // El día es el que se veía al tocar (hoy, o el de Ayer), aunque se envíe más tarde (research D11 de la 005).
+      const dia = diaMarca;
+      const done = !hechoEl(h, dia, today);
+      try {
+        const r = await escribir({
+          op: { tipo: 'habit.log', entityId: h.id, datos: { day: dia, done }, etiqueta: h.name },
+          accion: () => toggleHabitAction(h.id, dia, done),
+          optimista: () => marcarYa({ id: h.id, dia, hecho: done }),
+        });
+        const fallo = falloDe(r);
+        if (fallo) avisar({ texto: fallo });
+      } catch {
+        // Un fallo del servidor deshace la marca (el optimista se descarta al acabar) y se avisa (FR-013).
+        avisar({ texto: 'No se pudo guardar. Inténtalo de nuevo.' });
+      }
     });
 
   const hacerRepaso = total > 0 && !pendiente && !reviewCompleted && !completo && repasoHecho !== diaRepaso && (
@@ -104,7 +150,8 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
   return (
     <>
-      <Cabecera fecha={formatDay(today).replace(',', '')} />
+      <Cabecera fecha={formatDay(today).replace(',', '')} ayer={enAyer ? fechaAyer : undefined} />
+      {total > 0 && <ConmutadorDia enAyer={enAyer} onAyer={entrarEnAyer} onHoy={() => salirDeAyer()} />}
 
       {total === 0 ? (
         <section className="vacio">
@@ -130,7 +177,7 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
             <section className={`marcador ${faltan === 0 ? 'completo' : ''}`} aria-live="polite">
               <p className={`cifra ${faltan === 0 ? 'chispa' : ''}`}>
                 <span className="sr-only">
-                  {hechos} de {total} hábitos hechos
+                  {hechos} de {total} hábitos hechos{enAyer ? ' ayer' : ''}
                 </span>
                 <b aria-hidden>{hechos}</b>
                 <span aria-hidden>/{total}</span>
@@ -138,10 +185,12 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
               <div>
                 <p>
                   {faltan === 0
-                    ? '¡Día completo! Todos los hábitos, hechos.'
+                    ? enAyer
+                      ? '¡Ayer completo! Todos los hábitos, hechos.'
+                      : '¡Día completo! Todos los hábitos, hechos.'
                     : hechos === 0
                       ? 'Aún sin marcar ninguno.'
-                      : `Hechos hoy. ${faltan === 1 ? 'Queda 1' : `Quedan ${faltan}`}.`}
+                      : `Hechos ${enAyer ? 'ayer' : 'hoy'}. ${faltan === 1 ? 'Queda 1' : `Quedan ${faltan}`}.`}
                 </p>
                 <div className="segmentos" aria-hidden>
                   {habits.map((h, i) => (
@@ -151,7 +200,9 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
               </div>
             </section>
 
-            {pendiente ? (
+            {enAyer ? (
+              <BandaAyer fecha={fechaAyer} onVolver={() => salirDeAyer()} />
+            ) : pendiente ? (
               <NeedsConnection texto="El repaso necesita conexión" className="mb-[var(--espacio-hueco)]">
                 <Link href="/review" className="repaso">
                   <span className="flex-1">
@@ -179,16 +230,21 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
           </div>
 
           <div className="bloque-habitos">
-            <ul className="filas" aria-label="Hábitos de hoy" style={{ '--filas-habitos': filasPorColumna(total) } as React.CSSProperties}>
+            <ul
+              className={`filas ${enAyer ? 'filas-ayer' : ''}`}
+              aria-label={enAyer ? 'Hábitos de ayer' : 'Hábitos de hoy'}
+              style={{ '--filas-habitos': filasPorColumna(total) } as React.CSSProperties}
+            >
               {habits.map((h) => (
                 <Fila
                   key={h.id}
                   nombre={h.name}
-                  hecho={hechoEl(h, today, today)}
-                  racha={rachaActual(hechosDe(h, today), today)}
+                  hecho={hechoEl(h, diaMarca, today)}
+                  racha={rachaActual(hechosDe(h, today), diaMarca)}
                   onMarcar={() => marcar(h)}
                   onAbrir={() => setHoja({ tipo: 'ficha', id: h.id })}
                   idAbre={`ficha:${h.id}`}
+                  soloMarcar={enAyer}
                 />
               ))}
             </ul>
@@ -198,13 +254,28 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
 
       {/* Escritorio: «Nuevo hábito» y «Archivados» justo después de los hábitos (o de la bienvenida),
           para que el Tab siga el orden visual. Por debajo de 1024 px esta copia está oculta (FR-022). */}
-      {(total > 0 || archived.length > 0) && (
+      {!enAyer && (total > 0 || archived.length > 0) && (
         <div className="gestionar-escritorio hidden lg:block">
           <HabitManager {...gestion} />
           {hacerRepaso}
         </div>
       )}
 
+      {enAyer ? (
+        // Ayer: solo hábitos. En escritorio el carril se queda en su sitio para que la rejilla no salte (FR-016).
+        <div className="bloque-tareas en-ayer">
+          <div className="seccion-titulo !mt-4">
+            <h2>Tareas de hoy</h2>
+          </div>
+          <div className="grupo carril-ayer">
+            <p className="vacio-linea">
+              Las tareas están en Hoy.
+              <br />
+              Aquí solo se marcan los hábitos de ayer.
+            </p>
+          </div>
+        </div>
+      ) : (
       <div className="bloque-tareas">
         <div className="seccion-titulo !mt-4">
           <h2>Tareas de hoy</h2>
@@ -235,12 +306,15 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
           Añadir tarea
         </button>
       </div>
+      )}
 
       {/* Móvil: la gestión al final, como siempre. Con la vista de escritorio esta copia se oculta. */}
-      <div className="contents lg:hidden">
-        <HabitManager {...gestion} />
-        {hacerRepaso}
-      </div>
+      {!enAyer && (
+        <div className="contents lg:hidden">
+          <HabitManager {...gestion} />
+          {hacerRepaso}
+        </div>
+      )}
 
       <DialogoTarea pantalla="hoy" today={today} />
       {aBorrar && <ConfirmarBorrado habit={aBorrar} onCerrar={() => setABorrar(null)} />}

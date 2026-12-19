@@ -199,7 +199,7 @@ y repaso desde Ayer (research D5, D6 y D8).
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T016 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Ayer», a 360×780, 390×844 y 1280×800:
+- [X] T016 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Ayer», a 360×780, 390×844 y 1280×800:
   - el conmutador se ve con «Hoy» activo;
   - «Ayer» muestra el título, la fecha de H−1, la banda «Estás marcando ayer» con «Volver a Hoy» y
     «x/y Hechos ayer»;
@@ -214,34 +214,34 @@ y repaso desde Ayer (research D5, D6 y D8).
   - **M4 (FR-016):** a 1280, `boundingBox` de la cabecera (64 px) y de la primera fila de hábitos en
     Hoy y en Ayer: coinciden;
   - **L4:** un hábito creado en la propia prueba (hoy) aparece en Ayer.
-- [ ] T017 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Atrás con Ayer abierto» (research D6):
+- [X] T017 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Atrás con Ayer abierto» (research D6):
   - poner `window.__sinRecarga = true`;
   - entrar en Ayer, marcar «Menjar», que dispara la revalidación y borra el estado propio de Next;
   - `page.goBack()` → se ve Hoy, `page.url()` no ha cambiado en ningún momento y
     `window.__sinRecarga` sigue en `true`;
   - repetir saliendo con «Hoy» y con «Volver a Hoy»;
   - recargar estando en Ayer → se abre Hoy y `history.state.vista` ya no existe.
-- [ ] T018 [P] [US2] En `tests/offline-overlay.test.ts`, `todoMarcado(datos, diaRepaso)` sobre los
+- [X] T018 [P] [US2] En `tests/offline-overlay.test.ts`, `todoMarcado(datos, diaRepaso)` sobre los
   conjuntos (research D8):
   - a la 01:30 (`diaRepaso` = H−1), todos con H−1 en `hechos` → verdadero, y `repasoPendiente` →
     falso;
   - a las 05:00 (`diaRepaso` = H), lo mismo no cuenta.
 
   Falla porque `todoMarcado` exige `datos.today === diaRepaso`.
-- [ ] T019 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Repaso desde Ayer» (FR-021) con
+- [X] T019 [P] [US2] En `e2e/dia-anterior.spec.ts`, caso «Repaso desde Ayer» (FR-021) con
   `page.clock` a la 01:00 y el repaso activo en `prueba2`: con el aviso del repaso visible, marcar
   todo en Ayer y volver a Hoy → el aviso ha desaparecido.
 
 ### Implementación
 
-- [ ] T020 [US2] En `src/lib/offline/overlay.ts`, cambiar `todoMarcado` a
+- [X] T020 [US2] En `src/lib/offline/overlay.ts`, cambiar `todoMarcado` a
   `habits.length > 0 && habits.every(h => hechoEl(h, diaRepaso, datos.today))`. `repasoPendiente`
   no cambia. T018 pasa a verde.
-- [ ] T021 [P] [US2] Crear `src/app/(app)/today/conmutador-dia.tsx` («Ayer | Hoy», con
+- [X] T021 [P] [US2] Crear `src/app/(app)/today/conmutador-dia.tsx` («Ayer | Hoy», con
   `aria-pressed`, 44×44) y `src/app/(app)/today/banda-ayer.tsx` («Estás marcando ayer» + «Lo que
   marques cuenta para el {fecha larga}» + «Volver a Hoy»). Copiar el marcado, los textos y las
   clases de `mockups/dia-anterior/dia-anterior.js` (opción A), con los tokens existentes.
-- [ ] T022 [US2] En `src/app/(app)/today/today-view.tsx`:
+- [X] T022 [US2] En `src/app/(app)/today/today-view.tsx`:
   - estado `vista: { dia: Day } | null` (data-model.md);
   - el conmutador solo con hábitos activos (FR-010);
   - en Ayer:
@@ -256,14 +256,14 @@ y repaso desde Ayer (research D5, D6 y D8).
   - marcar en Ayer llama a `escribir` con `{ day: vista.dia }` y a
     `toggleHabitAction(h.id, vista.dia, done)`;
   - el repaso usa `repasoHecho` como ahora (D8).
-- [ ] T023 [US2] Historial en `src/app/(app)/today/today-view.tsx` (research D6):
+- [X] T023 [US2] Historial en `src/app/(app)/today/today-view.tsx` (research D6):
   - al entrar, `history.pushState({ vista: 'ayer' }, '')` sin URL;
   - un oyente de `popstate` que, con Ayer abierto, hace `setVista(null)` sin mirar el estado;
   - «Hoy» y «Volver a Hoy» llaman a `history.back()`;
   - al montar, `replaceState` quita `vista` si estaba.
 
   Todo en una única función `salirDeAyer({ aviso })`, que reutilizará T030.
-- [ ] T024 [US2] Estilos en `src/app/tablero.css` (móvil) y `src/app/escritorio.css` (solo bajo
+- [X] T024 [US2] Estilos en `src/app/tablero.css` (móvil) y `src/app/escritorio.css` (solo bajo
   `@media (min-width: 1024px)`):
   - conmutador y banda según `A-*` a 360, 390 y 1280;
   - a 1280, fila propia de 320 px entre la cabecera y la franja, cabecera de 64 px fija, banda en el

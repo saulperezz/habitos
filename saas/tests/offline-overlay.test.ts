@@ -11,6 +11,7 @@ import {
   type DatosHoy,
   type DatosTareas,
   repasoPendiente,
+  todoMarcado,
 } from '@/lib/offline/overlay';
 import type { CambioNuevo, Operacion } from '@/lib/offline/queue';
 import type { Task } from '@/lib/db/types';
@@ -431,5 +432,40 @@ describe('008: hoyConPendientes con marcas de hoy sobre el conjunto', () => {
     const una = aplicarPendientesHoy(nuevos(), cola);
     expect(aplicarPendientesHoy(una, cola)).toEqual(una);
     expect(hechoEl(una.habits[0]!, '2026-11-01', una.today)).toBe(true);
+  });
+});
+
+describe('008: todoMarcado(datos, diaRepaso) sobre los conjuntos (research D8)', () => {
+  const datos = (hechos: Record<string, string[]>): DatosHoy => ({
+    ...datosHoy(),
+    today: '2026-11-02',
+    habits: [
+      { id: 'a', name: 'Leer', description: null, position: 0, hechos: hechos.a! },
+      { id: 'b', name: 'Correr', description: null, position: 1, hechos: hechos.b! },
+    ],
+    reviewDue: true,
+    reviewCompleted: false,
+  });
+
+  it('a la 01:30 (diaRepaso = ayer): todos con ayer en hechos → verdadero y el repaso ya no está pendiente', () => {
+    const d = datos({ a: ['2026-11-01'], b: ['2026-11-01'] });
+    expect(todoMarcado(d, '2026-11-01')).toBe(true);
+    expect(repasoPendiente(d, '2026-11-01', null)).toBe(false);
+  });
+
+  it('con uno sin marcar ayer, no', () => {
+    const d = datos({ a: ['2026-11-01'], b: ['2026-10-31'] });
+    expect(todoMarcado(d, '2026-11-01')).toBe(false);
+    expect(repasoPendiente(d, '2026-11-01', null)).toBe(true);
+  });
+
+  it('a las 05:00 (diaRepaso = hoy): marcar ayer no cuenta', () => {
+    const d = datos({ a: ['2026-11-01'], b: ['2026-11-01'] });
+    expect(todoMarcado(d, '2026-11-02')).toBe(false);
+    expect(repasoPendiente(d, '2026-11-02', null)).toBe(true);
+  });
+
+  it('sin hábitos no hay nada que marcar', () => {
+    expect(todoMarcado({ ...datos({ a: [], b: [] }), habits: [] }, '2026-11-01')).toBe(false);
   });
 });
