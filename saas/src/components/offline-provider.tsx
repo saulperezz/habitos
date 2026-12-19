@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { contarPendientes, EVENTO_PENDIENTES } from '@/features/notes/pending-store';
+import { cerrarAvisoCuandoToque } from '@/lib/avisos';
 import { configurarUsuario } from '@/lib/offline/client';
 import { comprobarConexion, estadoConexion, subscribe, type Conexion } from '@/lib/offline/connectivity';
 import { safeStorage } from '@/lib/push-client';
@@ -31,6 +32,12 @@ type Contexto = {
 export const CALENTADO_FLAG = 'habitos:calentado';
 
 const AVISO_MS = 6000;
+const escribiendoEnCampo = () => document.documentElement.dataset.escribiendo === 'campo';
+function observarEscritura(alCambiar: () => void): () => void {
+  const observador = new MutationObserver(alCambiar);
+  observador.observe(document.documentElement, { attributes: true, attributeFilter: ['data-escribiendo'] });
+  return () => observador.disconnect();
+}
 const OfflineContext = createContext<Contexto | null>(null);
 const sinNotas = () => 0;
 function suscribirNotas(oyente: () => void): () => void {
@@ -60,7 +67,8 @@ export function OfflineProvider({ userId, children }: { userId: string; children
     (aviso: Omit<Aviso, 'id'>) => {
       const id = ++ultimoAviso.current;
       setAvisos((previos) => [...previos, { ...aviso, id }]);
-      setTimeout(() => cerrarAviso(id), AVISO_MS);
+      // Mientras se escribe en un campo los avisos están ocultos: la cuenta empieza al cerrar el teclado (008, D10).
+      cerrarAvisoCuandoToque(() => cerrarAviso(id), { ms: AVISO_MS, escribiendoEnCampo, alCambiar: observarEscritura });
     },
     [cerrarAviso],
   );

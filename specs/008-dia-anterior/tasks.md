@@ -317,7 +317,7 @@ Independiente de las fases 2 a 5.
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T029 [P] [US6] En `tests/teclado.test.ts`, `esCampoDeTexto(el)` (con `happy-dom` o `jsdom`, el
+- [X] T029 [P] [US6] En `tests/teclado.test.ts`, `esCampoDeTexto(el)` (con `happy-dom` o `jsdom`, el
   entorno que ya use Vitest):
   - verdadero para `textarea`, `[contenteditable]` e `input` de tipo `text`, `search`, `email`,
     `url`, `tel`, `password`, `number` o sin tipo;
@@ -337,7 +337,7 @@ Independiente de las fases 2 a 5.
 
 ### Implementación
 
-- [ ] T030 [US6] Crear `src/components/teclado.tsx` (`Teclado`) a partir de
+- [X] T030 [US6] Crear `src/components/teclado.tsx` (`Teclado`) a partir de
   `src/components/teclado-diario.tsx`:
   - `esCampoDeTexto` y `contenedorDesplazable` exportadas y puras;
   - `data-escribiendo`, `--teclado`, `data-teclado` y la espera de cierre se activan con **cualquier**
@@ -360,12 +360,12 @@ Independiente de las fases 2 a 5.
   Borrar `teclado-diario.tsx` y cambiar el import y el montaje en `src/app/(app)/layout.tsx`. Revisar
   que `vencidas-hoja.tsx` y `notes/dia-diario.tsx`, que miran `data-diario-campo`, siguen igual.
   T029 pasa a verde.
-- [ ] T031 [US6] En `src/app/tablero.css`, hojas con teclado:
+- [X] T031 [US6] En `src/app/tablero.css`, hojas con teclado:
   `html[data-escribiendo] dialog.hoja { bottom: var(--teclado); max-height: calc(100dvh -
   var(--teclado) - var(--zona-sup) - 12px) }`. No cambia nada sin teclado. En escritorio se mantiene
   la regla de la 007 (`escritorio.css:587-593`): barra lateral siempre, y avisos ocultos solo con
   `html[data-teclado]`.
-- [ ] T032 [US6] Comprobar con Playwright (MCP) a 390×844 que, al enfocar cada campo de texto del
+- [X] T032 [US6] Comprobar con Playwright (MCP) a 390×844 que, al enfocar cada campo de texto del
   inventario de FR-030, `html` tiene `data-escribiendo`, y que al pasar de Título a Nota no
   desaparece en ningún momento (sin parpadeo). Comprobar también que los campos de fecha y hora no lo
   ponen. Comprobar además:

@@ -170,6 +170,11 @@
   /* ---------- Hojas que suben (<dialog>) ---------- */
   dialog.hoja { position: fixed; inset: auto 0 0 0; width: 100%; max-width: var(--ancho-max); max-height: calc(100dvh - var(--zona-sup) - 12px); margin: 0 auto; border: 0; padding: 8px 16px calc(var(--zona-inf) + 14px); overflow-y: auto; overscroll-behavior: contain; background: var(--color-superficie); color: var(--color-texto); border-radius: var(--radius-hoja) var(--radius-hoja) 0 0; box-shadow: var(--shadow-hoja); }
   dialog.hoja[open] { animation: sube var(--duracion-hoja) var(--ease-salida) both; }
+  /* Con el teclado en pantalla (008, research D10) la hoja se ancla sobre él en lugar de quedar detrás.
+     Solo en el móvil: en escritorio la hoja es un diálogo centrado y no hay `--teclado`. */
+  @media (max-width: 1023px) {
+    html[data-escribiendo] dialog.hoja { bottom: var(--teclado); max-height: calc(100dvh - var(--teclado) - var(--zona-sup) - 12px); }
+  }
   dialog.hoja:focus-visible { outline: none; }
   dialog.hoja::backdrop { background: var(--color-velo); animation: aparece var(--duracion-media) both; }
   .hoja-agarre { display: block; touch-action: none; margin: -8px -16px 0; padding: 8px 0; cursor: grab; }
