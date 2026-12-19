@@ -71,9 +71,52 @@ quedar sobre el teclado»). Esas dos escenas abren un formulario cuyo campo «T�
 Ahora, con el foco en un campo de texto, `html[data-escribiendo]` oculta la barra inferior y su
 margen de `main` pasa de la altura de la barra a `4rem` (las capturas a página completa son 20 px más
 bajas). Antes (solo el Diario) esos formularios no la ocultaban. La captura a 1280 no cambia, y el resto
-de la pantalla es idéntico. **No se ha regenerado ninguna referencia**; es una decisión de la persona
-que valida si lo acepta como parte de FR-027 o si prefiere que un campo con `autoFocus` al abrir el
-formulario no oculte la barra hasta que se escriba.
+de la pantalla es idéntico. **Decisión: aceptada** (la barra se oculta y la página mide 20 px menos). En el iPhone se comprueba en
+T057: si al abrir el formulario la barra se oculta pero el teclado no aparece, cuenta como ❌.
+
+### Segunda pasada de T049: referencias nuevas desde `master` con datos sembrados
+
+Se regeneraron las referencias desde `master` (build aparte, puerto 3001) con los hábitos de T001
+sembrados en `prueba1` (`REFERENCIAS=sembrar`), y se repitió `movil-capturas` contra la rama (puerto 3000)
+con los mismos datos y el mismo día. Las referencias están en `.gitignore` (`saas/.gitignore`: `e2e/capturas-master/`),
+nunca se han versionado, así que **no hay commit de referencias**: se generan en local, como en la 007.
+
+Resultado (360 y 390, claro y oscuro): por debajo de la primera pantalla, las capturas de la rama
+coinciden con las de `master` desplazadas lo que mide lo insertado (salvo ruido de 1–2 píxeles de
+antialiasing). Quedan **solo** estas diferencias:
+
+| Escena | Diferencia | Motivo |
+|---|---|---|
+| `hoy`, `hoy-ficha-ver`, `hoy-nuevo-habito`, `hoy-archivados`, `hoja de vencidas` | +66 px | conmutador «Ayer \| Hoy» (admitida 1) |
+| `sin conexión /today` | +64 px | ídem |
+| `calendario`, `calendario-dia-formulario` | +438 a +516 px | bloque «Hábitos» del día elegido (admitida 2) |
+| `tareas-nueva`, `tareas-editar` | −20 px (la barra inferior oculta) | `autoFocus` del «Título» + FR-027: **aceptada** |
+| `repaso-pregunta` | falla igual en `master` | el repaso de hoy ya está hecho en `prueba1`: no hay «Empezar»; no se pudo regenerar (la referencia vieja se conserva) |
+
+Las demás (`ajustes`, `diario*`, `tareas`, `tareas-plegables`, `repaso-portada`, `login`, etc.) pasan
+sin diferencias. La admitida 3 (números de racha) no se ve en estas capturas.
+
+### Regenerar las referencias
+
+Siempre en el mismo día y con `prueba1` sin tocar entre medias (la fecha y los datos aparecen en las capturas).
+
+```bash
+# 1. Árbol de trabajo de master, aparte (no toca la rama master), con sus node_modules y .env.local / .env.e2e.local
+git worktree add --detach ../HABITOS-master-control master
+cd ../HABITOS-master-control/saas && npm run build && npx next start -p 3001 &   # y copiar node_modules y los .env
+# 2. En la rama: sembrar los hábitos de T001 en prueba1 (borra solo los «e2e-008»)
+cd saas && REFERENCIAS=sembrar npx playwright test sembrar-referencias
+# 3. En el árbol de master: generar las referencias
+cd ../HABITOS-master-control/saas && BASE_URL=http://localhost:3001 npx playwright test movil-capturas --update-snapshots
+# 4. Copiarlas a la rama y comparar (npm run build && npm start en la rama, puerto 3000)
+cp ../HABITOS-master-control/saas/e2e/capturas-master/movil-capturas.spec.ts/*.png saas/e2e/capturas-master/movil-capturas.spec.ts/
+cd saas && npx playwright test movil-capturas
+# 5. Limpiar: quitar lo sembrado, parar los servidores y borrar el árbol de master
+REFERENCIAS=limpiar npx playwright test sembrar-referencias
+git worktree remove --force ../HABITOS-master-control
+```
+
+`repaso-pregunta` solo se puede regenerar un día en que `prueba1` no haya hecho el repaso.
 
 ## T050 · Capturas con el MCP de Playwright
 

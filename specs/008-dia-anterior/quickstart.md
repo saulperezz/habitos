@@ -86,6 +86,9 @@ Se comprueba que **la barra Hoy / Tareas / Calendario / Diario no se ve nunca** 
 abierto, que **el campo (o la línea del cursor) queda por encima del teclado**, que no hay parpadeo
 al cambiar de campo y que la barra vuelve sin saltos al cerrar el teclado. Anotar ✅ o ❌ en cada fila.
 
+**Formularios que abren con el «Título» enfocado** («Nueva tarea» y «Editar tarea»): al abrirlos la barra
+se oculta (es lo esperado, FR-027). Si la barra se oculta pero **el teclado no aparece**, cuenta como ❌.
+
 | Pantalla | Campos | App instalada | Safari |
 |---|---|---|---|
 | Hoy → «Nueva tarea» (hoja) | Título, Nota | | |
