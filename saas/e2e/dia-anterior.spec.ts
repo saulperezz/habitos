@@ -304,3 +304,86 @@ test.describe('Repaso desde Ayer', () => {
     }
   });
 });
+
+// ===== Historia 3: un solo estado entre Ayer y Hoy (FR-017) =====
+
+const hecho = (page: Page, nombre: string) => marcar(page, nombre).evaluate((b) => b.getAttribute('aria-pressed') === 'true');
+
+async function abrirFicha(page: Page, nombre: string) {
+  await fila(page, nombre).locator('button.abrir').click();
+  return page.locator('dialog[open]');
+}
+const cerrarFicha = async (page: Page) => {
+  await page.locator('dialog[open]').getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+};
+
+/** El mismo recorrido con y sin conexión; `sinRed` pone el contexto sin conexión después de cargar Hoy. */
+async function recorridoEstadoUnico(page: Page, sinRed: (() => Promise<void>) | null) {
+  await abrirHoy(page);
+  await sinRed?.();
+  const ayer = addDays(hoy(), -1);
+  const diaHecho = (ficha: Locator, dia: string) => ficha.locator(`.dia[title="${formatDay(dia)}"]`);
+
+  // «Meditar» (hecho H−2, sin H−1): marcarlo en Ayer y volver a Hoy.
+  await botonDia(page, 'Ayer').click();
+  await expect(racha(filaAyer(page, 'Meditar'))).toHaveText('1');
+  await marcar(page, 'Meditar').click();
+  await expect(racha(filaAyer(page, 'Meditar'))).toHaveText('2');
+  await botonDia(page, 'Hoy').click();
+  await expect(racha(fila(page, 'Meditar'))).toHaveText('2');
+  let ficha = await abrirFicha(page, 'Meditar');
+  await expect(ficha.locator('.cifra-caja.actual b')).toHaveText('2');
+  await expect(ficha.locator('.cifra-caja:not(.actual) b')).toHaveText('2');
+  await expect(diaHecho(ficha, ayer)).toHaveClass(/\bsi\b/);
+  await cerrarFicha(page);
+
+  // Desmarcarlo en Ayer: Hoy lo refleja.
+  await botonDia(page, 'Ayer').click();
+  await marcar(page, 'Meditar').click();
+  await expect(racha(filaAyer(page, 'Meditar'))).toHaveText('1');
+  await botonDia(page, 'Hoy').click();
+  await expect(racha(fila(page, 'Meditar'))).toHaveText('0');
+  ficha = await abrirFicha(page, 'Meditar');
+  await expect(diaHecho(ficha, ayer)).not.toHaveClass(/\bsi\b/);
+  await cerrarFicha(page);
+
+  // Marcar hoy en Hoy, entrar en Ayer y volver: sigue marcado.
+  await marcar(page, 'Meditar').click();
+  await expect(racha(fila(page, 'Meditar'))).toHaveText('1');
+  await botonDia(page, 'Ayer').click();
+  await expect(racha(filaAyer(page, 'Meditar'))).toHaveText('1');
+  await botonDia(page, 'Hoy').click();
+  expect(await hecho(page, 'Meditar')).toBe(true);
+  await expect(racha(fila(page, 'Meditar'))).toHaveText('1');
+}
+
+for (const t of [TAMANOS[0]!, TAMANOS[1]!]) {
+  test.describe(`Estado único · ${t.nombre}`, () => {
+    test.use({ viewport: t.viewport });
+
+    test('con conexión: lo marcado en Ayer se ve en la fila y en la ficha de Hoy, y al revés, sin recargar', async ({ page }) => {
+      await recorridoEstadoUnico(page, null);
+    });
+
+    test('sin conexión: lo mismo, y al volver la conexión la marca llega al servidor con el día H−1', async ({ page, context, request }) => {
+      await recorridoEstadoUnico(page, () => context.setOffline(true));
+      // Estado final: ayer sin marcar y hoy marcado. Se deja Meditar con H−1 marcado y se comprueba la cola.
+      const ayer = addDays(hoy(), -1);
+      await botonDia(page, 'Ayer').click();
+      await marcar(page, 'Meditar').click();
+      await expect(racha(filaAyer(page, 'Meditar'))).toHaveText('2');
+      await context.setOffline(false);
+      await expect
+        .poll(async () => {
+          const r = await pedir(() => request.get(`/api/v1/habits?from=${ayer}&to=${ayer}`));
+          const hs = ((await r.json()) as { data: { name: string; days: string[] }[] }).data;
+          return hs.find((h) => h.name.endsWith('Meditar'))?.days ?? [];
+        }, { timeout: 60_000, intervals: [1000, 2000, 3000] })
+        .toContain(ayer);
+      // Recargada la página, el estado del servidor es el mismo: H−2, H−1 y hoy → racha 3.
+      await page.reload();
+      await expect(racha(fila(page, 'Meditar'))).toHaveText('3');
+    });
+  });
+}

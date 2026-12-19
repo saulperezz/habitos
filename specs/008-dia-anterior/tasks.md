@@ -284,24 +284,24 @@ sin conexión (FR-017).
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T025 [P] [US3] En `e2e/dia-anterior.spec.ts`, caso «Estado único con conexión», a 390×844 y
+- [X] T025 [P] [US3] En `e2e/dia-anterior.spec.ts`, caso «Estado único con conexión», a 390×844 y
   1280×800:
   - «Meditar» sin H−1: marcarlo en Ayer y volver a Hoy → la fila muestra 2 y la ficha 2 y 2, con el
     día de H−1 hecho en «Últimos 14 días», sin recargar;
   - desmarcarlo en Ayer → Hoy lo refleja;
   - marcar hoy en Hoy, entrar en Ayer y volver → sigue marcado.
-- [ ] T026 [P] [US3] En `e2e/dia-anterior.spec.ts`, caso «Estado único sin conexión»: cargar Hoy,
+- [X] T026 [P] [US3] En `e2e/dia-anterior.spec.ts`, caso «Estado único sin conexión»: cargar Hoy,
   `context.setOffline(true)` y repetir T025. Además, al volver la conexión
   (`setOffline(false)`) y recargar, la marca está en el servidor con el día H−1 (comprobado con
   `GET /api/v1/habits?from=H-1&to=H-1`). Falla porque `aplicarPendientesHoy` descarta los marcados
   que no son de hoy (`overlay.ts:147`).
-- [ ] T027 [P] [US3] En `tests/offline-overlay.test.ts`: `hoyConPendientes` con un `habit.log` de H−1
+- [X] T027 [P] [US3] En `tests/offline-overlay.test.ts`: `hoyConPendientes` con un `habit.log` de H−1
   (`done: true`) añade H−1 al conjunto y cambia `rachaActual` en H y en H−1; con `done: false` lo
   quita.
 
 ### Implementación
 
-- [ ] T028 [US3] En `src/lib/offline/overlay.ts`, `aplicarPendientesHoy` aplica `habit.log` de
+- [X] T028 [US3] En `src/lib/offline/overlay.ts`, `aplicarPendientesHoy` aplica `habit.log` de
   **cualquier** día: quitar `if (op.datos.day !== datos.today) continue;` (línea 147) y añadir o
   quitar `op.datos.day` en `hechos`, también para los archivados y también sobre el conjunto de una
   copia antigua (vía `hechosDe`). T026 y T027 pasan a verde.

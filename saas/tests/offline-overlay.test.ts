@@ -112,11 +112,18 @@ describe('aplicarPendientesHoy: habit.log', () => {
     expect(hechos(aplicarPendientesHoy(datosHoy(), [...cola, marcar('a', '2026-11-01', true)]))).toEqual([true, true]);
   });
 
-  it('ignora otros días y no modifica los datos de entrada', () => {
+  it('no modifica los datos de entrada', () => {
     const datos = datosHoy();
-    expect(hechos(aplicarPendientesHoy(datos, [marcar('b', '2026-10-31', true)]))).toEqual([true, false]);
     aplicarPendientesHoy(datos, [marcar('b', '2026-11-01', true)]);
     expect(datos).toEqual(datosHoy());
+  });
+
+  // 008 (FR-017, FR-020): un marcado de cualquier día se aplica al conjunto del hábito; antes solo
+  // se aplicaban los de hoy y los demás se descartaban.
+  it('un marcado de otro día (ayer) se aplica a su día y no toca el de hoy', () => {
+    const d = aplicarPendientesHoy(datosHoy(), [marcar('b', '2026-10-31', true)]);
+    expect(hechos(d)).toEqual([true, false]); // hoy, igual que antes
+    expect(hechoEl(d.habits[1]!, '2026-10-31', d.today)).toBe(true);
   });
 
   it('hoyConPendientes: aplica cada día antes de pasar al siguiente', () => {
@@ -467,5 +474,51 @@ describe('008: todoMarcado(datos, diaRepaso) sobre los conjuntos (research D8)',
 
   it('sin hábitos no hay nada que marcar', () => {
     expect(todoMarcado({ ...datos({ a: [], b: [] }), habits: [] }, '2026-11-01')).toBe(false);
+  });
+});
+
+describe('008: marcas de otros días en la cola (FR-017)', () => {
+  const nuevos = (): DatosHoy => ({
+    ...datosHoy(),
+    habits: [
+      { id: 'a', name: 'Meditar', description: null, position: 0, hechos: ['2026-10-30'] },
+      { id: 'b', name: 'Menjar', description: null, position: 1, hechos: ['2026-10-27', '2026-10-28', '2026-10-29'] },
+    ],
+    archived: [{ id: 'z', name: '20 flexiones', description: null, position: 2, archivedAt: '2026-10-31T00:00:00Z', hechos: ['2026-10-25'] }],
+  });
+  const racha = (d: DatosHoy, i: number, dia: string) => rachaActual(hechosDe(d.habits[i]!, d.today), dia);
+
+  it('un habit.log de ayer (done: true) añade ayer al conjunto y cambia la racha de hoy y la de ayer', () => {
+    const d = hoyConPendientes(nuevos(), [marcar('a', '2026-10-31', true)], '2026-11-01');
+    expect([...hechosDe(d.habits[0]!, d.today)].sort()).toEqual(['2026-10-30', '2026-10-31']);
+    expect(racha(d, 0, '2026-11-01')).toBe(2); // hoy pendiente no corta
+    expect(racha(d, 0, '2026-10-31')).toBe(2);
+    expect(racha(nuevos(), 0, '2026-11-01')).toBe(0); // sin la marca, hoy 0
+  });
+
+  it('con done: false lo quita', () => {
+    const d = hoyConPendientes(nuevos(), [marcar('a', '2026-10-30', false)], '2026-11-01');
+    expect([...hechosDe(d.habits[0]!, d.today)]).toEqual([]);
+    expect(racha(d, 0, '2026-11-01')).toBe(0);
+  });
+
+  it('marca y desmarca ayer y hoy: gana la última operación de cada día', () => {
+    const cola = [
+      marcar('a', '2026-10-31', true),
+      marcar('a', '2026-11-01', true),
+      marcar('a', '2026-10-31', false),
+      marcar('a', '2026-11-01', false),
+      marcar('a', '2026-10-31', true),
+    ];
+    const d = hoyConPendientes(nuevos(), cola, '2026-11-01');
+    expect([...hechosDe(d.habits[0]!, d.today)].sort()).toEqual(['2026-10-30', '2026-10-31']);
+  });
+
+  it('también sobre un hábito archivado (conserva sus hechos) y sobre copias antiguas', () => {
+    const d = aplicarPendientesHoy(nuevos(), [marcar('z', '2026-10-31', true)]);
+    expect([...hechosDe(d.archived[0]!, d.today)].sort()).toEqual(['2026-10-25', '2026-10-31']);
+    const antigua: DatosHoy = { ...datosHoy(), habits: [{ id: 'a', name: 'Leer', description: null, position: 0, done: true, streakBefore: 9, recientes: ['2026-10-29'] }] };
+    const e = aplicarPendientesHoy(antigua, [marcar('a', '2026-10-31', true)]);
+    expect([...hechosDe(e.habits[0]!, e.today)].sort()).toEqual(['2026-10-29', '2026-10-31', '2026-11-01']);
   });
 });

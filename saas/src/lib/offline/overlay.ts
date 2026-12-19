@@ -192,16 +192,19 @@ export function conMarca<T extends HabitoArchivado>(h: T, dia: Day, hecho: boole
 const porPosicion = <T extends { position: number }>(lista: T[]) => [...lista].sort((a, b) => a.position - b.position);
 
 /**
- * Los cambios de hábitos en orden. Un marcado añade o quita su día del conjunto de fechas del hábito
- * (de hoy, desde esta fase; los de otros días, en la siguiente). Aplicarlos dos veces da el mismo resultado.
+ * Los cambios de hábitos en orden. Un marcado, de cualquier día, añade o quita ese día del conjunto de
+ * fechas del hábito (`day` es la fecha absoluta que llevaba al tocar). Aplicarlos dos veces da el mismo resultado.
  */
 export function aplicarPendientesHoy(datos: DatosHoy, cambios: Operacion[]): DatosHoy {
   let { habits, archived } = datos;
   for (const op of cambios) {
     const id = op.entityId;
     if (op.tipo === 'habit.log') {
-      if (op.datos.day !== datos.today) continue;
-      habits = habits.map((h) => (h.id === id ? conMarca(h, op.datos.day, op.datos.done, datos.today) : h));
+      // De cualquier día (hoy, ayer…), también de un archivado: es lo que hace único el estado (FR-017).
+      const { day, done } = op.datos;
+      const marcar = <T extends HabitoArchivado>(h: T): T => (h.id === id ? conMarca(h, day, done, datos.today) : h);
+      habits = habits.map(marcar);
+      archived = archived.map(marcar);
     } else if (op.tipo === 'habit.create') {
       if ([...habits, ...archived].some((h) => h.id === id)) continue;
       const position = Math.max(-1, ...habits.map((h) => h.position)) + 1;
