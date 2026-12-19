@@ -431,28 +431,28 @@ cada marcado).
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T037 [P] [US4] En `tests/offline-overlay.test.ts` (FR-020):
+- [X] T037 [P] [US4] En `tests/offline-overlay.test.ts` (FR-020):
   - marcar a las 23:59 del 17 sin conexión (cola con `{ day: '2026-12-17' }`) y aplicar
     `hoyConPendientes(…, '2026-12-18')` → el 17 hecho y el 18 no;
   - marcar, desmarcar y volver a marcar ayer y hoy (con la fusión de `queue.ts`) → el conjunto y las
     rachas siguen a la última operación de cada día;
   - copia anterior a la 008 con `streakBefore: 3` y sin H−1 en `recientes`, avanzada un día → racha
     0, nunca 4.
-- [ ] T038 [P] [US4] En `tests/offline-overlay.test.ts` (o un archivo nuevo, `tests/dia-ayer.test.ts`),
+- [X] T038 [P] [US4] En `tests/offline-overlay.test.ts` (o un archivo nuevo, `tests/dia-ayer.test.ts`),
   `diaCambiado(vistaDia, hoyAhora)` (research D7):
   - `('2026-12-17', '2026-12-18')` → falso;
   - `('2026-12-17', '2026-12-19')` → verdadero;
   - con cambio de mes y de año.
 
   Falla porque no existe.
-- [ ] T039 [P] [US4] En `e2e/dia-anterior.spec.ts`, caso «Medianoche con Ayer abierto, sin tocar»
+- [X] T039 [P] [US4] En `e2e/dia-anterior.spec.ts`, caso «Medianoche con Ayer abierto, sin tocar»
   (FR-038), con `page.clock` a las 23:59 de H:
   - entrar en Ayer y marcar;
   - `clock.runFor` hasta las 00:01 → vuelve a Hoy con el aviso «Ha empezado un nuevo día. Estás en
     Hoy.»;
   - la marca está en H−1 (`GET /api/v1/habits?from=…`);
   - repetir con `visibilitychange`: ocultar la página antes de las 00:00 y mostrarla después.
-- [ ] T040 [P] [US4] En `e2e/dia-anterior.spec.ts`, caso «Medianoche: comprobación en el marcado»
+- [X] T040 [P] [US4] En `e2e/dia-anterior.spec.ts`, caso «Medianoche: comprobación en el marcado»
   (ajuste de D7):
   - Ayer abierto;
   - `clock.setFixedTime` a las 00:00:30 del día siguiente, antes de la comprobación de 60 s;
@@ -461,9 +461,9 @@ cada marcado).
 
 ### Implementación
 
-- [ ] T041 [US4] Crear `diaCambiado(vistaDia, hoyAhora)` (pura) en `src/lib/offline/overlay.ts`.
+- [X] T041 [US4] Crear `diaCambiado(vistaDia, hoyAhora)` (pura) en `src/lib/offline/overlay.ts`.
   T038 pasa a verde.
-- [ ] T042 [US4] En `src/app/(app)/today/today-view.tsx`:
+- [X] T042 [US4] En `src/app/(app)/today/today-view.tsx`:
   - con Ayer abierto, observar el día de `useDia`, que ya comprueba cada 60 s y con
     `visibilitychange`;
   - en cada toque en Ayer, justo después de lanzar la marca con `vista.dia` (tras el optimista), **sin

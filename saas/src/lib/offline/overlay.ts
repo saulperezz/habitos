@@ -98,6 +98,15 @@ function conConjunto<T extends HabitoArchivado>(h: T, today: Day): T {
 }
 
 /**
+ * ¿Ha cambiado el día mientras se veía Ayer? Ayer (`vistaDia`) solo lo es si hoy es el día siguiente:
+ * con cualquier día posterior ya sería «anteayer» (spec 008, research D7). Un reloj hacia atrás no
+ * cierra nada.
+ */
+export function diaCambiado(vistaDia: Day, hoyAhora: Day): boolean {
+  return hoyAhora > addDays(vistaDia, 1);
+}
+
+/**
  * Los datos conocidos vistos desde un día posterior. Solo cambia `today` y el repaso: las rachas y
  * lo marcado salen del conjunto de fechas de cada hábito (spec 008, research D4), así que no hay
  * nada que arrastrar ni inflar.

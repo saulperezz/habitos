@@ -524,3 +524,79 @@ test.describe('Otro día · móvil 390×844', () => {
     expect(marcado).toEqual({ hijos: ['INPUT'], opacidad: '0', visibles: 1 });
   });
 });
+
+// ===== Historia 4: medianoche con Ayer abierto (FR-020, FR-038, research D7) =====
+
+const AVISO_DIA = 'Ha empezado un nuevo día. Estás en Hoy.';
+
+/** Lo que guarda el servidor como días hechos de «Meditar» en `dia`. */
+async function meditarHechoEn(request: APIRequestContext, dia: string): Promise<boolean> {
+  const r = await pedir(() => request.get(`/api/v1/habits?from=${dia}&to=${dia}`));
+  const hs = ((await r.json()) as { data: { name: string; days: string[] }[] }).data;
+  return hs.find((h) => h.name.endsWith('Meditar'))?.days.includes(dia) ?? false;
+}
+
+async function enHoyConAviso(page: Page) {
+  await expect(page.getByText(AVISO_DIA)).toBeVisible();
+  await expect(listaAyer(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 }).first()).not.toContainText(/^Ayer/);
+  await expect(botonDia(page, 'Hoy')).toHaveAttribute('aria-pressed', 'true');
+}
+
+test.describe('Medianoche con Ayer abierto · 390×844', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test.describe.configure({ timeout: 150_000 });
+
+  test('FR-038 (temporizador): marcar a las 23:59 y dejar pasar la medianoche → vuelve a Hoy con el aviso y la marca está en H−1', async ({ page, request }) => {
+    const ayer = addDays(hoy(), -1);
+    await page.clock.install({ time: instante(hoy(), '23:59', cuenta.timezone) });
+    await abrirAyer(page);
+    await marcar(page, 'Meditar').click();
+    await expect(racha(filaAyer(page, 'Meditar'))).toHaveText('2'); // H−2 ya estaba marcado
+    // Salta la comprobación de 60 s una sola vez (con `runFor` el aviso de 6 s también vencería).
+    await page.clock.fastForward('01:30');
+    await enHoyConAviso(page);
+    await expect.poll(() => meditarHechoEn(request, ayer), { timeout: 30_000 }).toBe(true);
+    // El aviso sale una sola vez.
+    await expect(page.getByText(AVISO_DIA)).toHaveCount(1);
+  });
+
+  test('FR-038 (visibilitychange): ocultar la página antes de las 00:00 y mostrarla después → vuelve a Hoy con el aviso', async ({ page }) => {
+    await page.clock.install({ time: instante(hoy(), '23:59', cuenta.timezone) });
+    await abrirAyer(page);
+    const visibilidad = (estado: 'hidden' | 'visible') =>
+      page.evaluate((e) => {
+        Object.defineProperty(document, 'visibilityState', { value: e, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, estado);
+    await visibilidad('hidden');
+    await page.clock.setSystemTime(instante(addDays(hoy(), 1), '00:01', cuenta.timezone)); // no dispara temporizadores
+    await expect(listaAyer(page)).toBeVisible();
+    await visibilidad('visible');
+    await enHoyConAviso(page);
+  });
+
+  test('D7: a las 00:00:30, antes de la comprobación de 60 s, marcar guarda H−1 y justo después vuelve a Hoy con el aviso', async ({ page, request }) => {
+    const ayer = addDays(hoy(), -1);
+    await page.clock.install({ time: instante(hoy(), '23:59', cuenta.timezone) });
+    await abrirAyer(page);
+    await page.clock.setSystemTime(instante(addDays(hoy(), 1), '00:00', cuenta.timezone).getTime() + 30_000);
+    await expect(listaAyer(page)).toBeVisible(); // aún no ha saltado ninguna comprobación
+    await marcar(page, 'Meditar').click();
+    await enHoyConAviso(page);
+    await expect.poll(() => meditarHechoEn(request, ayer), { timeout: 30_000 }).toBe(true);
+  });
+
+  test('D7 sin conexión: la operación de la cola lleva el día que se veía (H−1) y llega al volver la conexión', async ({ page, context, request }) => {
+    const ayer = addDays(hoy(), -1);
+    await page.clock.install({ time: instante(hoy(), '23:59', cuenta.timezone) });
+    await abrirAyer(page);
+    await context.setOffline(true);
+    await page.clock.setSystemTime(instante(addDays(hoy(), 1), '00:00', cuenta.timezone).getTime() + 30_000);
+    await marcar(page, 'Meditar').click();
+    await enHoyConAviso(page);
+    expect(await meditarHechoEn(request, ayer)).toBe(false); // todavía solo en la cola
+    await context.setOffline(false);
+    await expect.poll(() => meditarHechoEn(request, ayer), { timeout: 60_000, intervals: [1000, 2000, 3000] }).toBe(true);
+  });
+});

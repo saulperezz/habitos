@@ -3,6 +3,7 @@ import {
   aplicarPendientesHoy,
   aplicarPendientesTareas,
   avanzarDia,
+  diaCambiado,
   elegirCopia,
   hechoEl,
   hechosDe,
@@ -520,5 +521,71 @@ describe('008: marcas de otros días en la cola (FR-017)', () => {
     const antigua: DatosHoy = { ...datosHoy(), habits: [{ id: 'a', name: 'Leer', description: null, position: 0, done: true, streakBefore: 9, recientes: ['2026-10-29'] }] };
     const e = aplicarPendientesHoy(antigua, [marcar('a', '2026-10-31', true)]);
     expect([...hechosDe(e.habits[0]!, e.today)].sort()).toEqual(['2026-10-29', '2026-10-31', '2026-11-01']);
+  });
+});
+
+describe('008: medianoche con la cola (FR-020)', () => {
+  const del17 = (): DatosHoy => ({
+    ...datosHoy(),
+    today: '2026-12-17',
+    habits: [{ id: 'a', name: 'Meditar', description: null, position: 0, hechos: ['2026-12-15', '2026-12-16'] }],
+  });
+
+  it('una marca de las 23:59 del 17 (cola con day: 17) vista ya el 18: el 17 hecho y el 18 no', () => {
+    const d = hoyConPendientes(del17(), [marcar('a', '2026-12-17', true)], '2026-12-18');
+    const h = d.habits[0]!;
+    expect(d.today).toBe('2026-12-18');
+    expect(hechoEl(h, '2026-12-17', d.today)).toBe(true);
+    expect(hechoEl(h, '2026-12-18', d.today)).toBe(false);
+    expect(rachaActual(hechosDe(h, d.today), '2026-12-18')).toBe(3); // hoy pendiente no corta
+  });
+
+  it('marcar, desmarcar y volver a marcar ayer y hoy: el conjunto sigue a la última operación de cada día', () => {
+    const cola = [
+      marcar('a', '2026-12-17', true),
+      marcar('a', '2026-12-18', true),
+      marcar('a', '2026-12-17', false),
+      marcar('a', '2026-12-17', true),
+      marcar('a', '2026-12-18', false),
+    ];
+    const d = hoyConPendientes(del17(), cola, '2026-12-18');
+    const h = d.habits[0]!;
+    expect([...hechosDe(h, d.today)].sort()).toEqual(['2026-12-15', '2026-12-16', '2026-12-17']);
+    expect(rachaActual(hechosDe(h, d.today), '2026-12-18')).toBe(3);
+    expect(rachaActual(hechosDe(h, d.today), '2026-12-17')).toBe(3);
+  });
+
+  it('copia anterior a la 008 (streakBefore: 3, sin ayer en recientes) avanzada un día: racha 0, nunca 4', () => {
+    const antigua: DatosHoy = {
+      ...datosHoy(),
+      today: '2026-12-17',
+      habits: [{ id: 'a', name: 'Leer', description: null, position: 0, done: true, streakBefore: 3, recientes: [] }],
+    };
+    const d = avanzarDia(antigua, '2026-12-18');
+    expect(rachaActual(hechosDe(d.habits[0]!, d.today), '2026-12-18')).toBe(1); // solo el 17, que estaba hecho
+    const sinHoy = avanzarDia({ ...antigua, habits: [{ ...antigua.habits[0]!, done: false }] }, '2026-12-18');
+    expect(rachaActual(hechosDe(sinHoy.habits[0]!, sinHoy.today), '2026-12-18')).toBe(0);
+  });
+});
+
+describe('008: diaCambiado(vistaDia, hoyAhora) (research D7)', () => {
+  it('el día siguiente al que se ve es el de siempre: no ha cambiado', () => {
+    expect(diaCambiado('2026-12-17', '2026-12-18')).toBe(false);
+  });
+  it('dos días después o más: ha cambiado', () => {
+    expect(diaCambiado('2026-12-17', '2026-12-19')).toBe(true);
+    expect(diaCambiado('2026-12-17', '2026-12-25')).toBe(true);
+  });
+  it('con cambio de mes y de año', () => {
+    expect(diaCambiado('2026-11-30', '2026-12-01')).toBe(false);
+    expect(diaCambiado('2026-11-30', '2026-12-02')).toBe(true);
+    expect(diaCambiado('2026-12-31', '2027-01-01')).toBe(false);
+    expect(diaCambiado('2026-12-31', '2027-01-02')).toBe(true);
+    expect(diaCambiado('2028-02-28', '2028-02-29')).toBe(false); // bisiesto
+    expect(diaCambiado('2028-02-28', '2028-03-01')).toBe(true);
+  });
+  it('un reloj que va hacia atrás no cierra Ayer', () => {
+    expect(diaCambiado('2026-12-17', '2026-12-17')).toBe(false);
+    expect(diaCambiado('2026-12-17', '2026-12-16')).toBe(false);
   });
 });

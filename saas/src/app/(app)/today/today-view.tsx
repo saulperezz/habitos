@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
 import { borradores, useBorrador } from '@/lib/borradores';
 import { filasPorColumna } from '@/lib/escritorio';
 import { NeedsConnection } from '@/components/needs-connection';
@@ -14,11 +14,12 @@ import { Icono } from '@/components/ui/iconos';
 import { useDia, useHora } from '@/components/use-dia';
 import { toggleHabitAction } from '@/features/habits/actions';
 import { isOverdue } from '@/features/tasks/queries';
-import { addDays, formatDay, type Day } from '@/lib/dates';
+import { addDays, formatDay, todayIn, type Day } from '@/lib/dates';
 import { escribir } from '@/lib/offline/client';
 import { rachaActual } from '@/lib/rachas';
 import {
   conMarca,
+  diaCambiado,
   hechoEl,
   hechosDe,
   hoyConPendientes,
@@ -88,12 +89,21 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
     setVista({ dia: addDays(today, -1) });
   };
   /** Único camino de salida: «Hoy», «Volver a Hoy», atrás del sistema y (008, D7) el cambio de día. */
-  const salirDeAyer = (opciones: { aviso?: boolean } = {}) => {
-    if (!abierta.current || saliendo.current) return;
-    saliendo.current = true;
-    window.history.back();
-    if (opciones.aviso) avisar({ texto: 'Ha empezado un nuevo día. Estás en Hoy.' });
-  };
+  const salirDeAyer = useCallback(
+    (opciones: { aviso?: boolean } = {}) => {
+      if (!abierta.current || saliendo.current) return;
+      saliendo.current = true;
+      window.history.back();
+      if (opciones.aviso) avisar({ texto: 'Ha empezado un nuevo día. Estás en Hoy.' });
+    },
+    [avisar],
+  );
+  // Medianoche con Ayer abierto (FR-038, research D7): `useDia` ya mira el día cada 60 s y al volver a la
+  // app; cuando hoy deja de ser el día siguiente al que se ve, Ayer se cierra con un aviso.
+  const diaVisto = vista?.dia;
+  useEffect(() => {
+    if (diaVisto && diaCambiado(diaVisto, today)) salirDeAyer({ aviso: true });
+  }, [diaVisto, today, salirDeAyer]);
   // «Archivados» y el borrado se pintan una sola vez y comparten estado entre las dos copias (007, D9).
   const [archivadosAbierto, setArchivadosAbierto] = useState(false);
   const [aBorrar, setABorrar] = useState<HabitoArchivado | null>(null);
@@ -118,12 +128,17 @@ export function TodayView({ datos, generadoEn }: { datos: DatosHoy; generadoEn: 
       // El día es el que se veía al tocar (hoy, o el de Ayer), aunque se envíe más tarde (research D11 de la 005).
       const dia = diaMarca;
       const done = !hechoEl(h, dia, today);
+      const enAyerAlTocar = enAyer;
       try {
-        const r = await escribir({
+        const envio = escribir({
           op: { tipo: 'habit.log', entityId: h.id, datos: { day: dia, done }, etiqueta: h.name },
           accion: () => toggleHabitAction(h.id, dia, done),
           optimista: () => marcarYa({ id: h.id, dia, hecho: done }),
         });
+        // La marca ya va, con el día que se veía. Sin esperar a la respuesta, si con este toque ya es otro
+        // día la vista vuelve a Hoy: como mucho entra ese único toque (research D7, M7).
+        if (enAyerAlTocar && diaCambiado(dia, todayIn(copia.datos.timezone, new Date()))) salirDeAyer({ aviso: true });
+        const r = await envio;
         const fallo = falloDe(r);
         if (fallo) avisar({ texto: fallo });
       } catch {
