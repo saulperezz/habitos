@@ -570,26 +570,30 @@ cada marcado).
 vista previa de Vercel (quickstart). Requiere que la rama esté desplegada en la vista previa. Los
 resultados se anotan en `specs/008-dia-anterior/validacion.md`.
 
-- [ ] T054 [MANUAL] Quickstart **V1** en el iPhone (app instalada): rachas y Ayer con conexión, pasos
+- [x] T054 [MANUAL] Quickstart **V1** en el iPhone (app instalada): rachas y Ayer con conexión, pasos
   1–9.
-- [ ] T055 [MANUAL] Quickstart **V2** en el iPhone: Ayer sin conexión (modo avión), estado único, y
+- [x] T055 [MANUAL] Quickstart **V2** en el iPhone: Ayer sin conexión (modo avión), estado único, y
   la cola enviada al volver.
 - [ ] T056 [MANUAL] Quickstart **V4** en el iPhone: cambio de día con Ayer abierto, sin tocar y
   marcando justo después de las 00:00. Con aviso, y la marca en el día que se veía.
-- [ ] T057 [MANUAL] Quickstart **V3** en el iPhone, **teclado en todos los campos** (FR-031): la tabla
+  **Sin probar a mano** (2026-12-19): cubierto por los e2e (T040), riesgo aceptado; se comprobará en
+  el uso real. No se da por superada.
+- [x] T057 [MANUAL] Quickstart **V3** en el iPhone, **teclado en todos los campos** (FR-031): la tabla
   campo por campo (Hoy → «Nueva tarea», Tareas, edición en línea, Calendario, «Nuevo hábito», editar
   hábito, Diario y Ajustes → Borrar cuenta), en la app instalada **y** en Safari. Anotar ✅ o ❌ por
   celda. Cualquier ❌ abre una tarea de corrección en T030 o T031.
 - [ ] T058 [MANUAL] Quickstart **V5** en el iPhone: el repaso entre las 00:00 y las 04:00 desde Ayer.
-- [ ] T059 [MANUAL] Quickstart **V6** en el iPhone: el Calendario en H−3, H−1, H, un día futuro y sin
+  **Sin probar a mano** (2026-12-19): cubierto por los e2e de repaso, riesgo aceptado; se comprobará
+  en el uso real. No se da por superada.
+- [x] T059 [MANUAL] Quickstart **V6** en el iPhone: el Calendario en H−3, H−1, H, un día futuro y sin
   conexión.
-- [ ] T060 [MANUAL] Quickstart **V8 y V9** en el ordenador, con la sesión en la vista previa: «Otro
+- [x] T060 [MANUAL] Quickstart **V8 y V9** en el ordenador, con la sesión en la vista previa: «Otro
   día» en Chrome y en Firefox o Safari (nueva tarea, editar y vencidas), y el escritorio de Ayer y
   del Calendario frente a los mockups.
-- [ ] T061 [MANUAL] Quickstart **V7**: medir el tamaño comprimido de `/today` en la vista previa con
+- [x] T061 [MANUAL] Quickstart **V7**: medir el tamaño comprimido de `/today` en la vista previa con
   la cuenta real (copiar la cookie de sesión del navegador al `curl`) y anotarlo. Por debajo de
   102 400 bytes se mantiene «todas las fechas» (FR-009).
-- [ ] T062 [MANUAL] Recorrido en la vista previa a 360 y 430 px de cada pantalla tocada (Hoy, Ayer,
+- [x] T062 [MANUAL] Recorrido en la vista previa a 360 y 430 px de cada pantalla tocada (Hoy, Ayer,
   ficha, Calendario, formularios de tarea y hábito y Diario) y comprobación de que el móvil no
   empeora (constitución, principio VI).
 

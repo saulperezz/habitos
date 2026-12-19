@@ -166,18 +166,18 @@ Tamaño de `/today` con `prueba2` (cuenta de prueba, poca historia): **6 509 byt
 - `src/app/api/v1/` y `supabase/`: `git diff master --stat -- saas/src/app/api saas/supabase` **vacío**.
 - Cero dependencias nuevas (`package.json` sin cambios).
 
-## Manual (T054–T062) — pendiente, a rellenar por la persona que valida
+## Manual (T054–T062) — hecha el 2026-12-19 en la vista previa
 
 Orden y pasos en [quickstart.md](quickstart.md#orden-de-la-validación-manual-fase-11-t054t062).
 
 | Tarea | Resultado |
 |---|---|
-| T054 V1 rachas y Ayer (iPhone) | _pendiente_ |
-| T055 V2 Ayer sin conexión (iPhone) | _pendiente_ |
-| T056 V4 cambio de día (iPhone) | _pendiente_ |
-| T057 V3 teclado campo por campo (iPhone, app y Safari) | _pendiente_ |
-| T058 V5 repaso 00:00–04:00 desde Ayer (iPhone) | _pendiente_ |
-| T059 V6 Calendario (iPhone) | _pendiente_ |
-| T060 V8 y V9 «Otro día» y escritorio (ordenador) | _pendiente_ |
-| T061 V7 tamaño de `/today` con la cuenta real | _pendiente_ |
-| T062 recorrido a 360 y 430 px | _pendiente_ |
+| T054 V1 rachas y Ayer (iPhone, app instalada) | ✅ |
+| T055 V2 Ayer sin conexión (iPhone) | ✅ |
+| T056 V4 cambio de día con Ayer abierto (iPhone) | Sin probar a mano, cubierto por los e2e (T040), riesgo aceptado; se comprobará en el uso real |
+| T057 V3 teclado campo por campo (iPhone, app y Safari) | ✅ en todos los campos |
+| T058 V5 repaso 00:00–04:00 desde Ayer (iPhone) | Sin probar a mano, cubierto por los e2e de repaso, riesgo aceptado; se comprobará en el uso real |
+| T059 V6 Calendario (iPhone) | ✅ |
+| T060 V8 y V9 «Otro día» y escritorio (ordenador) | ✅ |
+| T061 V7 tamaño de `/today` con la cuenta real | ✅ menos de 100 KB; se mantiene «todas las fechas» (FR-009) |
+| T062 recorrido a 360 y 430 px | ✅ |
