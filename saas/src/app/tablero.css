@@ -301,6 +301,22 @@
   .celda[aria-current='date'] .marcas .n { opacity: 1; }
   .dia-lista h2 { font-size: var(--text-lg); font-weight: var(--font-weight-fuerte); font-stretch: var(--font-stretch-titulo); margin: 20px 4px 8px; }
   .dia-lista h2::first-letter { text-transform: uppercase; }
+  /* Hábitos del día elegido en el Calendario, de solo lectura (008, research D9; mockups K-*). */
+  .habitos-dia .seccion-titulo { margin-top: 20px; }
+  .habitos-dia .seccion-titulo h2 { margin: 0; font-size: 1.125rem; }
+  .lista-lectura { list-style: none; padding: 0; display: grid; gap: 4px; }
+  .lista-lectura li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 14px 6px 10px; border-radius: var(--radius-control); background: var(--color-superficie); }
+  .lista-lectura li.si { background: var(--color-hecho); color: var(--color-hecho-texto); }
+  .lista-lectura .circulo { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 2px var(--color-control); }
+  .lista-lectura li.si .circulo { background: var(--color-hecho-texto); color: var(--color-hecho); box-shadow: none; }
+  .lista-lectura .circulo svg { width: 15px; height: 15px; opacity: 1; color: inherit; }
+  .lista-lectura .nombre { flex: 1; min-width: 0; font-weight: var(--font-weight-medio); overflow-wrap: anywhere; }
+  .lista-lectura li.no { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-linea); }
+  .lista-lectura li.no .nombre { color: var(--color-texto-2); }
+  .lista-lectura small { font-size: var(--text-xs); font-weight: var(--font-weight-medio); color: var(--color-texto-2); flex-shrink: 0; }
+  .lista-lectura li.si small { color: var(--color-hecho-texto); }
+  .lista-lectura .etiqueta { box-shadow: inset 0 0 0 1.5px currentColor; border-radius: var(--radius-pastilla); padding: 1px 8px; }
+  .ir-hoy { margin-top: 8px; }
   .nota-dia { display: block; background: var(--color-superficie); border-radius: var(--radius-fila); padding: 14px 16px; margin-top: 8px; font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
   .nota-dia b { display: block; font-size: var(--text-xs); color: var(--color-texto-2); margin-bottom: 4px; }
   .nota-dia span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; white-space: pre-wrap; }

@@ -485,13 +485,13 @@ cada marcado).
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T043 [P] [US5] En `tests/habits-queries.test.ts`, `listHabitsDelDia(db, dia, timezone)` con el
+- [X] T043 [P] [US5] En `tests/habits-queries.test.ts`, `listHabitsDelDia(db, dia, timezone)` con el
   doble de `db`:
   - hechos: los hábitos con log ese día, archivados incluidos y marcados como `archivado`;
   - sin hacer: los activos sin log con alta (en la zona del perfil) `<= dia`; un hábito creado a las
     23:30 UTC del día anterior en Europe/Madrid cuenta como del día siguiente;
   - orden por `position` y luego por `created_at`.
-- [ ] T044 [P] [US5] En `e2e/dia-anterior.spec.ts`, caso «Calendario» a 390×844 y 1280×800:
+- [X] T044 [P] [US5] En `e2e/dia-anterior.spec.ts`, caso «Calendario» a 390×844 y 1280×800:
   - H−3: «20 flexiones» hecho con «Archivado», los activos sin log como «Sin hacer», y nada se puede
     tocar;
   - H−1 y H: «Marcar en Hoy» lleva a `/today`, y en H los no hechos dicen «Pendiente»;
@@ -500,17 +500,17 @@ cada marcado).
 
 ### Implementación
 
-- [ ] T045 [US5] Añadir `listHabitsDelDia(db, dia, timezone)` en `src/features/habits/queries.ts`
+- [X] T045 [US5] Añadir `listHabitsDelDia(db, dia, timezone)` en `src/features/habits/queries.ts`
   (data-model.md, «Hábitos del día del Calendario»): dos lecturas en paralelo, `habits` (`id, name,
   position, created_at, archived_at`) y `habit_logs` (`habit_id`, `day = dia`). La fecha de alta se
   pasa con `todayIn(timezone, new Date(created_at))`. T043 pasa a verde.
-- [ ] T046 [US5] En `src/app/(app)/calendar/page.tsx`:
+- [X] T046 [US5] En `src/app/(app)/calendar/page.tsx`:
   - añadir `listHabitsDelDia` al `Promise.all` de tareas y notas, solo si `selected <= today`;
   - pintar el bloque «Hábitos · x de y hechos» con la lista de solo lectura (círculo, nombre,
     «Archivado», «Sin hacer» o «Pendiente») y, si `selected >= today − 1`, «Marcar en Hoy»
     (`<Link href="/today" className="btn suave ancho">`);
   - marcado y textos de `mockups/dia-anterior/dia-anterior.js` (líneas 260–282).
-- [ ] T047 [US5] Estilos del bloque en `src/app/tablero.css` y, para el panel del día a 1280, en
+- [X] T047 [US5] Estilos del bloque en `src/app/tablero.css` y, para el panel del día a 1280, en
   `src/app/escritorio.css` (solo bajo `@media (min-width: 1024px)`), según `K-*` en claro y oscuro.
   T044 pasa a verde.
 

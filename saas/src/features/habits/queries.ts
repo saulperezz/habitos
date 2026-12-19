@@ -1,6 +1,6 @@
 import type { DB } from '@/lib/supabase/server';
 import type { Habit } from '@/lib/db/types';
-import type { Day } from '@/lib/dates';
+import { todayIn, type Day } from '@/lib/dates';
 import { check } from '@/lib/errors';
 import type { z } from 'zod';
 import type { habitCreate, habitUpdate } from '@/lib/validation';
@@ -67,6 +67,38 @@ export async function listHabitsConHechos(
     if (pagina.length < PAGINA) break;
   }
   return habits.map((h) => ({ ...h, days: porHabito.get(h.id) ?? [] }));
+}
+
+export type HabitoDelDia = { id: string; name: string };
+export type HabitosDelDia = {
+  hechos: (HabitoDelDia & { archivado: boolean })[];
+  sinHacer: HabitoDelDia[];
+  /** Los dos grupos juntos, en el orden de Hoy: así se pintan (los archivados quedan donde estén por `position`). */
+  lista: (HabitoDelDia & { archivado: boolean; hecho: boolean })[];
+};
+
+/**
+ * Los hábitos de un día para el Calendario (spec 008, research D9), de solo lectura:
+ * - `hechos`: los que tienen marca ese día, archivados incluidos (con `archivado`);
+ * - `sinHacer`: los activos sin marca cuya alta, pasada a la zona del perfil, es de ese día o anterior.
+ * Dos lecturas en paralelo; la de marcas pide solo ese día. Orden de Hoy: `position` y `created_at`.
+ */
+export async function listHabitsDelDia(db: DB, dia: Day, timezone: string): Promise<HabitosDelDia> {
+  const [habits, logs] = await Promise.all([
+    db.from('habits').select('id, name, position, created_at, archived_at').order('position').order('created_at'),
+    db.from('habit_logs').select('habit_id').eq('day', dia),
+  ]);
+  const hechosIds = new Set(check(logs).map((l) => l.habit_id));
+  const todos = check(habits);
+  const hechos = todos.filter((h) => hechosIds.has(h.id)).map((h) => ({ id: h.id, name: h.name, archivado: h.archived_at !== null }));
+  const sinHacer = todos
+    .filter((h) => !hechosIds.has(h.id) && h.archived_at === null && todayIn(timezone, new Date(h.created_at)) <= dia)
+    .map((h) => ({ id: h.id, name: h.name }));
+  const delDia = new Set([...hechos, ...sinHacer].map((h) => h.id));
+  const lista = todos
+    .filter((h) => delDia.has(h.id))
+    .map((h) => ({ id: h.id, name: h.name, archivado: h.archived_at !== null, hecho: hechosIds.has(h.id) }));
+  return { hechos, sinHacer, lista };
 }
 
 export async function listArchivedHabits(db: DB): Promise<Habit[]> {

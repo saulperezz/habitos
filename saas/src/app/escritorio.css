@@ -412,6 +412,14 @@
   .dia-lista h2 {
     margin-top: 20px;
   }
+  /* El título de «Hábitos» lleva su margen en `.seccion-titulo`, no en el h2 del día (008, K-*). */
+  .habitos-dia .seccion-titulo h2 {
+    margin-top: 0;
+  }
+  /* El día del calendario en el carril de 290 px: hábitos más compactos. */
+  .habitos-dia .lista-lectura li {
+    min-height: 40px;
+  }
   .mes {
     padding: 10px 10px 12px;
   }

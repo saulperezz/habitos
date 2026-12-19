@@ -2,22 +2,27 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSession } from '@/lib/server/session';
 import { isOverdue, listTasksInRange } from '@/features/tasks/queries';
+import { listHabitsDelDia } from '@/features/habits/queries';
 import { listNotes } from '@/features/notes/queries';
-import { formatDay, formatMonth, isValidDay, monthGrid, shiftMonth } from '@/lib/dates';
+import { addDays, formatDay, formatMonth, isValidDay, monthGrid, shiftMonth } from '@/lib/dates';
 import { DialogoTarea } from '@/components/dialogo-tarea';
 import { TaskForm } from '@/components/task-form';
 import { TaskItem } from '@/components/task-item';
 import { Cabecera } from '@/components/ui/cabecera';
 import { Icono } from '@/components/ui/iconos';
+import { HabitosDelDia } from './habitos-del-dia';
 import { BloqueoSinConexion, SoloConConexion } from './solo-con-conexion';
 
 export const metadata: Metadata = { title: 'Calendario' };
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
-/** El mes, con qué días tienen tareas o nota, y el día elegido (FR-060, FR-061). Sin hábitos. */
+/**
+ * El mes, con qué días tienen tareas o nota, y el día elegido (FR-060, FR-061). Los hábitos solo salen en
+ * el día elegido, de solo lectura y hasta hoy (spec 008, research D9); el mes no los marca.
+ */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ m?: string; d?: string }> }) {
-  const { db, today, nowTime } = await requireSession();
+  const { db, today, nowTime, profile } = await requireSession();
   const sp = await searchParams;
   const selected = sp.d && isValidDay(sp.d) ? sp.d : today;
   const month = sp.m && /^\d{4}-\d{2}$/.test(sp.m) && isValidDay(`${sp.m}-01`) ? sp.m : selected.slice(0, 7);
@@ -25,7 +30,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const from = `${month}-01`;
   const to = cells[cells.length - 1]!;
 
-  const [tasks, notes] = await Promise.all([listTasksInRange(db, from, to), listNotes(db, from, to)]);
+  // Un día futuro no tiene historial de hábitos: ni se consulta (research D9).
+  const [tasks, notes, habitosDia] = await Promise.all([
+    listTasksInRange(db, from, to),
+    listNotes(db, from, to),
+    selected <= today ? listHabitsDelDia(db, selected, profile.timezone) : null,
+  ]);
 
   const pendientes = tasks.filter((t) => !t.done_at && !t.unfinished_at);
   const noteDays = new Set(notes.filter((n) => n.body.trim() !== '').map((n) => n.day));
@@ -119,6 +129,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <p className="vacio-linea">Sin tareas este día.</p>
               </div>
             )}
+            {habitosDia && <HabitosDelDia datos={habitosDia} esHoy={selected === today} marcarEnHoy={selected >= addDays(today, -1)} />}
             <div className="mt-2">
               <TaskForm key={selected} today={today} fixedDate={selected} pantalla="calendario" />
             </div>

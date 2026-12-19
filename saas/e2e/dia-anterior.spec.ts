@@ -600,3 +600,75 @@ test.describe('Medianoche con Ayer abierto · 390×844', () => {
     await expect.poll(() => meditarHechoEn(request, ayer), { timeout: 60_000, intervals: [1000, 2000, 3000] }).toBe(true);
   });
 });
+
+// ===== Historia 5: hábitos del día elegido en el Calendario, de solo lectura (FR-022, research D9) =====
+
+const bloqueHabitos = (page: Page) => page.locator('.habitos-dia');
+const listaHabitosDia = (page: Page) => page.getByRole('list', { name: 'Hábitos de este día, solo lectura' });
+const itemDia = (page: Page, nombre: string) => listaHabitosDia(page).locator('li').filter({ hasText: nombre });
+
+async function abrirCalendario(page: Page, dia: string) {
+  await suprimirVencidas(page, cuenta);
+  await page.goto(`/calendar?d=${dia}`);
+  await expect(page.locator('.dia-lista')).toBeVisible();
+}
+
+for (const t of TAMANOS) {
+  test.describe(`Calendario · hábitos del día · ${t.nombre}`, () => {
+    test.use({ viewport: t.viewport });
+    test.describe.configure({ timeout: 150_000 });
+
+    test('un día pasado: hechos con «Archivado», sin hacer, resumen «x de y hechos» y nada que tocar', async ({ page }) => {
+      await abrirCalendario(page, addDays(hoy(), -3));
+      await expect(bloqueHabitos(page).getByRole('heading', { name: 'Hábitos' })).toBeVisible();
+      await expect(itemDia(page, 'Menjar')).toHaveClass(/\bsi\b/);
+      await expect(itemDia(page, 'Menjar').getByText('Archivado')).toHaveCount(0);
+      const flexiones = itemDia(page, '20 flexiones');
+      await expect(flexiones).toHaveClass(/\bsi\b/);
+      await expect(flexiones.getByText('Archivado', { exact: true })).toBeVisible();
+
+      // Los que no se hicieron ese día dicen «Sin hacer»; un hábito creado después no sale (alta <= día).
+      const sinHacer = listaHabitosDia(page).locator('li.no');
+      for (const li of await sinHacer.all()) await expect(li.getByText('Sin hacer', { exact: true })).toBeVisible();
+      await expect(itemDia(page, 'Meditar')).toHaveCount(0); // creado hoy: ese día aún no existía
+      const hechos = await listaHabitosDia(page).locator('li.si').count();
+      const total = await listaHabitosDia(page).locator('li').count();
+      await expect(bloqueHabitos(page)).toContainText(`${hechos} de ${total} hechos`);
+
+      // Solo lectura: ni botones, ni enlaces, ni campos dentro de la lista; y sin «Marcar en Hoy» tan atrás.
+      await expect(listaHabitosDia(page).locator('button, a, input')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Marcar en Hoy' })).toHaveCount(0);
+    });
+
+    test('ayer: «Marcar en Hoy» lleva a Hoy', async ({ page }) => {
+      await abrirCalendario(page, addDays(hoy(), -1));
+      await expect(bloqueHabitos(page)).toBeVisible();
+      await expect(listaHabitosDia(page).locator('button, a, input')).toHaveCount(0);
+      await page.getByRole('link', { name: 'Marcar en Hoy' }).click();
+      await expect(page).toHaveURL(/\/today$/);
+    });
+
+    test('hoy: los no hechos dicen «Pendiente» y hay «Marcar en Hoy»', async ({ page }) => {
+      await abrirCalendario(page, hoy());
+      await expect(itemDia(page, 'Meditar')).toHaveClass(/\bno\b/);
+      await expect(itemDia(page, 'Meditar').getByText('Pendiente', { exact: true })).toBeVisible();
+      await expect(itemDia(page, 'Meditar').getByText('Sin hacer')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Marcar en Hoy' })).toBeVisible();
+    });
+
+    test('un día futuro: sin bloque de hábitos', async ({ page }) => {
+      await abrirCalendario(page, addDays(hoy(), 3));
+      await expect(bloqueHabitos(page)).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Marcar en Hoy' })).toHaveCount(0);
+    });
+
+    test('sin conexión: el Calendario sigue bloqueado como ahora, también el bloque de hábitos', async ({ page, context }) => {
+      await abrirCalendario(page, addDays(hoy(), -1));
+      await expect(bloqueHabitos(page)).toBeVisible();
+      await context.setOffline(true);
+      await expect(page.locator('.bloqueo').first()).toBeVisible();
+      await expect(bloqueHabitos(page)).toHaveCount(0);
+      await context.setOffline(false);
+    });
+  });
+}
