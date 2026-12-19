@@ -2,6 +2,7 @@
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCopia, useOffline } from '@/components/offline-provider';
+import { ChipOtroDia } from '@/components/ui/elegir-fecha';
 import { HojaInferior } from '@/components/ui/hoja-inferior';
 import { snoozeOverdueAction } from '@/features/profile/actions';
 import { updateTaskAction } from '@/features/tasks/actions';
@@ -222,18 +223,14 @@ export function VencidasHoja({
             <button type="button" className="chip" onClick={() => reprogramar(addDays(hoy, 1))}>
               Mañana
             </button>
-            <label className="chip">
-              Otro día
-              <input
-                key={tarea.id}
-                type="date"
-                aria-label="Otro día"
-                min={hoy}
-                onChange={(e) => {
-                  if (e.target.value >= hoy) reprogramar(e.target.value);
-                }}
-              />
-            </label>
+            <ChipOtroDia
+              key={tarea.id}
+              texto="Otro día"
+              min={hoy}
+              onCambio={(valor) => {
+                if (valor >= hoy) reprogramar(valor);
+              }}
+            />
           </div>
         </div>
       )}

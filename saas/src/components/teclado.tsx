@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { hayTeclado } from '@/lib/escritorio';
+import { contenedorDesplazable, modoEscritura, sigueEscribiendo } from '@/lib/teclado';
 
 const CAMPO = '[data-diario-campo]';
 /** Respaldo por si el navegador no avisa de que el teclado se ha cerrado. */
@@ -9,6 +10,10 @@ const ESPERA_CIERRE_MS = 600;
 const MARGEN_CABECERA = 14;
 
 const esCampo = (el: EventTarget | null): el is HTMLTextAreaElement => el instanceof HTMLTextAreaElement && el.matches(CAMPO);
+/** Un campo de texto cualquiera de la app (Diario incluido): `textarea`, `[contenteditable]` o `input` de texto. */
+const esTexto = (el: EventTarget | null): el is HTMLElement => el instanceof HTMLElement && modoEscritura(el) !== null;
+/** Margen entre el borde inferior del campo y lo alto del teclado. */
+const MARGEN_TECLADO = 16;
 
 /** Posición del cursor en la ventana, medida con una copia invisible del texto hasta él. */
 function rectCursor(campo: HTMLTextAreaElement) {
@@ -49,10 +54,30 @@ export function mantenerCursor(campo: HTMLTextAreaElement) {
 }
 
 /**
- * Escribir en el Diario con el teclado del móvil (spec 006, research D10): mientras un campo tiene
- * el foco se oculta la barra inferior (`html[data-escribiendo]`) y el cursor se mantiene a la vista.
+ * Deja a la vista un campo que no es del Diario (spec 008, research D10): su borde inferior (en un
+ * `textarea`, la línea del cursor) por encima del teclado y por debajo de la parte alta del
+ * contenedor, desplazando la hoja o la ventana lo justo.
  */
-export function TecladoDiario() {
+export function mantenerCampo(campo: HTMLElement) {
+  const vv = window.visualViewport;
+  if (!vv || document.activeElement !== campo) return;
+  const caja = campo instanceof HTMLTextAreaElement ? rectCursor(campo) : campo.getBoundingClientRect();
+  const contenedor = contenedorDesplazable<HTMLElement, Window>(campo, window);
+  const abajo = vv.offsetTop + vv.height - MARGEN_TECLADO;
+  const arriba = Math.max(vv.offsetTop, contenedor === window ? 0 : (contenedor as HTMLElement).getBoundingClientRect().top) + MARGEN_CABECERA;
+  const mover = caja.bottom > abajo ? caja.bottom - abajo : caja.top < arriba ? caja.top - arriba : 0;
+  if (mover === 0) return;
+  if (contenedor === window) window.scrollBy(0, mover);
+  else (contenedor as HTMLElement).scrollTop += mover;
+}
+
+/**
+ * Escribir con el teclado del móvil, en cualquier campo de texto de la app (spec 006 para el Diario,
+ * ampliada en la 008, research D10): mientras un campo tiene el foco se oculta la barra inferior
+ * (`html[data-escribiendo]`: `"diario"` en el Diario y `"campo"` en el resto) y el campo se mantiene
+ * a la vista. Si el campo desaparece con el foco, la barra vuelve.
+ */
+export function Teclado() {
   useEffect(() => {
     const raiz = document.documentElement;
     const vv = window.visualViewport;
@@ -65,7 +90,9 @@ export function TecladoDiario() {
     const recolocar = () => {
       cancelAnimationFrame(cuadro);
       cuadro = requestAnimationFrame(() => {
-        if (esCampo(document.activeElement)) mantenerCursor(document.activeElement);
+        const activo = document.activeElement;
+        if (esCampo(activo)) mantenerCursor(activo);
+        else if (esTexto(activo)) mantenerCampo(activo);
       });
     };
     const medirTeclado = () => {
@@ -89,16 +116,18 @@ export function TecladoDiario() {
     };
 
     const alEntrar = (e: FocusEvent) => {
-      if (!esCampo(e.target)) return;
+      if (!esTexto(e.target)) return;
       dejarDeEsperar();
       releyendo = false;
-      raiz.dataset.escribiendo = '';
+      raiz.dataset.escribiendo = modoEscritura(e.target) ?? 'campo';
       medirTeclado();
       recolocar();
     };
     const alSalir = (e: FocusEvent) => {
-      if (!esCampo(e.target)) return;
+      if (!esTexto(e.target)) return;
       dejarDeEsperar();
+      // Pasar de un campo de texto a otro (Título → Nota): la barra no vuelve ni un instante.
+      if (esTexto(e.relatedTarget)) return;
       // La barra vuelve cuando el teclado ya se ha cerrado, no mientras baja.
       if (!vv || vv.height >= window.innerHeight - 1) return mostrarBarra();
       alCerrar = () => {
@@ -121,11 +150,19 @@ export function TecladoDiario() {
     const alArrastrar = () => {
       releyendo = true;
     };
+    /** El campo ha desaparecido con el foco (se guardó el formulario): la barra vuelve. */
+    const comprobarCampo = () => {
+      if ('escribiendo' in raiz.dataset && !sigueEscribiendo(document.activeElement as HTMLElement | null)) mostrarBarra();
+    };
     const alCambiarVista = () => {
+      if (!('escribiendo' in raiz.dataset)) return;
+      comprobarCampo();
       if (!('escribiendo' in raiz.dataset)) return;
       medirTeclado();
       if (!releyendo) recolocar();
     };
+    const observador = new MutationObserver(comprobarCampo);
+    observador.observe(document.body, { childList: true, subtree: true });
 
     document.addEventListener('focusin', alEntrar);
     document.addEventListener('focusout', alSalir);
@@ -136,6 +173,7 @@ export function TecladoDiario() {
     vv?.addEventListener('scroll', alCambiarVista);
     return () => {
       cancelAnimationFrame(cuadro);
+      observador.disconnect();
       mostrarBarra();
       document.removeEventListener('focusin', alEntrar);
       document.removeEventListener('focusout', alSalir);

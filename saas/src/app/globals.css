@@ -102,7 +102,7 @@
   /* Alturas sin las zonas seguras. */
   --barra-h: var(--alto-barra);
   --cabecera-h: 46px;
-  /* Lo que tapa el teclado; lo actualiza TecladoDiario. */
+  /* Lo que tapa el teclado; lo actualiza Teclado. */
   --teclado: 0px;
   color-scheme: light;
 }
@@ -184,8 +184,8 @@
   }
 }
 
-/* Escribiendo en el Diario (research D10): con el teclado abierto no se ve nada fijo abajo y hay
-   sitio para subir la última línea por encima del teclado. */
+/* Escribiendo en cualquier campo de texto (006 para el Diario, 008 para todos; research D10): con el
+   teclado abierto no se ve nada fijo abajo y hay sitio para subir la última línea por encima del teclado. */
 html[data-escribiendo] .barra,
 html[data-escribiendo] .avisos,
 html[data-escribiendo] [data-estado-red] {

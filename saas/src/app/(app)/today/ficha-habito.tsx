@@ -5,7 +5,8 @@ import { HojaInferior, type MotivoCierre } from '@/components/ui/hoja-inferior';
 import { Icono } from '@/components/ui/iconos';
 import { addDays, formatDay, type Day } from '@/lib/dates';
 import { camposCambiadosHabito } from '@/lib/offline/diff';
-import type { HabitoHoy } from '@/lib/offline/overlay';
+import { hechosDe, mejorDe, type HabitoHoy } from '@/lib/offline/overlay';
+import { rachaActual } from '@/lib/rachas';
 import { borrarHabito, editarHabito, falloDe, reordenarHabitos, useCambio } from './cambios-habito';
 
 type Modo = 'ver' | 'editar' | 'borrar';
@@ -28,7 +29,10 @@ export function FichaHabito({
   const { avisar } = useOffline();
   const [modo, setModo] = useState<Modo>('ver');
   const [sucio, setSucio] = useState(false);
-  const racha = habit.streakBefore + (habit.done ? 1 : 0);
+  // Un solo cálculo (008): la racha y la mejor racha salen del conjunto de fechas, sin sumas encima.
+  const hechos = hechosDe(habit, today);
+  const racha = rachaActual(hechos, today);
+  const hayHistorial = habit.hechos !== undefined || habit.recientes !== undefined;
 
   // Con algo escrito sin guardar, un toque fuera o un gesto no lo tiran: hace falta un botón.
   const cerrar = (motivo: MotivoCierre) => {
@@ -83,15 +87,15 @@ export function FichaHabito({
           <b>{racha}</b>
           <span>{dias(racha)} de racha</span>
         </div>
-        {habit.mejorAntes !== undefined && (
+        {(habit.hechos !== undefined || habit.mejorAntes !== undefined) && (
           <div className="cifra-caja">
-            <b>{Math.max(habit.mejorAntes, racha)}</b>
+            <b>{mejorDe(habit, today)}</b>
             <span>tu mejor racha</span>
           </div>
         )}
       </div>
 
-      {habit.recientes && <Ultimos14 recientes={habit.recientes} hecho={habit.done} today={today} />}
+      {hayHistorial && <Ultimos14 hechos={hechos} today={today} />}
 
       {modo === 'borrar' ? (
         <div className="confirmar" role="alertdialog" aria-labelledby="confirmar-borrado">
@@ -136,8 +140,8 @@ export function FichaHabito({
 
 const INICIALES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
-function Ultimos14({ recientes, hecho, today }: { recientes: Day[]; hecho: boolean; today: Day }) {
-  const hechos = new Set(recientes);
+function Ultimos14({ hechos, today }: { hechos: ReadonlySet<Day>; today: Day }) {
+  const hecho = hechos.has(today);
   const lista = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
   const anteriores = lista.slice(0, 13).filter((d) => hechos.has(d)).length;
   return (
@@ -150,7 +154,7 @@ function Ultimos14({ recientes, hecho, today }: { recientes: Day[]; hecho: boole
       >
         {lista.map((d) => {
           const esHoy = d === today;
-          const si = esHoy ? hecho : hechos.has(d);
+          const si = hechos.has(d);
           return (
             <span key={d} className={`dia ${si ? 'si' : ''} ${esHoy ? 'hoy' : ''}`} title={formatDay(d)}>
               <i />

@@ -82,13 +82,13 @@ export async function revisarGeometria(page: Page): Promise<string[]> {
 }
 
 /**
- * Deja el repaso de HOY de prueba2 como si no se hubiera hecho (`completed_at` a null y `answers` a `{}`
+ * Deja el repaso de HOY (o del `dia` dado) de prueba2 como si no se hubiera hecho (`completed_at` a null y `answers` a `{}`
  * en su fila de `review_sessions`). El repaso queda «completado» en el servidor y la app no lo reabre
  * desde la portada, así que las pruebas que parten de la portada lo reinician al empezar. Usa la sesión
  * de la propia cuenta (RLS), sin clave de servicio ni SQL directo, y falla sin escribir si la sesión de
  * la página no es la de prueba2.
  */
-export async function reiniciarRepaso(page: Page) {
+export async function reiniciarRepaso(page: Page, dia?: string) {
   try {
     process.loadEnvFile('.env.local');
   } catch {
@@ -103,7 +103,7 @@ export async function reiniciarRepaso(page: Page) {
   const sesion = JSON.parse(Buffer.from(crudo.replace(/^base64-/, ''), 'base64').toString('utf8')) as { access_token: string; user?: { id?: string } };
   const prueba2 = datosCuenta('prueba2');
   if (sesion.user?.id !== prueba2.userId) throw new Error('reiniciarRepaso: la sesión no es la de prueba2; no se escribe nada.');
-  const hoy = hoyEn(prueba2.timezone);
+  const hoy = dia ?? hoyEn(prueba2.timezone);
   const r = await fetch(`${url}/rest/v1/review_sessions?day=eq.${hoy}&user_id=eq.${prueba2.userId}`, {
     method: 'PATCH',
     headers: { apikey: clave, Authorization: `Bearer ${sesion.access_token}`, 'Content-Type': 'application/json' },

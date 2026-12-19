@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, currentStreak, formatDayShort, isValidDay, monthGrid, reviewDayIn, startOfWeek, todayIn, longestStreak } from '@/lib/dates';
+import { addDays, formatDayShort, isValidDay, monthGrid, reviewDayIn, startOfWeek, todayIn } from '@/lib/dates';
 import { isOverdue } from '@/features/tasks/queries';
 
 describe('fechas del usuario', () => {
@@ -33,12 +33,6 @@ describe('fechas del usuario', () => {
     expect(grid.filter(Boolean)).toHaveLength(30);
   });
 
-  it('racha: cuenta hasta hoy o, si hoy falta, hasta ayer', () => {
-    const done = new Set(['2026-11-04', '2026-11-05', '2026-11-06']);
-    expect(currentStreak(done, '2026-11-07')).toBe(3);
-    expect(currentStreak(new Set([...done, '2026-11-07']), '2026-11-07')).toBe(4);
-    expect(currentStreak(done, '2026-11-08')).toBe(0);
-  });
 });
 
 describe('tareas vencidas', () => {
@@ -63,13 +57,5 @@ describe('formato corto y semanas del diario', () => {
     expect(startOfWeek('2026-01-01')).toBe('2025-12-29');
     expect(startOfWeek('2026-01-04')).toBe('2025-12-29');
     expect(startOfWeek('2026-01-05')).toBe('2026-01-05');
-  });
-});
-
-describe('006: longestStreak', () => {
-  it('devuelve la racha más larga de días seguidos', () => {
-    expect(longestStreak(new Set())).toBe(0);
-    expect(longestStreak(new Set(['2026-11-05']))).toBe(1);
-    expect(longestStreak(new Set(['2026-10-31', '2026-11-01', '2026-11-02', '2026-11-04', '2026-11-05']))).toBe(3);
   });
 });

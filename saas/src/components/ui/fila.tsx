@@ -12,6 +12,7 @@ export function Fila({
   onMarcar,
   onAbrir,
   idAbre,
+  soloMarcar = false,
 }: {
   nombre: string;
   hecho: boolean;
@@ -20,8 +21,24 @@ export function Fila({
   onAbrir: () => void;
   /** Marca el botón para devolverle el foco al cerrar la ficha (007, research D6). */
   idAbre?: string;
+  /** Ayer (008): el nombre no es un botón; solo el círculo marca. */
+  soloMarcar?: boolean;
 }) {
   const dias = racha === 1 ? 'día' : 'días';
+  const contenido = (
+    <>
+      <span className="nombre" title={nombre}>
+        {nombre}
+      </span>
+      <span className={`racha ${racha ? '' : 'cero'}`}>
+        <b aria-hidden>{racha}</b>
+        <span aria-hidden>{dias}</span>
+        <span className="sr-only">
+          {racha} {dias} de racha
+        </span>
+      </span>
+    </>
+  );
   return (
     <li className={`fila ${hecho ? 'si' : ''}`}>
       <button type="button" className="marcar" aria-pressed={hecho} aria-label={`Marcar ${nombre}`} onClick={onMarcar}>
@@ -29,18 +46,13 @@ export function Fila({
           <Icono nombre="check" grosor={3.2} />
         </span>
       </button>
-      <button type="button" className="abrir" aria-haspopup="dialog" data-abre={idAbre} onClick={onAbrir}>
-        <span className="nombre" title={nombre}>
-          {nombre}
-        </span>
-        <span className={`racha ${racha ? '' : 'cero'}`}>
-          <b aria-hidden>{racha}</b>
-          <span aria-hidden>{dias}</span>
-          <span className="sr-only">
-            {racha} {dias} de racha
-          </span>
-        </span>
-      </button>
+      {soloMarcar ? (
+        <span className="abrir solo">{contenido}</span>
+      ) : (
+        <button type="button" className="abrir" aria-haspopup="dialog" data-abre={idAbre} onClick={onAbrir}>
+          {contenido}
+        </button>
+      )}
     </li>
   );
 }
