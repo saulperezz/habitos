@@ -387,13 +387,13 @@ D11). Independiente de las fases 2 a 6.
 
 ### Pruebas primero (DEBEN fallar)
 
-- [ ] T033 [P] [US7] En `e2e/dia-anterior.spec.ts`, caso «Otro día a 1280×800» (FR-037), con un
+- [X] T033 [P] [US7] En `e2e/dia-anterior.spec.ts`, caso «Otro día a 1280×800» (FR-037), con un
   espía en `HTMLInputElement.prototype.showPicker` puesto con `addInitScript`:
   - Hoy → «Nueva tarea» → clic en «Otro día» → se ha llamado a `showPicker`;
   - `fill` del campo de fecha con el próximo domingo → el botón dice «Dom {d} {mes}» y está activo;
   - Guardar → la tarea aparece en ese día en `/calendar?d=…` y en `GET /api/v1/tasks`;
   - el mismo flujo llegando a «Otro día» con Tab y pulsando Intro, y luego Espacio.
-- [ ] T034 [P] [US7] En `e2e/dia-anterior.spec.ts`, caso «Otro día sin showPicker»:
+- [X] T034 [P] [US7] En `e2e/dia-anterior.spec.ts`, caso «Otro día sin showPicker»:
   - `addInitScript` borra `showPicker` del prototipo;
   - a 1280×800, clic en «Otro día» → aparece un `input[type=date]` visible con el foco;
   - se elige la fecha solo con teclado y se guarda.
@@ -405,7 +405,7 @@ D11). Independiente de las fases 2 a 6.
 
 ### Implementación
 
-- [ ] T035 [US7] Crear `src/components/ui/elegir-fecha.tsx` (`ChipOtroDia`), con props `valor`,
+- [X] T035 [US7] Crear `src/components/ui/elegir-fecha.tsx` (`ChipOtroDia`), con props `valor`,
   `etiqueta`, `min?` y `onElegir(dia)`:
   - por debajo de 1024 px (`useEsEscritorio()` falso), el mismo
     `<label class="chip">` + `<input type="date">` de ahora, sin manejadores nuevos;
@@ -414,7 +414,7 @@ D11). Independiente de las fases 2 a 6.
   - si `showPicker` no existe o lanza un error, se muestra un `<input type="date">` visible en el
     sitio del chip, con el foco, que vuelve a ser chip al elegir o con Esc;
   - sin librerías nuevas (FR-034).
-- [ ] T036 [US7] Usar `ChipOtroDia` en `src/components/campos-tarea.tsx` (líneas 67–70: la etiqueta
+- [X] T036 [US7] Usar `ChipOtroDia` en `src/components/campos-tarea.tsx` (líneas 67–70: la etiqueta
   `otra ? fechaCorta(dueDate) : 'Otro día'` y `poner`) y en `src/app/(app)/vencidas-hoja.tsx`
   (líneas 225–237: `min={hoy}` y reprogramar solo si `value >= hoy`, como ahora). T033 y T034 pasan
   a verde.

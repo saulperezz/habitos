@@ -95,3 +95,26 @@ export function instante(dia: string, hora: string, timezone: string): Date {
   }
   throw new Error(`No se encontró el instante ${dia} ${hora} en ${timezone}`);
 }
+
+type TareaApi = { id: string; title: string; due_date: string | null };
+
+/** Borra las tareas pendientes con el prefijo (las que crean las pruebas de «Otro día» y de vencidas). */
+export async function limpiarTareas(request: APIRequestContext): Promise<void> {
+  const { items } = await ok<{ items: TareaApi[] }>(await pedir(() => request.get('/api/v1/tasks')));
+  for (const t of items) if (t.title.startsWith(PREFIJO)) await pedir(() => request.delete(`/api/v1/tasks/${t.id}`));
+}
+
+export async function crearTarea(request: APIRequestContext, titulo: string, dueDate: string | null): Promise<string> {
+  const t = await ok<TareaApi>(await pedir(() => request.post('/api/v1/tasks', { data: { title: `${PREFIJO} ${titulo}`, dueDate } })));
+  return t.id;
+}
+
+export async function tareaPorId(request: APIRequestContext, id: string): Promise<TareaApi | undefined> {
+  const { items } = await ok<{ items: TareaApi[] }>(await pedir(() => request.get('/api/v1/tasks')));
+  return items.find((t) => t.id === id);
+}
+
+export async function tareasConPrefijo(request: APIRequestContext): Promise<TareaApi[]> {
+  const { items } = await ok<{ items: TareaApi[] }>(await pedir(() => request.get('/api/v1/tasks')));
+  return items.filter((t) => t.title.startsWith(PREFIJO));
+}

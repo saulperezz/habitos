@@ -1,4 +1,5 @@
 'use client';
+import { ChipOtroDia } from '@/components/ui/elegir-fecha';
 import { addDays, formatDay, type Day } from '@/lib/dates';
 
 /** «lun 7 dic»: la fecha corta de las filas y los botones (la mayúscula la pone el CSS). */
@@ -64,10 +65,14 @@ export function CamposTarea({
             <button type="button" className="chip" aria-pressed={dueDate === manana} onClick={() => poner(manana)}>
               Mañana
             </button>
-            <label className="chip first-letter:uppercase" data-activo={otra || undefined}>
-              {otra ? fechaCorta(dueDate) : 'Otro día'}
-              <input type="date" aria-label="Otro día" {...foco('dueDate')} value={dueDate} onChange={(e) => poner(e.target.value)} />
-            </label>
+            <ChipOtroDia
+              texto={otra ? fechaCorta(dueDate) : 'Otro día'}
+              activo={otra}
+              value={dueDate}
+              onCambio={poner}
+              name="dueDate"
+              onFocus={() => onFoco?.('dueDate')}
+            />
             <button type="button" className="chip" aria-pressed={dueDate === ''} onClick={() => poner('')}>
               Sin fecha
             </button>

@@ -2,7 +2,7 @@
 // Cuenta prueba2 (la que escribe): `sembrar` y `limpiar` de datos-dia-anterior.ts en cada prueba.
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { addDays, formatDay, reviewDayIn } from '../src/lib/dates';
-import { conMarcaEn, instante, limpiar, pedir, restaurarDia, sembrar } from './datos-dia-anterior';
+import { conMarcaEn, crearTarea, instante, limpiar, limpiarTareas, pedir, restaurarDia, sembrar, tareaPorId, tareasConPrefijo } from './datos-dia-anterior';
 import { datosCuenta, hoyEn, reiniciarRepaso, rutaSesion, suprimirVencidas } from './utilidades';
 
 const cuenta = datosCuenta('prueba2');
@@ -387,3 +387,140 @@ for (const t of [TAMANOS[0]!, TAMANOS[1]!]) {
     });
   });
 }
+
+// ===== Historia 7: «Otro día» abre un calendario en el ordenador (FR-032 a FR-037) =====
+
+/** El primer domingo posterior a mañana: ni «Hoy» ni «Mañana» lo cubren, así que cuenta como «otro día». */
+function proximoDomingo(desde: string): string {
+  const pasadoManana = addDays(desde, 2);
+  const d = new Date(`${pasadoManana}T00:00:00Z`);
+  return addDays(pasadoManana, (7 - d.getUTCDay()) % 7);
+}
+
+const espiarShowPicker = (page: Page) =>
+  page.addInitScript(() => {
+    (window as unknown as { __showPicker: number }).__showPicker = 0;
+    HTMLInputElement.prototype.showPicker = function () {
+      (window as unknown as { __showPicker: number }).__showPicker++;
+    };
+  });
+const vecesShowPicker = (page: Page) => page.evaluate(() => (window as unknown as { __showPicker: number }).__showPicker);
+const campoOtroDia = (ambito: Page | Locator) => ambito.locator('input[type="date"][aria-label="Otro día"]');
+
+test.describe('Otro día · escritorio 1280×800', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test.afterEach(async ({ request }) => {
+    await limpiarTareas(request);
+  });
+
+  async function nuevaTareaEnHoy(page: Page, titulo: string) {
+    await suprimirVencidas(page, cuenta);
+    await page.goto('/today');
+    await page.getByRole('button', { name: 'Añadir tarea' }).first().click();
+    const dialogo = page.locator('dialog[open]');
+    await expect(dialogo.getByRole('heading', { name: 'Nueva tarea' })).toBeVisible();
+    await dialogo.getByLabel('Título').fill(`e2e-008 ${titulo}`);
+    return dialogo;
+  }
+
+  test('Nueva tarea → «Otro día» llama a showPicker; la fecha elegida se ve en el botón y se guarda', async ({ page, request }) => {
+    await espiarShowPicker(page);
+    const dialogo = await nuevaTareaEnHoy(page, 'otro dia');
+    const domingo = proximoDomingo(hoy());
+    await campoOtroDia(dialogo).click();
+    expect(await vecesShowPicker(page)).toBe(1);
+
+    await campoOtroDia(dialogo).fill(domingo);
+    const chip = dialogo.locator('label.chip:has(input[type="date"])');
+    await expect(chip).toHaveText(new RegExp(`dom ${Number(domingo.slice(8))} `, 'i'));
+    await expect(chip).toHaveAttribute('data-activo', 'true');
+
+    await dialogo.getByRole('button', { name: 'Añadir tarea' }).click();
+    await expect(dialogo).toHaveCount(0);
+    const [tarea] = await tareasConPrefijo(request);
+    expect(tarea?.due_date).toBe(domingo);
+    await page.goto(`/calendar?d=${domingo}`);
+    await expect(page.getByText('e2e-008 otro dia').first()).toBeVisible();
+  });
+
+  test('con el teclado: Tab hasta «Otro día» y Intro, y luego Espacio, abren el selector', async ({ page }) => {
+    await espiarShowPicker(page);
+    const dialogo = await nuevaTareaEnHoy(page, 'teclado');
+    const campo = campoOtroDia(dialogo);
+    await campo.focus();
+    await page.keyboard.press('Enter');
+    expect(await vecesShowPicker(page)).toBe(1);
+    await expect(dialogo).toHaveCount(1); // Intro no ha enviado el formulario
+    await page.keyboard.press('Space');
+    expect(await vecesShowPicker(page)).toBe(2);
+  });
+
+  test('sin showPicker: aparece un campo de fecha visible con el foco; se elige con el teclado y se guarda', async ({ page, request }) => {
+    await page.addInitScript(() => {
+      // @ts-expect-error: se borra a propósito para simular un navegador sin showPicker
+      delete HTMLInputElement.prototype.showPicker;
+    });
+    const dialogo = await nuevaTareaEnHoy(page, 'respaldo');
+    const domingo = proximoDomingo(hoy());
+    await campoOtroDia(dialogo).click();
+    const visible = dialogo.locator('input[type="date"]:visible[aria-label="Otro día"]');
+    await expect(visible).toBeFocused();
+    expect((await visible.boundingBox())!.width).toBeGreaterThan(80);
+    await visible.fill(domingo);
+    await page.keyboard.press('Enter'); // cierra el respaldo sin enviar el formulario
+    await expect(dialogo).toHaveCount(1);
+    await expect(dialogo.locator('label.chip:has(input[type="date"])')).toHaveText(new RegExp(`dom ${Number(domingo.slice(8))} `, 'i'));
+    await dialogo.getByRole('button', { name: 'Añadir tarea' }).click();
+    await expect(dialogo).toHaveCount(0);
+    expect((await tareasConPrefijo(request))[0]?.due_date).toBe(domingo);
+  });
+
+  test('Editar tarea también llama a showPicker', async ({ page, request }) => {
+    await espiarShowPicker(page);
+    const id = await crearTarea(request, 'editar', hoy());
+    await suprimirVencidas(page, cuenta);
+    await page.goto('/tasks');
+    await page.getByRole('button', { name: /^Editar e2e-008 editar/ }).click();
+    await campoOtroDia(page.locator('dialog[open], main')).first().click();
+    expect(await vecesShowPicker(page)).toBe(1);
+    expect(await tareaPorId(request, id)).toBeTruthy();
+  });
+
+  test('Vencidas → «Todavía no» → «Otro día» llama a showPicker; una fecha a medio teclear no reprograma', async ({ page, request }) => {
+    await espiarShowPicker(page);
+    const id = await crearTarea(request, 'vencida', addDays(hoy(), -2));
+    await page.goto('/today');
+    await page.getByRole('button', { name: /Todavía no/ }).click();
+    await campoOtroDia(page.locator('dialog[open]')).click();
+    expect(await vecesShowPicker(page)).toBe(1);
+    await campoOtroDia(page.locator('dialog[open]')).fill('0002-12-20'); // año a medio teclear
+    await page.waitForTimeout(800);
+    expect((await tareaPorId(request, id))?.due_date).toBe(addDays(hoy(), -2));
+    const futuro = addDays(hoy(), 3);
+    await campoOtroDia(page.locator('dialog[open]')).fill(futuro);
+    await expect.poll(async () => (await tareaPorId(request, id))?.due_date, { timeout: 15_000 }).toBe(futuro);
+  });
+});
+
+test.describe('Otro día · móvil 390×844', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test.afterEach(async ({ request }) => {
+    await limpiarTareas(request);
+  });
+
+  test('no llama a showPicker y el marcado es el de siempre: label.chip con el input de fecha invisible dentro', async ({ page, request }) => {
+    await espiarShowPicker(page);
+    await crearTarea(request, 'movil', hoy());
+    await suprimirVencidas(page, cuenta);
+    await page.goto('/tasks');
+    await page.getByRole('button', { name: /^Editar e2e-008 movil/ }).click();
+    const campo = campoOtroDia(page.locator('main'));
+    await campo.click({ force: true });
+    expect(await vecesShowPicker(page)).toBe(0);
+    const marcado = await campo.evaluate((i) => {
+      const chip = i.closest('label.chip')!;
+      return { hijos: [...chip.children].map((c) => c.tagName), opacidad: getComputedStyle(i).opacity, visibles: chip.querySelectorAll('input[type="date"]').length };
+    });
+    expect(marcado).toEqual({ hijos: ['INPUT'], opacidad: '0', visibles: 1 });
+  });
+});
