@@ -378,3 +378,59 @@ relativas al día de la prueba). Sin conexión se usa `context.setOffline(true)`
 Hoy, como el modo sin conexión de la 005 (copia, cola y service worker). Casos: FR-017 (con y sin
 conexión), atrás de D6, medianoche de D7 (`page.clock`), repaso de D8 y «Otro día» de D11 a
 1280×800.
+
+## D13. Decisiones tomadas durante la implementación
+
+Lo que los documentos no fijaban y se resolvió con lo más conservador (lo que menos cambia lo que ya
+existe y nunca arriesga una marca ni lo escrito).
+
+**Rachas y copia sin conexión (fases 2, 3, 5)**
+- `listHabitsConHechos(db, hasta, { incluirArchivados })` devuelve activos y archivados en una sola
+  lectura paginada (M6); `today/page.tsx` los separa por `archived_at`. `listHabits` y la API no cambian.
+- Los campos `done` y `streakBefore` de `HabitoHoy` siguen siendo **opcionales**, solo para leer copias
+  guardadas antes de la 008: una copia así se lee como `recientes ∪ (done ? {today})` y `streakBefore`
+  **no se usa nunca** (FR-005). Las copias nuevas solo llevan `hechos`.
+- `hechosDe(h, today)`, `hechoEl(h, dia, today)` y `mejorDe(h, today)` reciben `today` para poder leer
+  esas copias antiguas. `mejorDe = max(mejorAntes ?? 0, mejorRacha(conjunto))`.
+- `aplicarPendientesHoy` aplica un `habit.log` de **cualquier día**, también a archivados, y
+  `todoMarcado` ya no exige `today === diaRepaso`.
+- `marcar` envuelve `escribir` en `try/catch`: si el servidor falla, la marca se deshace y sale «No se
+  pudo guardar. Inténtalo de nuevo.» (FR-013).
+
+**Ayer (fases 4 y 8)**
+- La banda de Ayer reutiliza las clases de `.repaso` (mismo marcado, mismos colores). `.bloque-resumen`
+  lleva `min-height: 60px` en escritorio y el botón «Volver a Hoy» es compacto: así el bloque no cambia
+  de alto entre Hoy y Ayer (FR-016).
+- El título de Ayer lleva la fecha sin coma («Ayer · Jueves 17 de diciembre»), como los mockups.
+- `diaCambiado(vistaDia, hoyAhora)` es `hoyAhora > addDays(vistaDia, 1)`: un reloj que va hacia atrás
+  no cierra Ayer. El cierre se dispara desde un efecto sobre `today` (temporizador y `visibilitychange`
+  de `useDia`) y desde cada marca, **después** de lanzarla.
+
+**Teclado (fase 6)**
+- La lógica va en `lib/teclado.ts` (`esCampoDeTexto`, `modoEscritura`, `sigueEscribiendo`,
+  `contenedorDesplazable`) y `lib/avisos.ts` (`cerrarAvisoCuandoToque`): funciones puras sobre la forma
+  mínima de un elemento, porque Vitest corre sin DOM. El comportamiento real lo cubre Playwright y el
+  iPhone (V3).
+- Pasar de un campo de texto a otro (`focusout` con `relatedTarget` de texto) no quita `data-escribiendo`.
+- El anclaje de las hojas sobre el teclado va solo por debajo de 1024 px.
+
+**«Otro día» (fase 7)**
+- El campo de respaldo se cierra con Intro, Esc o al perder el foco, **no** al cambiar el valor: con el
+  teclado un campo de fecha dispara `change` en cada parte, y cerrarlo en el primero lo dejaría invisible
+  a medio teclear.
+- `data-activo` se pinta `"true"` (como antes de la 008).
+
+**Calendario (fase 9)**
+- `listHabitsDelDia` devuelve además `lista`, con hechos y sin hacer en el orden de Hoy, porque los
+  mockups `K-*` los intercalan por `position` (un archivado queda donde le toca).
+- La API no permite fijar `created_at`: no se puede sembrar un hábito antiguo en el e2e. La regla «alta
+  en la zona del perfil ≤ día» la cubre `tests/habits-queries.test.ts` (con el caso de las 23:30 UTC), y
+  el e2e comprueba que todo lo que no está hecho en un día pasado dice «Sin hacer».
+
+**Pruebas**
+- En los e2e de medianoche se usa `clock.fastForward` y no `runFor`: con `runFor` el aviso de 6 s
+  también vencería dentro del mismo salto.
+- La comprobación de T049 se hace contra `npm run build` + `npm start` y no `npm run dev` (el service
+  worker no se registra en dev).
+- T037 (cola a las 23:59, marcar/desmarcar, copia antigua) ya estaba en verde antes de escribir código
+  nuevo: lo cubrieron T013 y T028, como preveía la tarea.

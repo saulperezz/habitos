@@ -18,3 +18,123 @@ Método: `npm run build` + `npm start` en local; `node specs/008-dia-anterior/me
 
 Base adoptada: **≈ 410 ms** (mediana de medianas 412 ms). Umbral de fallo: empeora más de un 20 % o
 más de 50 ms, lo que sea mayor → **más de ≈ 82 ms (≈ 494 ms)**.
+
+Con el código de la fase 2 (una consulta menos por carga) la medida fue de ≈ 266–270 ms; con el código
+final de la rama, T052 (abajo).
+
+## T048 · lint, typecheck, test y build
+
+`npm run lint && npm run typecheck && npm test && npm run build` en `saas/` — **verde**.
+- lint: 0 errores y 1 aviso que ya estaba en `master` (`src/app/(app)/error.tsx`, directiva `eslint-disable` sin uso);
+- typecheck: sin errores;
+- Vitest: **300 pruebas antes → 363 ahora** (21 archivos). Ninguna prueba existente se ha saltado ni
+  borrado. Las que cambian de semántica se reescribieron con **las mismas entradas** (`avanzarDia` ×3,
+  `hoyConPendientes` con `streakBefore: 7` → racha 2, alta/desarchivar, el historial de la ficha de la
+  006 y «ignora otros días» → «se aplica a su día»); las de `currentStreak`/`longestStreak` se movieron
+  de `dates.test.ts` a `rachas.test.ts`;
+- Playwright: 235 pruebas en total; las nuevas son las 36 de `e2e/dia-anterior.spec.ts`.
+
+## T049 · Playwright completo (contra `npm run build` + `npm start`)
+
+Rama `008-dia-anterior`: **159 pasan, 2 se saltan y 74 fallan** (72 capturas de `movil-capturas` y los 2
+de `escritorio` «Repaso (prueba2)»). Los 36 de `dia-anterior`, el resto de `escritorio` y los de
+`geometria` pasan.
+
+**Las referencias de `e2e/capturas-master/` ya no pasan ni en `master`.** Se construyó `master` en un
+árbol de trabajo aparte (sin tocar la rama `master`) y se pasó la misma suite contra los mismos datos:
+fallan **esos mismos 74 tests** (y 14 más que en la rama pasan: `diario-anteriores`,
+`diario-semana-pasada`, `sin conexión /calendar` y `login`). Ninguno falla en la rama sin fallar también
+en `master`. Las referencias están desfasadas respecto a los datos actuales de `prueba1` (p. ej. `tareas`
+mide 1052 px en `master` hoy y su referencia 1112 px), no respecto al código. Por eso **no se han
+regenerado referencias**: regenerar solo las tres admitidas mezclaría su diferencia con
+esa deriva, y regenerar todas esconde cualquier cambio. Los dos «Repaso (prueba2)» y «repaso-pregunta»
+también fallan en `master` (no encuentran el botón «Empezar»); no se ha investigado la causa.
+
+**Comparación píxel a píxel `master` ↔ rama, con los mismos datos y el mismo momento**
+(`test-results/*-actual.png` de las dos ejecuciones, `movil-capturas`, 360 y 390, claro y oscuro):
+
+| Escena | Resultado |
+|---|---|
+| `ajustes`, `diario`, `diario-dia`, `diario-semana`, `repaso-portada`, `tareas`, `tareas-plegables` | **idéntica**, píxel a píxel |
+| `hoy`, `hoy-ficha-ver`, `hoy-nuevo-habito`, `hoy-archivados`, `hoja de vencidas`, `sin conexión /today` | **+66 px** de alto (la fila del conmutador «Ayer \| Hoy»): diferencia **admitida 1** |
+| `calendario`, `calendario-dia-formulario` | más alto: el bloque «Hábitos» del día elegido: diferencia **admitida 2** |
+| `tareas-nueva`, `tareas-editar` (360 y 390) | **−20 px** de alto: **diferencia no prevista, ver abajo** |
+
+La diferencia admitida 3 (números de racha de `prueba1`) **no se ha podido contrastar en capturas**, porque
+las referencias están desfasadas. Los números de racha están cubiertos por las pruebas unitarias
+(`rachas.test.ts`) y los e2e de `prueba2`; el contraste con los datos reales de `prueba1` queda para T054.
+
+### ⚠️ Una diferencia fuera de las tres admitidas: `tareas-nueva` y `tareas-editar` en móvil
+
+Es la consecuencia directa de FR-027 («en **todos** los campos de texto, la barra inferior no debe
+quedar sobre el teclado»). Esas dos escenas abren un formulario cuyo campo «Título» tiene `autoFocus`.
+Ahora, con el foco en un campo de texto, `html[data-escribiendo]` oculta la barra inferior y su
+margen de `main` pasa de la altura de la barra a `4rem` (las capturas a página completa son 20 px más
+bajas). Antes (solo el Diario) esos formularios no la ocultaban. La captura a 1280 no cambia, y el resto
+de la pantalla es idéntico. **No se ha regenerado ninguna referencia**; es una decisión de la persona
+que valida si lo acepta como parte de FR-027 o si prefiere que un campo con `autoFocus` al abrir el
+formulario no oculte la barra hasta que se escriba.
+
+## T050 · Capturas con el MCP de Playwright
+
+En `specs/008-dia-anterior/capturas/` (360×780, 390×844 y 1280×800, claro y oscuro): `hoy`,
+`ficha-antes`, `ayer`, `ayer-marcado`, `hoy-despues`, `ficha-despues` y `calendario-h-3`, `-h-1`, `-h`,
+`-futuro`, más las del bloque de hábitos y el respaldo de «Otro día» (`otro-dia-respaldo-1280.png`).
+Comparadas con `mockups/dia-anterior/capturas/` (`A-*`, `F-*`, `K-*`): mismo marcado, orden y colores. La
+rueda dentada de Ajustes es la de siempre en la cabecera móvil y en la barra lateral. Tras las capturas
+se dejó la cuenta como estaba (la marca de ayer se volvió a quitar).
+
+## T051 · Formularios, «Otro día», Diario y Ajustes frente a `capturas-antes/`
+
+Nuevas en `capturas-despues/` (mismos guiones que `capturas-antes/`, claro):
+
+| Captura | 360 | 390 | 1280 |
+|---|---|---|---|
+| `ajustes`, `diario-dia` | idéntica | idéntica | idéntica |
+| `tareas-nueva`, `tareas-editar` | solo cambian las últimas 60 px (la barra inferior oculta por el campo con foco: ver T049) | ídem | **idéntica** |
+| `hoy-nuevo-habito`, `hoy-ficha`, `hoy-nueva-tarea` | el conmutador mueve lo de debajo (admitida 1) | ídem | ídem |
+| `calendario-nueva` | +229 px: el bloque de hábitos (admitida 2) | ídem | ídem |
+
+«Otro día» en móvil tiene el mismo marcado que antes (lo comprueba un e2e: `label.chip` con un único
+hijo `input` a opacidad 0). El respaldo visible de «Otro día» en escritorio solo aparece al abrirlo.
+
+## T052 · Rendimiento de `/today` (`prueba2`)
+
+| Medida | Mediana | Cargas (ms) |
+|---|---|---|
+| Rama final · 1.ª tanda | 272 ms | 248 250 272 288 296 |
+| Rama final · 2.ª tanda | 239 ms | 228 235 239 246 249 |
+| Rama final · 3.ª tanda | 239 ms | 231 232 239 239 247 |
+
+**≈ 250 ms frente a la base de ≈ 410 ms: mejora (−39 %), muy por debajo del umbral de fallo (≈ 494 ms).**
+La rama hace una consulta menos al servidor (ya no calcula las rachas en la carga).
+
+Tamaño de `/today` con `prueba2` (cuenta de prueba, poca historia): **6 509 bytes comprimidos
+(`Accept-Encoding: gzip`)**, 20 516 sin comprimir. La medida definitiva con la cuenta real es T061.
+
+## T053 · Comprobación de Constitución
+
+- Estilos de escritorio solo desde 1024 px: todo lo añadido a `escritorio.css` está dentro de
+  `@media (min-width: 1024px)` (o 1280) **salvo** `.bloque-tareas.en-ayer { display: none }`, que afecta
+  solo a la vista nueva de Ayer (el carril de tareas no se pinta en el móvil, donde Ayer son solo hábitos).
+  El único estilo nuevo solo para móvil es `html[data-escribiendo] dialog.hoja` dentro de
+  `@media (max-width: 1023px)`.
+- `supabase/migrations/`: **0 archivos nuevos** (`git diff master --name-only | grep -c migrations` → 0).
+- `src/app/api/v1/` y `supabase/`: `git diff master --stat -- saas/src/app/api saas/supabase` **vacío**.
+- Cero dependencias nuevas (`package.json` sin cambios).
+
+## Manual (T054–T062) — pendiente, a rellenar por la persona que valida
+
+Orden y pasos en [quickstart.md](quickstart.md#orden-de-la-validación-manual-fase-11-t054t062).
+
+| Tarea | Resultado |
+|---|---|
+| T054 V1 rachas y Ayer (iPhone) | _pendiente_ |
+| T055 V2 Ayer sin conexión (iPhone) | _pendiente_ |
+| T056 V4 cambio de día (iPhone) | _pendiente_ |
+| T057 V3 teclado campo por campo (iPhone, app y Safari) | _pendiente_ |
+| T058 V5 repaso 00:00–04:00 desde Ayer (iPhone) | _pendiente_ |
+| T059 V6 Calendario (iPhone) | _pendiente_ |
+| T060 V8 y V9 «Otro día» y escritorio (ordenador) | _pendiente_ |
+| T061 V7 tamaño de `/today` con la cuenta real | _pendiente_ |
+| T062 recorrido a 360 y 430 px | _pendiente_ |

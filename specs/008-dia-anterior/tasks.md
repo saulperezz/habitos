@@ -522,9 +522,9 @@ cada marcado).
 
 **Propósito**: lo que no depende de una persona: CI, capturas, regresión visual y documentación.
 
-- [ ] T048 Ejecutar en `saas/` `npm run lint && npm run typecheck && npm test && npm run build` y
+- [X] T048 Ejecutar en `saas/` `npm run lint && npm run typecheck && npm test && npm run build` y
   corregir hasta que todo pase.
-- [ ] T049 Ejecutar `npx playwright test` completo (los e2e nuevos y los de la 007: `escritorio`,
+- [X] T049 Ejecutar `npx playwright test` completo (los e2e nuevos y los de la 007: `escritorio`,
   `geometria` y `movil-capturas`) contra `npm run dev` en local, con las cuentas de
   `.env.e2e.local`.
   Diferencias admitidas, cada una explicada en el commit; cualquier otra es un fallo (FR-025):
@@ -537,23 +537,23 @@ cada marcado).
     `GET /api/v1/habits?from&to` de esa cuenta.
 
   Regenerar solo esas referencias.
-- [ ] T050 [P] Capturas con el MCP de Playwright a 360×780, 390×844 y 1280×800, en claro y oscuro, de
+- [X] T050 [P] Capturas con el MCP de Playwright a 360×780, 390×844 y 1280×800, en claro y oscuro, de
   Hoy, Ayer, Ayer marcado, Hoy después, la ficha (antes, hoy marcado y después) y el Calendario
   (H−3, H−1, H y un día futuro).
   - Compararlas con `mockups/dia-anterior/capturas/` (`A-*`, `F-*` y `K-*`).
   - Comprobar que la rueda dentada de Ajustes es la de siempre, en la cabecera móvil y en la barra
     lateral, activa o no (FR-025).
   - Guardarlas en `specs/008-dia-anterior/capturas/`.
-- [ ] T051 [P] Capturas con el MCP de Playwright de los formularios de tarea y hábito (sin teclado), de
+- [X] T051 [P] Capturas con el MCP de Playwright de los formularios de tarea y hábito (sin teclado), de
   «Otro día», del Diario (día) y de Ajustes (también tocados por la pieza del teclado) a 360×780,
   390×844 y 1280×800, comparadas con `capturas-antes/` de T002. Deben ser
   idénticas, salvo el campo de respaldo de «Otro día» cuando se abre.
-- [ ] T052 [P] Comprobar en local, con DevTools (Network, `Accept-Encoding: gzip`), el tamaño
+- [X] T052 [P] Comprobar en local, con DevTools (Network, `Accept-Encoding: gzip`), el tamaño
   comprimido de `/today` con `prueba2` y anotarlo en `specs/008-dia-anterior/validacion.md`. La
   medida definitiva con la cuenta real es T061. **Repetir también la medida de tiempo de servidor de
   T002** (mismo método, 5 cargas, mediana) en la rama. Falla si empeora más de un 20 % **o** más de
   50 ms, lo que sea mayor (para que el ruido no dé falsos fallos).
-- [ ] T053 Revisar la Comprobación de Constitución de `plan.md` contra lo implementado:
+- [X] T053 Revisar la Comprobación de Constitución de `plan.md` contra lo implementado:
   - estilos de escritorio solo a partir de 1024 px;
   - cero archivos en `supabase/migrations/`;
   - `src/app/api/v1/` sin cambios (`git diff master -- src/app/api supabase` vacío).

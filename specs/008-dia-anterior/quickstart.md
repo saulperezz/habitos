@@ -17,6 +17,24 @@ Guía para comprobar la funcionalidad de principio a fin. Los detalles de diseñ
 - iPhone con la vista previa como app de pantalla de inicio y en Safari. Ordenador con Chrome, y
   también Firefox o Safari para el respaldo de «Otro día».
 
+## Orden de la validación manual (fase 11, T054–T062)
+
+Las pruebas automáticas (fases 1–10) están hechas; lo de abajo **solo lo puede hacer una persona** y no
+está marcado como hecho en `tasks.md`. Anota cada resultado (✅ o ❌) en `validacion.md`, sección «Manual».
+
+1. **Primero, en el ordenador, con tu sesión** (Chrome y Firefox o Safari), con la vista previa de
+   Vercel de la rama `008-dia-anterior`:
+   - **V7** (T061): tamaño comprimido de `/today` con tu cuenta real. Menos de 102 400 bytes → se mantiene
+     «todas las fechas».
+   - **V8** (T060): «Otro día» a 1280×800 en Chrome y en Firefox o Safari.
+   - **V9** (T060): escritorio de Ayer y del Calendario frente a los mockups.
+2. **Después, en el iPhone** (la vista previa como app instalada **y** en Safari):
+   - **V1** (T054), **V2** (T055), **V4** (T056), **V5** (T058), **V6** (T059).
+   - **V3** (T057): el teclado en todos los campos, la tabla campo por campo.
+   - Recorrido a 360 y 430 px de cada pantalla tocada (T062).
+
+Cualquier ❌ del teclado se corrige en `src/components/teclado.tsx` o en `src/lib/teclado.ts`.
+
 ## Pruebas automáticas
 
 ```bash
